@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ladeLokalPdf } from "@/lib/abnahme/pdf/lade";
 import { findeUnterschrift, kannAbschliessen } from "@/lib/abnahme/logic";
 import { ladeMitarbeiterLokal } from "@/lib/abnahme/offline/store";
 import type { LokalesDokument } from "@/lib/abnahme/offline/db";
@@ -51,7 +52,7 @@ export function AbschlussView({
     setBusy(true);
     setFehler("");
     try {
-      const { erzeugeProtokollPdfLokal } = await import("@/lib/abnahme/pdf/lokal");
+      const { erzeugeProtokollPdfLokal } = await ladeLokalPdf();
       const bytes = await erzeugeProtokollPdfLokal(doc);
       // Vorschau direkt auf der Seite (pdf.js), kein externer PDF-Viewer nötig.
       setVorschauPdf(new Blob([bytes as BlobPart], { type: "application/pdf" }));
