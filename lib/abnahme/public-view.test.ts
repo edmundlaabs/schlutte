@@ -63,3 +63,16 @@ test("Rate-Limit: nach 30 Fehlversuchen gesperrt, Fenster läuft ab, andere IPs 
   assert.equal(istGesperrt("5.6.7.8", t0), false);
   assert.equal(istGesperrt("1.2.3.4", t0 + 11 * 60 * 1000), false);
 });
+
+test("Modell: „fehlt“ erscheint als offener Punkt mit Art und eigenem Zähler; keine Raum-Unterschriften mehr", () => {
+  let d = doc();
+  const pos = d.positionen[0];
+  d = setzeMangel(d, { positionId: pos.id, pruefpunktId: null }, { text: "", frist: "" }, "fehlt");
+  const m = baueModell(d, {}, false);
+  assert.equal(m.maengel[0].art, "fehlt");
+  assert.equal(m.maengel[0].text, "Fehlt");
+  assert.equal(m.raeume[0].zaehler.fehlt, 1);
+  assert.equal(m.raeume[0].zaehler.mangel, 0);
+  assert.equal(m.raeume[0].positionen[0].status, "fehlt");
+  assert.ok(!("signaturen" in m.raeume[0]));
+});

@@ -7,6 +7,7 @@ import { lokaleArt } from "@/lib/abnahme/offline/store";
 import { LokaleListe } from "./LokaleListe";
 import { Protokollansicht } from "./Protokollansicht";
 import { RegieEditor } from "./RegieEditor";
+import { vorladenPdfVorschau } from "../PdfVorschau";
 
 /** Einstieg der Begehung: eine Client-Shell (offline aus dem Service-Worker-Cache), Daten aus IndexedDB. */
 export function BegehungApp() {
@@ -24,6 +25,8 @@ export function BegehungApp() {
   }, [id]);
   useEffect(() => {
     void registriereAbnahmeSw();
+    // PDF-Vorschau (pdf.js + Worker) einmal online laden, damit sie danach offline im Cache liegt.
+    vorladenPdfVorschau();
   }, []);
   if (!id) return <LokaleListe />;
   if (!art) return null;

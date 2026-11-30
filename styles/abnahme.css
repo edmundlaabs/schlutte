@@ -51,7 +51,7 @@
 .abn-pos-karte { border: 1px solid var(--border, #d8d2c6); padding: 12px; display: grid; gap: 8px; border-left-width: 6px; }
 .abn-pos-karte.s-io { border-left-color: var(--gd-success); }
 .abn-pos-karte.s-mangel { border-left-color: var(--gd-danger); }
-.abn-pos-karte.s-nicht_pruefbar { border-left-color: #999; }
+.abn-pos-karte.s-nicht_pruefbar { border-left-color: var(--fg-subtle); }
 .abn-pos-kopf { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .abn-pos-text { flex: 1 1 200px; }
 .abn-pos-titel { font-size: 17px; font-weight: 500; }
@@ -63,7 +63,7 @@
 .abn-st { min-height: var(--abn-touch); min-width: 76px; padding: 0 14px; border: 1px solid var(--border, #bbb5a8); background: var(--bg-raised, #fff); color: var(--fg); font: inherit; font-size: 16px; cursor: pointer; }
 .abn-st.is-io.on { background: var(--gd-success); color: var(--bg-raised, #fff); border-color: var(--gd-success); }
 .abn-st.is-mangel.on { background: var(--gd-danger); color: var(--bg-raised, #fff); border-color: var(--gd-danger); }
-.abn-st.is-nicht.on { background: #777; color: #fff; border-color: #777; }
+.abn-st.is-nicht.on { background: var(--fg-muted); color: var(--bg); border-color: var(--fg-muted); }
 .abn-st:disabled { opacity: .55; cursor: default; }
 .abn-mangel { background: color-mix(in srgb, var(--gd-danger) 8%, var(--bg-raised, #fff)); padding: 8px 12px; }
 .abn-mangel p { margin: 0 0 8px; }
@@ -72,7 +72,8 @@
 .abn-foto { width: 120px; height: 120px; object-fit: cover; border: 1px solid var(--border, #d8d2c6); }
 .abn-img-ph { display: inline-block; width: 120px; height: 120px; background: var(--bg-alt, #e9e6df); }
 .abn-sig-zeile { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
-.abn-sig-img { height: 56px; width: auto; background: #fff; border: 1px solid var(--border, #d8d2c6); }
+/* Unterschriftsbild bleibt bewusst weiß (Tinte schwarz); der Rahmen folgt dem Theme und bleibt im Dunkelmodus sichtbar. */
+.abn-sig-img { height: 56px; width: auto; background: #fff; border: 1px solid var(--fg-muted); }
 .abn-sig-ok { display: inline-flex; align-items: center; gap: 8px; }
 .abn-pager { position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; background: var(--bg, #f6f2ea); border-top: 1px solid var(--border, #d8d2c6); margin-top: 16px; }
 .abn-check { display: flex; align-items: center; justify-content: center; width: var(--abn-touch); height: var(--abn-touch); }
@@ -84,7 +85,7 @@
 .abn-teilnehmer-add .aus-select, .abn-teilnehmer-add .aus-input { min-height: var(--abn-touch); }
 .abn-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(20,20,18,.55); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
 .abn-modal-card { background: var(--bg, #fbf9f4); width: min(720px, 100%); max-height: 100%; overflow-y: auto; padding: 20px; display: grid; gap: 14px; }
-.abn-sig { width: 100%; height: 260px; background: #fff; border: 1px solid var(--fg, #1a1a17); touch-action: none; }
+.abn-sig { width: 100%; height: 260px; background: #fff; border: 2px solid var(--fg); outline: 1px solid var(--border-strong); outline-offset: 2px; touch-action: none; }
 .abn-modal-actions { justify-content: flex-end; }
 .abn-dok-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .abn-dok { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px dashed var(--border, #d8d2c6); }
@@ -316,3 +317,60 @@
 /* Speicher- und Original-Upload-Hinweis (Begehung) */
 .abn-speicher { margin: 8px 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
 .abn-speicher.is-warn { border-color: var(--gd-danger); color: var(--gd-danger); }
+
+
+/* ══════════════════════════════════════════════════════════════════════
+   1.8.0: Status „fehlt“, Etagen-Gliederung, Dunkelmodus (Felder, Platzhalter, Kontraste)
+   ══════════════════════════════════════════════════════════════════════ */
+.abn {
+  --abn-fehlt-bg: #F6D9D3;      /* Kartenfläche: Tinte darauf 14,5:1, gedämpfter Text 5,3:1 */
+  --abn-fehlt-solid: #A52A1F;   /* Knopf/Chip: Weiß darauf 7,1:1 */
+  --abn-fehlt-on: #FFFFFF;
+}
+:root[data-theme="dark"] .abn {
+  --abn-fehlt-bg: #5A2A24;      /* Bone darauf 11,1:1, gedämpfter Text 5,8:1 */
+  --abn-fehlt-solid: #F2A99C;   /* Tinte darauf 10,1:1 */
+  --abn-fehlt-on: #0E0E0D;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .abn {
+    --abn-fehlt-bg: #5A2A24;
+    --abn-fehlt-solid: #F2A99C;
+    --abn-fehlt-on: #0E0E0D;
+  }
+}
+
+/* Statusknopf, Chip und Karte für „fehlt“ */
+.abn .abn-st { min-width: 0; }
+.abn .abn-st.is-fehlt.on { background: var(--abn-fehlt-solid); color: var(--abn-fehlt-on); }
+.abn-st-icon { vertical-align: -3px; margin-right: 6px; }
+.abn .abn-chip.is-fehlt, .abn .abn-chip.s-fehlt { background: var(--abn-fehlt-solid); border-color: var(--abn-fehlt-solid); color: var(--abn-fehlt-on); }
+.abn .abn-pos-karte.s-fehlt { background: var(--abn-fehlt-bg); color: var(--fg); border-top: 3px solid var(--abn-fehlt-solid); padding: 16px; }
+.abn .abn-pos-karte.s-fehlt .abn-pos-titel { border-bottom-color: var(--abn-fehlt-solid); }
+.abn .abn-pos-karte.s-fehlt .aus-muted, .abn .abn-pos-karte.s-fehlt .abn-muted { color: var(--fg-muted); }
+.abn .abn-pruef li.is-fehlt { background: var(--abn-fehlt-bg); box-shadow: inset 5px 0 0 var(--abn-fehlt-solid); padding: 8px 8px 8px 14px; }
+.abn .abn-pos-karte.s-fehlt .abn-pruef li { border-top-color: var(--abn-fehlt-solid); }
+.abn .abn-mangel.is-fehlt { border-left-color: var(--abn-fehlt-solid); }
+
+/* Etagen: Überschrift mit Fortschritt, darunter die Raumkarten; Navigation mit Etagen-Label */
+.abn-etage { margin-top: 20px; display: grid; gap: 12px; }
+.abn-etage-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding-bottom: 8px; border-bottom: 2px solid var(--gd-brass, #A6824A); }
+.abn-etage-titel { margin: 0; font-size: 20px; font-weight: 600; }
+.abn-etage-kopf .abn-fort { margin: 0; }
+.abn-nav-gruppe { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; margin-left: 4px; border-left: 2px solid var(--abn-linie); flex: none; }
+.abn-nav-etage { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-muted); white-space: nowrap; }
+.abn-nav { scrollbar-width: thin; -webkit-overflow-scrolling: touch; align-items: center; }
+
+/* Felder im Dunkelmodus: sichtbarer Rand, lesbare Platzhalter (stone-500 hätte nur 3:1), erkennbar deaktiviert */
+.abn .aus-input::placeholder, .abn .aus-textarea::placeholder { color: var(--fg-muted); opacity: 1; }
+.abn .aus-input:disabled, .abn .aus-select:disabled, .abn .aus-textarea:disabled { background: var(--bg-alt); opacity: 0.7; }
+.abn input[type="checkbox"], .abn input[type="radio"] { accent-color: var(--fg); }
+.abn input[type="date"], .abn input[type="time"], .abn input[type="datetime-local"] { color-scheme: light; }
+:root[data-theme="dark"] .abn input[type="date"], :root[data-theme="dark"] .abn input[type="time"], :root[data-theme="dark"] .abn input[type="datetime-local"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .abn input[type="date"], :root:not([data-theme="light"]) .abn input[type="time"], :root:not([data-theme="light"]) .abn input[type="datetime-local"] { color-scheme: dark; }
+}
+.abn .abn-modal-card { border: 1px solid var(--border-strong); color: var(--fg); }
+.abn .abn-modal { background: rgba(0, 0, 0, 0.6); }
+.abn details > summary { color: var(--fg-muted); }
+.abn details[open] > summary { color: var(--fg); }

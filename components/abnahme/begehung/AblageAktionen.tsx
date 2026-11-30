@@ -7,6 +7,7 @@ import { holePdfBlob, speicherePdfLokal } from "@/lib/abnahme/pdf/lokal";
 import { teileOderLadeHerunter } from "@/lib/abnahme/offline/download";
 import { fuehreVersandAus } from "@/lib/abnahme/offline/versand";
 import { syncDokument } from "@/lib/abnahme/offline/sync";
+import { PdfVorschau } from "../PdfVorschau";
 
 type Abnahme = Extract<LokalesDokument, { typ: "abnahme" }>;
 
@@ -18,6 +19,7 @@ export function AblageAktionen({
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState("");
   const [info, setInfo] = useState("");
+  const [vorschau, setVorschau] = useState<Blob | null>(null);
   const [an, setAn] = useState(doc.kundeEmail);
   const [kopie, setKopie] = useState(doc.kopieEmail);
   const name = abnahmeDateiname(doc.kommissionNr, doc.kunde, doc.abgeschlossenAt ?? new Date());
@@ -33,7 +35,7 @@ export function AblageAktionen({
     setBusy(true);
     setFehler("");
     try {
-      window.open(URL.createObjectURL(await pdf()), "_blank");
+      setVorschau(await pdf());
     } catch (e) {
       setFehler(e instanceof Error ? e.message : "PDF konnte nicht erzeugt werden.");
     } finally {
@@ -79,6 +81,9 @@ export function AblageAktionen({
 
   return (
     <>
+      {vorschau && (
+        <PdfVorschau daten={vorschau} dateiname={name} onDownload={() => teileOderLadeHerunter(vorschau, name)} onClose={() => setVorschau(null)} />
+      )}
       <div className="aus-card">
         <h3 className="aus-card-title">PDF</h3>
         <p className="aus-muted">{name}</p>

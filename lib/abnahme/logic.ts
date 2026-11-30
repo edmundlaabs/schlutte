@@ -1,4 +1,4 @@
-import type { Bezug, Mangel, Position, ProtokollDoc, PruefStatus, Unterschrift } from "./types.ts";
+import type { Bezug, Mangel, Position, ProtokollDoc, PruefStatus, Raum, Unterschrift } from "./types.ts";
 
 /** Fachlogik der Begehung – rein, ohne Browser; die UI ruft nur diese Funktionen auf. */
 
@@ -8,10 +8,11 @@ export function relevantePositionen(doc: ProtokollDoc, raumId?: string | null): 
   return doc.positionen.filter((p) => p.relevant && (raumId === undefined || p.raumId === raumId));
 }
 
-/** Status einer Position aus ihren Prüfpunkten (ohne Prüfpunkte: eigener Status). */
+/** Status einer Position aus ihren Prüfpunkten (ohne Prüfpunkte: eigener Status). Rangfolge: fehlt > Mangel > offen > nicht prüfbar > i. O. */
 export function positionStatus(pos: Position): PruefStatus {
   if (pos.pruefpunkte.length === 0) return pos.status;
   const s = pos.pruefpunkte.map((k) => k.status);
+  if (s.includes("fehlt")) return "fehlt";
   if (s.includes("mangel")) return "mangel";
   if (s.includes("offen")) return "offen";
   if (s.every((x) => x === "nicht_pruefbar")) return "nicht_pruefbar";
@@ -41,11 +42,15 @@ function mitItemStatus(doc: ProtokollDoc, ref: ItemRef, status: PruefStatus): Pr
   };
 }
 
+/** Status, die einen Mangel-Eintrag (Bemerkung, Frist, Fotos) haben: Mangel und „fehlt“. */
+export type MangelArt = "mangel" | "fehlt";
+export const istOffenerPunktStatus = (s: PruefStatus): s is MangelArt => s === "mangel" || s === "fehlt";
+
 /** Setzt i. O. / nicht prüfbar / offen. Ein vorhandener Mangel wird entfernt; die IDs seiner Fotos werden zurückgegeben. */
 export function setzeStatus(
   doc: ProtokollDoc,
   ref: ItemRef,
-  status: Exclude<PruefStatus, "mangel">
+  status: Exclude<PruefStatus, MangelArt>
 ): { doc: ProtokollDoc; entfernteFotos: string[] } {
   const mangel = findeMangel(doc, ref);
   let next = mitItemStatus(doc, ref, status);
@@ -56,14 +61,19 @@ export function setzeStatus(
   return { doc: next, entfernteFotos: entfernte };
 }
 
-/** Legt einen Mangel an oder aktualisiert ihn. Bemerkung ist Pflicht. */
+/**
+ * Legt einen Mangel (oder „fehlt“) an oder aktualisiert ihn. Beim Mangel ist die Bemerkung Pflicht, bei „fehlt“ optional;
+ * ohne Text wird „Fehlt“ / „Missing“ gespeichert (die Datenbank verlangt einen nicht-leeren Text).
+ */
 export function setzeMangel(
   doc: ProtokollDoc,
   ref: ItemRef,
-  eingabe: { text: string; frist: string }
+  eingabe: { text: string; frist: string },
+  art: MangelArt = "mangel"
 ): ProtokollDoc {
-  const text = eingabe.text.trim();
-  if (!text) throw new Error("Bei einem Mangel ist eine Bemerkung Pflicht.");
+  let text = eingabe.text.trim();
+  if (!text && art === "mangel") throw new Error("Bei einem Mangel ist eine Bemerkung Pflicht.");
+  if (!text) text = doc.sprache === "en" ? "Missing" : "Fehlt";
   const pos = doc.positionen.find((p) => p.id === ref.positionId);
   if (!pos) throw new Error("Position nicht gefunden.");
   const vorhanden = findeMangel(doc, ref);
@@ -76,42 +86,52 @@ export function setzeMangel(
           sort: neueMangelNr(doc), text, frist: eingabe.frist, erledigtAt: null,
         },
       ];
-  return mitItemStatus({ ...doc, maengel }, ref, "mangel");
+  return mitItemStatus({ ...doc, maengel }, ref, art);
 }
 
-/** „Alle Positionen im Raum i. O.“ – Positionen/Prüfpunkte mit Mangel bleiben unberührt. */
+/** Art eines Mangel-Eintrags: aus dem Status seiner Position bzw. seines Prüfpunkts. */
+export function mangelArt(doc: ProtokollDoc, m: Mangel): MangelArt {
+  const pos = doc.positionen.find((p) => p.id === m.positionId);
+  if (!pos) return "mangel";
+  const st = m.pruefpunktId ? pos.pruefpunkte.find((k) => k.id === m.pruefpunktId)?.status : pos.status;
+  return st === "fehlt" ? "fehlt" : "mangel";
+}
+
+/** „Alle Positionen im Raum i. O.“ – Positionen/Prüfpunkte mit Mangel oder „fehlt“ bleiben unberührt. */
 export function raumAlleIo(doc: ProtokollDoc, raumId: string): ProtokollDoc {
   return setzeMehrere(doc, relevantePositionen(doc, raumId).map((p) => p.id), "io");
 }
 
-/** Mehrere Positionen gemeinsam setzen (i. O. oder nicht prüfbar); Mängel bleiben bestehen. */
+/** Mehrere Positionen gemeinsam setzen (i. O. oder nicht prüfbar); Mängel und „fehlt“ bleiben bestehen. */
 export function setzeMehrere(doc: ProtokollDoc, positionIds: string[], status: "io" | "nicht_pruefbar"): ProtokollDoc {
   const ids = new Set(positionIds);
   const mangelRefs = new Set(doc.maengel.map((m) => `${m.positionId}|${m.pruefpunktId}`));
+  const geschuetzt = (s: PruefStatus) => istOffenerPunktStatus(s);
   return {
     ...doc,
     positionen: doc.positionen.map((p) => {
       if (!ids.has(p.id) || !p.relevant) return p;
       if (p.pruefpunkte.length === 0) {
-        return mangelRefs.has(`${p.id}|null`) ? p : mitStatus({ ...p, status });
+        return mangelRefs.has(`${p.id}|null`) || geschuetzt(p.status) ? p : mitStatus({ ...p, status });
       }
       return mitStatus({
         ...p,
-        pruefpunkte: p.pruefpunkte.map((k) => (mangelRefs.has(`${p.id}|${k.id}`) ? k : { ...k, status })),
+        pruefpunkte: p.pruefpunkte.map((k) => (mangelRefs.has(`${p.id}|${k.id}`) || geschuetzt(k.status) ? k : { ...k, status })),
       });
     }),
   };
 }
 
-export type Fortschritt = { gesamt: number; offen: number; io: number; mangel: number; nichtPruefbar: number };
+export type Fortschritt = { gesamt: number; offen: number; io: number; mangel: number; fehlt: number; nichtPruefbar: number };
 
 export function fortschritt(positionen: Position[]): Fortschritt {
-  const f: Fortschritt = { gesamt: positionen.length, offen: 0, io: 0, mangel: 0, nichtPruefbar: 0 };
+  const f: Fortschritt = { gesamt: positionen.length, offen: 0, io: 0, mangel: 0, fehlt: 0, nichtPruefbar: 0 };
   for (const p of positionen) {
     const s = positionStatus(p);
     if (s === "offen") f.offen++;
     else if (s === "io") f.io++;
     else if (s === "mangel") f.mangel++;
+    else if (s === "fehlt") f.fehlt++;
     else f.nichtPruefbar++;
   }
   return f;
@@ -134,37 +154,59 @@ export function setzeUnterschrift(
   };
 }
 
-/** Positionen mit Mangel brauchen zusätzlich eine eigene Unterschrift. */
+/** Positionen mit Mangel oder „fehlt“ (offene Punkte). Eigene Unterschriften dazu gibt es seit 1.8.0 nicht mehr. */
 export function maengelPositionen(doc: ProtokollDoc): Position[] {
-  return relevantePositionen(doc).filter((p) => positionStatus(p) === "mangel");
+  return relevantePositionen(doc).filter((p) => istOffenerPunktStatus(positionStatus(p)));
 }
 
-export type OffeneUnterschriften = { raeume: string[]; positionen: string[] };
-
-export function offeneUnterschriften(doc: ProtokollDoc): OffeneUnterschriften {
-  const raeume = doc.raeume
-    .filter((r) => relevantePositionen(doc, r.id).length > 0 && !findeUnterschrift(doc, "raum", r.id))
-    .map((r) => r.id);
-  const positionen = maengelPositionen(doc)
-    .filter((p) => !findeUnterschrift(doc, "position", p.id))
-    .map((p) => p.id);
-  return { raeume, positionen };
-}
-
+/** Abschluss: alles geprüft, Mängel mit Bemerkung, Ort, genau zwei Schlussunterschriften (Kunde/Abnehmer und Mitarbeiter). */
 export function kannAbschliessen(doc: ProtokollDoc): { ok: boolean; gruende: string[] } {
   const gruende: string[] = [];
   const offen = relevantePositionen(doc).filter((p) => positionStatus(p) === "offen").length;
   if (offen > 0) gruende.push(`${offen} Position${offen === 1 ? "" : "en"} noch nicht geprüft`);
-  if (doc.maengel.some((m) => !m.text.trim())) gruende.push("Ein Mangel hat keine Bemerkung");
-  if (!findeUnterschrift(doc, "schluss_kunde", null)) gruende.push("Schlussunterschrift Kunde fehlt");
-  if (!findeUnterschrift(doc, "schluss_mitarbeiter", null)) gruende.push("Schlussunterschrift Mitarbeiter fehlt");
+  // „fehlt“ braucht keine Bemerkung; nur echte Mängel.
+  if (doc.maengel.some((m) => !m.text.trim() && mangelArt(doc, m) === "mangel")) gruende.push("Ein Mangel hat keine Bemerkung");
+  if (!findeUnterschrift(doc, "schluss_kunde", null)) gruende.push("Unterschrift Kunde / Abnehmer fehlt");
+  if (!findeUnterschrift(doc, "schluss_mitarbeiter", null)) gruende.push("Unterschrift Mitarbeiter fehlt");
   if (!doc.ort.trim()) gruende.push("Ort fehlt");
   return { ok: gruende.length === 0, gruende };
 }
 
+// ─── Gliederung nach Etage (nur Begehung) ───────────────────────────────────────
+
+export type EtagenGruppe = { key: string; etage: string | null; raeume: Raum[] };
+
+/**
+ * Räume nach Etage gruppiert: Etage getrimmt, Groß-/Kleinschreibung zusammengeführt. Reihenfolge der Etagen = erstes
+ * Vorkommen in `doc.raeume` (nach `sort`); Räume ohne Etage am Ende (`etage: null`). Der Etagenname ist die
+ * Schreibweise des ersten Vorkommens.
+ */
+export function raeumeNachEtage(doc: ProtokollDoc): EtagenGruppe[] {
+  const sortiert = [...doc.raeume].sort((a, b) => a.sort - b.sort);
+  const gruppen = new Map<string, EtagenGruppe>();
+  const ohne: Raum[] = [];
+  for (const r of sortiert) {
+    const name = r.etage.trim();
+    if (!name) {
+      ohne.push(r);
+      continue;
+    }
+    const key = name.toLocaleLowerCase("de");
+    const g = gruppen.get(key);
+    if (g) g.raeume.push(r);
+    else gruppen.set(key, { key, etage: name, raeume: [r] });
+  }
+  const liste = [...gruppen.values()];
+  if (ohne.length) liste.push({ key: "", etage: null, raeume: ohne });
+  return liste;
+}
+
+/** Angezeigte Raumreihenfolge der Begehung (Etagen nacheinander); Grundlage für „Nächster Raum“ und Wischen. */
+export const raumReihenfolge = (doc: ProtokollDoc): Raum[] => raeumeNachEtage(doc).flatMap((g) => g.raeume);
+
 export const STATUS_LABEL: Record<"de" | "en", Record<PruefStatus, string>> = {
-  de: { offen: "offen", io: "i. O.", mangel: "Mangel", nicht_pruefbar: "nicht prüfbar" },
-  en: { offen: "open", io: "OK", mangel: "Defect", nicht_pruefbar: "not testable" },
+  de: { offen: "offen", io: "i. O.", mangel: "Mangel", fehlt: "fehlt", nicht_pruefbar: "nicht prüfbar" },
+  en: { offen: "open", io: "OK", mangel: "Defect", fehlt: "missing", nicht_pruefbar: "not testable" },
 };
 
 // ─── Eigene Positionen und Prüfpunkte (nachträglich, auch auf der Baustelle) ────

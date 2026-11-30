@@ -19,6 +19,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.8.0",
+    date: "30.11.2026",
+    changes: [
+      "Abnahme-Begehung: Nach „Position hinzufügen“ springt die Ansicht nicht mehr in einen anderen Raum (Wisch-Erkennung korrigiert, Räume werden über ihre ID angesprungen)",
+      "Abnahme-Begehung: Übersicht und Raum-Navigation sind nach Etagen gegliedert, mit Fortschritt je Etage",
+      "Abnahme: neuer Status „fehlt“ (rote Karte, im PDF und im Online-Protokoll rot markiert, zählt als geprüft, im Nachtrag als erledigt wählbar). Einmalig die Migration 20261130_abnahme_status_fehlt.sql ausführen",
+      "Abnahme: PDF-Vorschau direkt in der App und im Online-Link (Zoom, Seitenzähler, Download), ohne externen PDF-Viewer und auch offline",
+      "Abnahme: Dunkelmodus überarbeitet (Felder, Platzhalter, Dialoge, Unterschriftsfeld, Online-Seite); der Licht-Schalter wirkt jetzt auch bei dunklem System",
+      "Abnahme: nur noch zwei Unterschriften am Schluss (Kunde / Abnehmer und Hauptmitarbeiter); Raum- und Mangel-Unterschriften entfallen",
+    ],
+  },
+  {
     version: "1.7.0",
     date: "27.11.2026",
     changes: [

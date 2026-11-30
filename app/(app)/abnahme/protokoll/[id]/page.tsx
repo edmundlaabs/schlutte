@@ -45,7 +45,7 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
           {doc.teilnehmer.length > 0 && (<><dt>Teilnehmer</dt><dd>{doc.teilnehmer.map((t) => t.name).join(", ")}</dd></>)}
           <dt>Datum</dt><dd>{formatDatumZeit(doc.abgeschlossenAt ?? doc.beginnAt, "de") || "—"}</dd>
           <dt>Sprache</dt><dd>{doc.sprache === "en" ? "English" : "Deutsch"}</dd>
-          <dt>Positionen</dt><dd>{f.gesamt} · i. O. {f.io} · Mangel {f.mangel} · nicht prüfbar {f.nichtPruefbar} · offen {f.offen}</dd>
+          <dt>Positionen</dt><dd>{f.gesamt} · i. O. {f.io} · Mangel {f.mangel} · fehlt {f.fehlt} · nicht prüfbar {f.nichtPruefbar} · offen {f.offen}</dd>
         </dl>
         <div className="aus-actions">
           {doc.pdfPath && (

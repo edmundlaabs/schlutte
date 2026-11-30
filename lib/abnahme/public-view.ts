@@ -1,5 +1,5 @@
-import type { Mangel, Position, ProtokollDoc, Raum, Unterschrift } from "./types.ts";
-import { fortschritt, findeUnterschrift, positionStatus, relevantePositionen } from "./logic.ts";
+import type { Mangel, Position, ProtokollDoc, PruefStatus, Raum, Unterschrift } from "./types.ts";
+import { fortschritt, findeUnterschrift, mangelArt, positionStatus, relevantePositionen, type MangelArt } from "./logic.ts";
 import { pfadOriginal, pfadVorschau } from "./foto-pfade.ts";
 
 /**
@@ -7,17 +7,17 @@ import { pfadOriginal, pfadVorschau } from "./foto-pfade.ts";
  * keine E-Mail-Adressen, keine Speicherpfade (Bilder kommen als kurzlebige Signed URLs).
  */
 export type PublicFoto = { id: string; vorschau: string | null; original: string | null; breite: number; hoehe: number; caption: string };
-export type PublicMangel = { nr: string; raum: string; position: string; text: string; frist: string; erledigt: boolean; fotos: PublicFoto[] };
-export type PublicPruefpunkt = { text: string; status: "offen" | "io" | "mangel" | "nicht_pruefbar" };
+export type PublicMangel = { nr: string; art: MangelArt; raum: string; position: string; text: string; frist: string; erledigt: boolean; fotos: PublicFoto[] };
+export type PublicPruefpunkt = { text: string; status: PruefStatus };
 export type PublicPosition = {
   nr: string; titel: string; menge: string; einheit: string; langtext: string; bemerkung: string;
-  status: "offen" | "io" | "mangel" | "nicht_pruefbar"; pruefpunkte: PublicPruefpunkt[]; fotos: PublicFoto[];
+  status: PruefStatus; pruefpunkte: PublicPruefpunkt[]; fotos: PublicFoto[];
 };
 export type PublicSignatur = { name: string; rolle: string; zeitpunkt: string; bild: string | null; titel: string };
 export type PublicRaum = {
   id: string; name: string; etage: string; material: string; bemerkung: string;
-  zaehler: { gesamt: number; io: number; mangel: number; nichtPruefbar: number; offen: number };
-  positionen: PublicPosition[]; ausgeblendet: PublicPosition[]; signaturen: PublicSignatur[];
+  zaehler: { gesamt: number; io: number; mangel: number; fehlt: number; nichtPruefbar: number; offen: number };
+  positionen: PublicPosition[]; ausgeblendet: PublicPosition[];
 };
 export type PublicModell = {
   sprache: "de" | "en"; version: number; kommission: string; kunde: string; projekt: string; titel: string; ort: string;
@@ -53,7 +53,7 @@ export function baueModell(doc: ProtokollDoc, signed: Record<string, string>, ha
     const p = doc.positionen.find((x) => x.id === m.positionId);
     const nr = mangelNr(m);
     return {
-      nr, raum: raumName(m.raumId ?? p?.raumId ?? null), position: posTitel(p), text: m.text, frist: m.frist, erledigt: Boolean(m.erledigtAt),
+      nr, art: mangelArt(doc, m), raum: raumName(m.raumId ?? p?.raumId ?? null), position: posTitel(p), text: m.text, frist: m.frist, erledigt: Boolean(m.erledigtAt),
       fotos: doc.fotos.filter((f) => f.mangelId === m.id).map((f, i) => ({
         id: f.id, vorschau: url(pfadVorschau(f)), original: url(pfadOriginal(f)), breite: f.breite, hoehe: f.hoehe,
         caption: `${nr}.${i + 1} · ${m.text}`,
@@ -81,10 +81,9 @@ export function baueModell(doc: ProtokollDoc, signed: Record<string, string>, ha
       const f = fortschritt(rel);
       return {
         id: r.id, name: r.name, etage: r.etage, material: r.materialText, bemerkung: r.bemerkung,
-        zaehler: { gesamt: f.gesamt, io: f.io, mangel: f.mangel, nichtPruefbar: f.nichtPruefbar, offen: f.offen },
+        zaehler: { gesamt: f.gesamt, io: f.io, mangel: f.mangel, fehlt: f.fehlt, nichtPruefbar: f.nichtPruefbar, offen: f.offen },
         positionen: rel.map((p) => posModell(p, r)),
         ausgeblendet: alle.filter((p) => !p.relevant).map((p) => posModell(p, r)),
-        signaturen: sig(findeUnterschrift(doc, "raum", r.id), "raum"),
       };
     })
     .filter((r) => r.positionen.length > 0 || r.ausgeblendet.length > 0);

@@ -5,6 +5,7 @@ const TEXTE = {
   de: {
     seitenTitel: "Abnahmeprotokoll",
     pdf: "PDF herunterladen",
+    pdfAnsehen: "PDF ansehen",
     fotos: "Fotos",
     maengelFotos: "Fotos zu Mängeln",
     objektFotos: "Fotos vom Objekt",
@@ -30,6 +31,7 @@ const TEXTE = {
   en: {
     seitenTitel: "Acceptance record",
     pdf: "Download PDF",
+    pdfAnsehen: "View PDF",
     fotos: "Photos",
     maengelFotos: "Photos of defects",
     objektFotos: "Photos of the object",

@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { findeUnterschrift, kannAbschliessen, offeneUnterschriften } from "@/lib/abnahme/logic";
+import { findeUnterschrift, kannAbschliessen } from "@/lib/abnahme/logic";
 import { ladeMitarbeiterLokal } from "@/lib/abnahme/offline/store";
 import type { LokalesDokument } from "@/lib/abnahme/offline/db";
 import type { ProtokollDoc } from "@/lib/abnahme/types";
 import { BlobImg } from "./BlobImg";
 import { schliesseProtokollAb } from "@/lib/abnahme/abschluss";
 import { AblageAktionen } from "./AblageAktionen";
+import { PdfVorschau } from "../PdfVorschau";
+import { abnahmeDateiname } from "@/lib/abnahme/filename";
+import { teileOderLadeHerunter } from "@/lib/abnahme/offline/download";
 
 type Abnahme = Extract<LokalesDokument, { typ: "abnahme" }>;
 
@@ -26,17 +29,17 @@ export function AbschlussView({
   const [neuerName, setNeuerName] = useState("");
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState("");
+  const [vorschauPdf, setVorschauPdf] = useState<Blob | null>(null);
   useEffect(() => {
     void ladeMitarbeiterLokal().then(setMitarbeiter);
   }, []);
 
   const pruefung = kannAbschliessen(doc);
-  const offeneU = offeneUnterschriften(doc);
   const kunde = findeUnterschrift(doc, "schluss_kunde", null);
   const ma = findeUnterschrift(doc, "schluss_mitarbeiter", null);
   const [geoeffnetAm] = useState(() => Date.now());
   const jetzt = new Date(doc.abgeschlossenAt ?? geoeffnetAm);
-  const letzterKunde = [...doc.unterschriften].reverse().find((u) => u.rolle === "Kunde")?.name ?? "";
+  const letzterKunde = kunde?.name ?? [...doc.unterschriften].reverse().find((u) => u.rolle === "Kunde" && u.bezug.startsWith("schluss"))?.name ?? doc.kunde;
 
   function teilnehmerHinzu(name: string, rolle: string, employeeId?: string) {
     const n = name.trim();
@@ -50,7 +53,8 @@ export function AbschlussView({
     try {
       const { erzeugeProtokollPdfLokal } = await import("@/lib/abnahme/pdf/lokal");
       const bytes = await erzeugeProtokollPdfLokal(doc);
-      window.open(URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" })), "_blank");
+      // Vorschau direkt auf der Seite (pdf.js), kein externer PDF-Viewer nötig.
+      setVorschauPdf(new Blob([bytes as BlobPart], { type: "application/pdf" }));
     } catch (e) {
       setFehler(e instanceof Error ? e.message : "Vorschau fehlgeschlagen.");
     } finally {
@@ -153,16 +157,16 @@ export function AbschlussView({
       </div>
 
       <div className="aus-card">
-        <h3 className="aus-card-title">Schlussunterschriften</h3>
+        <h3 className="aus-card-title">Unterschriften</h3>
         <div className="abn-sig-zeile">
-          <strong>Kunde</strong>
+          <strong>Kunde / Abnehmer</strong>
           {kunde ? <span className="abn-sig-ok"><BlobImg id={kunde.id} alt="Unterschrift Kunde" className="abn-sig-img" /> {kunde.name}</span> : <span className="aus-muted">fehlt</span>}
-          {!gesperrt && <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onSign("schluss_kunde", "Schlussunterschrift Kunde", "Kunde", letzterKunde)}>{kunde ? "Neu" : "Unterschreiben"}</button>}
+          {!gesperrt && <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onSign("schluss_kunde", "Unterschrift Kunde / Abnehmer", "Kunde", letzterKunde)}>{kunde ? "Neu" : "Unterschreiben"}</button>}
         </div>
         <div className="abn-sig-zeile">
           <strong>Mitarbeiter</strong>
           {ma ? <span className="abn-sig-ok"><BlobImg id={ma.id} alt="Unterschrift Mitarbeiter" className="abn-sig-img" /> {ma.name}</span> : <span className="aus-muted">fehlt</span>}
-          {!gesperrt && <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onSign("schluss_mitarbeiter", "Schlussunterschrift Mitarbeiter", "Mitarbeiter", doc.mitarbeiterName)}>{ma ? "Neu" : "Unterschreiben"}</button>}
+          {!gesperrt && <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onSign("schluss_mitarbeiter", `Unterschrift Mitarbeiter`, "Mitarbeiter", doc.mitarbeiterName)}>{ma ? "Neu" : "Unterschreiben"}</button>}
         </div>
       </div>
 
@@ -170,9 +174,6 @@ export function AbschlussView({
         <div className="aus-card">
           {!pruefung.ok && (
             <ul className="aus-field-error">{pruefung.gruende.map((g) => <li key={g}>{g}</li>)}</ul>
-          )}
-          {(offeneU.raeume.length > 0 || offeneU.positionen.length > 0) && (
-            <p className="aus-muted">Hinweis: {offeneU.raeume.length} Raum- und {offeneU.positionen.length} Mangel-Unterschrift(en) fehlen noch (kein Muss).</p>
           )}
           {fehler && <p className="aus-field-error" role="alert">{fehler}</p>}
           <div className="aus-actions">
@@ -182,6 +183,15 @@ export function AbschlussView({
             </button>
           </div>
         </div>
+      )}
+
+      {vorschauPdf && (
+        <PdfVorschau
+          daten={vorschauPdf}
+          dateiname={abnahmeDateiname(doc.kommissionNr, doc.kunde, new Date())}
+          onDownload={() => teileOderLadeHerunter(vorschauPdf, abnahmeDateiname(doc.kommissionNr, doc.kunde, new Date()))}
+          onClose={() => setVorschauPdf(null)}
+        />
       )}
 
       {gesperrt && <AblageAktionen eintrag={eintrag} online={online} onAendereEintrag={onAendereEintrag} />}

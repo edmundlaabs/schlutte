@@ -1,7 +1,7 @@
 import { PDFDocument, PDFString, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { formatDatum, formatDatumZeit, t } from "../i18n.ts";
 import { hatKommission, kommissionAnzeige } from "../kommission.ts";
-import { fortschritt, findeUnterschrift, maengelPositionen, positionStatus, relevantePositionen } from "../logic.ts";
+import { fortschritt, findeUnterschrift, mangelArt, positionStatus, relevantePositionen } from "../logic.ts";
 import type { Mangel, Position, ProtokollDoc, PruefStatus, Raum, Unterschrift } from "../types.ts";
 import { A4, bettePng, betteJpg, brass, green, ink, kuerzen, ladeFonts, line, muted, red, Seiten, umbrechen, white, type FontLoader, type Fonts } from "./common.ts";
 import { zeichneLogo } from "./logo.ts";
@@ -32,7 +32,7 @@ const RX = M + LW + 18; // rechte Spalte x
 const RW = A4.w - M - RX; // rechte Spalte Breite
 const R = A4.w - M; // rechter Rand
 
-const statusFarbe = (s: PruefStatus): RGB => (s === "io" ? ink : s === "mangel" ? red : muted);
+const statusFarbe = (s: PruefStatus): RGB => (s === "io" ? ink : s === "mangel" || s === "fehlt" ? red : muted);
 
 export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): Promise<Uint8Array> {
   const L = t(doc.sprache);
@@ -171,7 +171,7 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     const label = L.status[st];
     const size = 7.5;
     const w = breite(label, f.medium, size) + 10;
-    if (st === "mangel") {
+    if (st === "mangel" || st === "fehlt") {
       s.page.drawRectangle({ x, y: yOben - 13, width: w, height: 13, color: red });
       s.page.drawText(label, { x: x + 5, y: yOben - 9.5, font: f.medium, size, color: white });
     } else {
@@ -271,30 +271,27 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
   // ── 2. Gesamtübersicht ──
   const alle = relevantePositionen(doc);
   await zweispaltig(110, (y) => linkerTitel(`1. ${L.uebersicht}`, brass, y), () => {
-    const sp = { pos: RX + 196, io: RX + 226, mangel: RX + 262, nicht: RX + 300, offen: RX + 330 };
+    const sp = { pos: RX + 196, io: RX + 226, mangel: RX + 262, fehlt: RX + 296, nicht: RX + 330, offen: RX + 366 };
     s.platz(16);
     text(RX, L.raum, f.regular, 7.5, muted, 8);
-    for (const [x, l] of [[sp.pos, L.nr === "No." ? "Items" : "Pos."], [sp.io, L.io], [sp.mangel, L.mangel], [sp.nicht, doc.sprache === "en" ? "n. t." : "n. pr."], [sp.offen, L.offen]] as [number, string][]) textRechts(x, l, f.regular, 7.5, muted, 8);
-    textRechts(R, L.unterschrift, f.regular, 7.5, muted, 8);
+    for (const [x, l] of [[sp.pos, L.nr === "No." ? "Items" : "Pos."], [sp.io, L.io], [sp.mangel, L.mangel], [sp.fehlt, L.fehlt], [sp.nicht, doc.sprache === "en" ? "n. t." : "n. pr."], [sp.offen, L.offen]] as [number, string][]) textRechts(x, l, f.regular, 7.5, muted, 8);
     s.nachUnten(12);
     hairline(RX, R, ink, 0.75);
     for (const r of doc.raeume) {
       const fp = fortschritt(relevantePositionen(doc, r.id));
       if (fp.gesamt === 0) continue;
       s.platz(17);
-      const sig = Boolean(findeUnterschrift(doc, "raum", r.id));
-      text(RX, kuerzen(`${r.etage ? `${r.etage} · ` : ""}${r.name}`, f.regular, 8.8, 180), f.regular, 8.8, ink, 12);
-      for (const [x, v, c] of [[sp.pos, fp.gesamt, ink], [sp.io, fp.io, ink], [sp.mangel, fp.mangel, fp.mangel ? red : ink], [sp.nicht, fp.nichtPruefbar, ink], [sp.offen, fp.offen, fp.offen ? red : ink]] as [number, number, RGB][]) {
+      text(RX, kuerzen(`${r.etage ? `${r.etage} · ` : ""}${r.name}`, f.regular, 8.8, 170), f.regular, 8.8, ink, 12);
+      for (const [x, v, c] of [[sp.pos, fp.gesamt, ink], [sp.io, fp.io, ink], [sp.mangel, fp.mangel, fp.mangel ? red : ink], [sp.fehlt, fp.fehlt, fp.fehlt ? red : ink], [sp.nicht, fp.nichtPruefbar, ink], [sp.offen, fp.offen, fp.offen ? red : ink]] as [number, number, RGB][]) {
         textRechts(x, String(v), f.mono, 8.3, c, 12);
       }
-      textRechts(R, sig ? L.ja : L.nein, f.regular, 8.5, sig ? ink : red, 12);
       s.nachUnten(17);
       hairline(RX, R);
     }
     const g = fortschritt(alle);
     s.platz(17);
     text(RX, L.gesamt, f.medium, 8.8, ink, 12);
-    for (const [x, v, c] of [[sp.pos, g.gesamt, ink], [sp.io, g.io, ink], [sp.mangel, g.mangel, g.mangel ? red : ink], [sp.nicht, g.nichtPruefbar, ink], [sp.offen, g.offen, g.offen ? red : ink]] as [number, number, RGB][]) {
+    for (const [x, v, c] of [[sp.pos, g.gesamt, ink], [sp.io, g.io, ink], [sp.mangel, g.mangel, g.mangel ? red : ink], [sp.fehlt, g.fehlt, g.fehlt ? red : ink], [sp.nicht, g.nichtPruefbar, ink], [sp.offen, g.offen, g.offen ? red : ink]] as [number, number, RGB][]) {
       textRechts(x, String(v), f.mono, 8.3, c, 12);
     }
     s.nachUnten(17);
@@ -313,7 +310,8 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
       const raum = doc.raeume.find((x) => x.id === m.raumId);
       s.platz(30);
       if (m.frist) textRechts(R, `${L.frist} ${formatDatum(m.frist, doc.sprache)}`, f.mono, 8, ink, 9);
-      zeilen(`${mangelNr(m)} · ${p ? `${p.nr} ` : ""}${mangelTitel(m, p)}`, f.medium, 9, ink, RX, RW - 100);
+      const fehltM = mangelArt(doc, m) === "fehlt";
+      zeilen(`${mangelNr(m)} · ${fehltM ? `${L.status.fehlt} · ` : ""}${p ? `${p.nr} ` : ""}${mangelTitel(m, p)}`, f.medium, 9, fehltM ? red : ink, RX, RW - 100);
       if (raum) zeilen(raum.name, f.regular, 8.5, muted, RX, RW - 100);
       const kurz = umbrechen(m.text, f.regular, 8.5, RW - 100);
       zeilen(kurz.slice(0, 2).join(" ") + (kurz.length > 2 ? " …" : ""), f.regular, 8.5, ink, RX, RW - 100);
@@ -348,11 +346,6 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
         return 12;
       }, () => zeilen(r.bemerkung, f.regular, 9, ink, RX, RW));
     }
-    s.nachUnten(8);
-    await zweispaltig(70, (y) => {
-      s.page.drawText(L.unterschriftRaum.toUpperCase(), { x: M, y: y - 44, font: f.medium, size: 7, color: ink });
-      return 0;
-    }, () => unterschrift(findeUnterschrift(doc, "raum", r.id), RX, Math.min(200, RW), r.name).then(() => s.nachUnten(68)));
   }
 
   /** Fotos des Objekts (Position), auch bei „i. O.“: in Dreierreihen unter den Prüfpunkten. */
@@ -387,7 +380,7 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     const st = positionStatus(p);
     s.nachUnten(8);
     await zweispaltig(70, (y) => {
-      const h = linkerTitel(`${p.nr}. ${p.titel}`, st === "mangel" ? red : brass, y, 9);
+      const h = linkerTitel(`${p.nr}. ${p.titel}`, st === "mangel" || st === "fehlt" ? red : brass, y, 9);
       let yy = y - h - 4;
       if (p.menge || p.einheit) {
         s.page.drawText(`${L.menge} ${p.menge} ${p.einheit}`.trim(), { x: M, y: yy - 8.5, font: f.regular, size: 8.5, color: muted });
@@ -407,7 +400,7 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
           s.platz(16);
           const kt = doc.sprache === "en" && k.textEn ? k.textEn : k.textDe;
           text(RX, kuerzen(kt, f.regular, 9, RW - 90), f.regular, 9, ink, 11.5);
-          textRechts(R, L.status[k.status], k.status === "mangel" ? f.medium : f.regular, 9, statusFarbe(k.status), 11.5);
+          textRechts(R, L.status[k.status], k.status === "mangel" || k.status === "fehlt" ? f.medium : f.regular, 9, statusFarbe(k.status), 11.5);
           s.nachUnten(16);
           hairline(RX, R);
         }
@@ -421,18 +414,13 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
         const xi = RX + 10;
         const wi = RW - 10;
         if (m.frist) textRechts(R, `${L.frist} ${formatDatum(m.frist, doc.sprache)}`, f.mono, 8, ink, 9);
-        zeilen(`${mangelNr(m)} · ${L.mangel} · ${mangelTitel(m, p)}`, f.medium, 9, red, xi, wi - 100);
+        zeilen(`${mangelNr(m)} · ${L.status[mangelArt(doc, m)]} · ${mangelTitel(m, p)}`, f.medium, 9, red, xi, wi - 100);
         zeilen(m.text, f.regular, 9, ink, xi, wi);
         if (m.erledigtAt) zeilen(`${L.erledigt}: ${formatDatum(m.erledigtAt, doc.sprache)}`, f.regular, 8.5, green, xi, wi);
         s.nachUnten(4);
         await fotos(m, xi, wi, false);
         const yTop = s.page === page ? yOben : A4.h - 86;
         s.page.drawLine({ start: { x: RX + 0.75, y: yTop }, end: { x: RX + 0.75, y: s.y + 4 }, thickness: 1.5, color: red });
-      }
-      if (maengelPositionen(doc).some((x) => x.id === p.id)) {
-        s.nachUnten(6);
-        await unterschrift(findeUnterschrift(doc, "position", p.id), RX, Math.min(200, RW), `${L.unterschriftMangel} · ${p.nr}`);
-        s.nachUnten(68);
       }
     });
     s.nachUnten(6);
@@ -466,6 +454,7 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
       const kv: [string, string, RGB][] = [
         [L.raum, raum?.name ?? "", ink],
         [L.pos ?? "Pos.", p ? `${p.nr} ${p.titel}` : "", ink],
+        ...(mangelArt(doc, m) === "fehlt" ? [[doc.sprache === "en" ? "Type" : "Art", L.status.fehlt, red] as [string, string, RGB]] : []),
         [L.frist, m.frist ? formatDatum(m.frist, doc.sprache) : "–", ink],
         [doc.sprache === "en" ? "Status" : "Status", m.erledigtAt ? `${L.erledigt} ${formatDatum(m.erledigtAt, doc.sprache)}` : L.offen, m.erledigtAt ? green : red],
       ];
@@ -482,9 +471,6 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
       zeilen(m.text, f.regular, 9.5, ink, RX, RW);
       s.nachUnten(6);
       await fotos(m, RX, RW, true);
-      const pos = p && maengelPositionen(doc).some((x) => x.id === p.id) ? findeUnterschrift(doc, "position", p.id) : undefined;
-      await unterschrift(pos, RX, (RW - 20) / 2, L.unterschriftMangel);
-      s.nachUnten(68);
     });
     s.nachUnten(16);
     hairline(M, R);
