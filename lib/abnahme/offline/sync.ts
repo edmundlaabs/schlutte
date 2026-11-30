@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/client";
 import { hatOffeneOriginale, ladeOriginaleHoch, thumbPfad } from "./fotos";
 import {
-  alleDokumente, blobsDesDokuments, geraeteId, holeDokument, loescheDokument, setMeta,
-  speichereBlob, speichereDokument, type LokalesDokument,
+  alleDokumente, BildFehltFehler, blobBytes, blobInfosDesDokuments, geraeteId, holeBlob, holeDokument, loescheDokument,
+  markiereHochgeladen, setMeta, speichereBlob, speichereDokument, type LokalesDokument,
 } from "./db";
 import { fordereDauerhaftenSpeicher, precacheShell } from "./sw-register";
 import type { ProtokollDoc, RegieDoc } from "../types";
@@ -47,7 +47,7 @@ function setzePfade(doc: ProtokollDoc, id: string, gesetzt: Map<string, string>)
 
 /** Bilder und Unterschriften eines Stands, die lokal noch fehlen, über signierte URLs holen (Offline-Nutzung, PDF). */
 async function holeBilder(doc: ProtokollDoc, signed: Record<string, string>): Promise<void> {
-  const vorhanden = new Set((await blobsDesDokuments(doc.id)).map((b) => b.id));
+  const vorhanden = new Set((await blobInfosDesDokuments(doc.id)).map((b) => b.id));
   const holen: { id: string; art: "foto" | "unterschrift"; path: string }[] = [
     ...doc.fotos.filter((f) => f.path).map((f) => ({ id: f.id, art: "foto" as const, path: f.path! })),
     ...(doc.objektFotos ?? []).filter((f) => f.path).map((f) => ({ id: f.id, art: "foto" as const, path: f.path! })),
@@ -105,8 +105,24 @@ function pfadFuer(docId: string, art: "foto" | "unterschrift" | "pdf" | "thumb" 
 
 let laeuft = false;
 
-/** Sync eines Dokuments: Bilder hochladen → Daten senden → Versand ausführen. */
-export async function syncDokument(id: string): Promise<{ ok: boolean; error?: string; konflikt?: boolean }> {
+type SyncErgebnis = { ok: boolean; error?: string; konflikt?: boolean };
+const laufendeSyncs = new Map<string, Promise<SyncErgebnis>>();
+
+/**
+ * Sync eines Dokuments: Bilder hochladen → Daten senden → Versand ausführen.
+ * Je Dokument läuft höchstens ein Sync gleichzeitig (z. B. Abschluss und „wieder online“ zugleich): Ein zweiter Aufruf
+ * bekommt das Ergebnis des laufenden. Sonst lädt ein paralleler Sync dieselben Bilder erneut hoch und scheitert dann
+ * am inzwischen abgeschlossenen Protokoll.
+ */
+export function syncDokument(id: string): Promise<SyncErgebnis> {
+  const laufend = laufendeSyncs.get(id);
+  if (laufend) return laufend;
+  const p = syncDokumentIntern(id).finally(() => laufendeSyncs.delete(id));
+  laufendeSyncs.set(id, p);
+  return p;
+}
+
+async function syncDokumentIntern(id: string): Promise<SyncErgebnis> {
   const start = await holeDokument(id);
   if (!start) return { ok: false, error: "Nicht lokal vorhanden." };
   if (!start.dirty && start.zustand === "synchronisiert") {
@@ -129,13 +145,29 @@ export async function syncDokument(id: string): Promise<{ ok: boolean; error?: s
 
   // 1. Bilder und PDF hochladen
   // Originale (volle Auflösung) folgen erst nach den Daten, einzeln im Hintergrund (ladeOriginaleHoch).
-  const blobs = (await blobsDesDokuments(id)).filter((b) => !b.hochgeladen && b.art !== "original");
+  const blobs = (await blobInfosDesDokuments(id)).filter((b) => !b.hochgeladen && b.art !== "original");
   const gesetzt = new Map<string, string>();
+  const abgeschlossen = start.doc.status === "abgeschlossen";
   for (const b of blobs) {
     const path = pfadFuer(id, b.art, b.id, start.typ);
-    const up = await supabase.storage.from("abnahme").upload(path, b.blob, { contentType: b.mime || undefined, upsert: true });
+    // Inhalt einzeln und sicher lesen: Nie eine leere Datei hochladen, wenn Safari den Inhalt verloren hat.
+    let bytes: Uint8Array;
+    try {
+      const lokal = await holeBlob(b.id);
+      if (!lokal) continue;
+      bytes = await blobBytes(lokal);
+    } catch (e) {
+      if (!(e instanceof BildFehltFehler)) throw e;
+      console.error("Lokales Bild nicht lesbar, wird nicht hochgeladen", b.id, e);
+      if (b.art === "pdf") return fehler("Das PDF ist auf diesem Gerät nicht mehr lesbar. Bitte die Seite neu laden und erneut synchronisieren.");
+      // Offene Unterschrift: lieber neu unterschreiben lassen als ohne Unterschrift speichern. Nach dem Abschluss
+      // steckt die Unterschrift bereits im PDF; die Daten sollen trotzdem auf den Server.
+      if (b.art === "unterschrift" && !abgeschlossen) return fehler("Eine Unterschrift ist auf diesem Gerät nicht mehr lesbar. Bitte neu unterschreiben.");
+      continue; // Foto/Vorschau: ohne dieses Bild weiter (es bleibt ohne Pfad), statt eine leere Datei abzulegen
+    }
+    const up = await supabase.storage.from("abnahme").upload(path, new Blob([bytes as BlobPart], { type: b.mime }), { contentType: b.mime || undefined, upsert: true });
     if (up.error) return fehler(`Upload fehlgeschlagen: ${up.error.message}`);
-    await speichereBlob({ ...b, hochgeladen: true });
+    await markiereHochgeladen(b.id);
     gesetzt.set(b.id, path);
   }
 
@@ -261,7 +293,7 @@ export async function wendeAbgleichAn(id: string, wahlen: Wahlen, ganzerTabletSt
     // Kundenunterschrift des Servers lokal bereitstellen (für PDF/Anzeige), falls sie dort entstand und hier fehlt.
     const sigId = `${id}-sig`;
     const url = merged.unterschriftPath ? d.konflikt!.signed[merged.unterschriftPath] : undefined;
-    if (url && !(await blobsDesDokuments(id)).some((b) => b.id === sigId)) {
+    if (url && !(await blobInfosDesDokuments(id)).some((b) => b.id === sigId)) {
       try {
         const blob = await (await fetch(url)).blob();
         await speichereBlob({ id: sigId, docId: id, art: "unterschrift", mime: blob.type, blob, hochgeladen: true });

@@ -1,4 +1,4 @@
-import { blobsDesDokuments, holeDokument, loescheBlob, originalId, speichereBlob, speichereDokument, thumbId, type LokalerBlob } from "./db";
+import { blobBytes, blobInfosDesDokuments, BildFehltFehler, holeBlob, holeDokument, loescheBlob, originalId, speichereBlob, speichereDokument, thumbId, type BlobInfo } from "./db";
 import { erzeugeFotoVarianten, type FotoVarianten } from "./images";
 import type { ProtokollDoc } from "../types";
 
@@ -23,8 +23,8 @@ export async function speichereFotoBlobs(docId: string, fotoId: string, d: { blo
 export const originalPfad = (docId: string, fotoId: string) => `protokoll/${docId}/fotos/${fotoId}.orig.jpg`;
 export const thumbPfad = (docId: string, fotoId: string) => `protokoll/${docId}/fotos/${fotoId}.thumb.jpg`;
 
-export async function ausstehendeOriginale(docId: string): Promise<LokalerBlob[]> {
-  return (await blobsDesDokuments(docId)).filter((b) => b.art === "original" && !b.hochgeladen);
+export async function ausstehendeOriginale(docId: string): Promise<BlobInfo[]> {
+  return (await blobInfosDesDokuments(docId)).filter((b) => b.art === "original" && !b.hochgeladen);
 }
 
 export type OriginaleStatus = { gesamt: number; offen: number };
@@ -86,7 +86,21 @@ async function ladeOriginaleHochIntern(
       continue;
     }
     const pfad = originalPfad(docId, fotoId);
-    const up = await supabase.storage.from("abnahme").upload(pfad, b.blob, { contentType: b.mime || "image/jpeg", upsert: true });
+    // Inhalt erst sicher lesen: Ein von Safari verlorenes Original wird nie als leere Datei hochgeladen.
+    let bytes: Uint8Array;
+    try {
+      const lokal = await holeBlob(b.id);
+      if (!lokal) continue;
+      bytes = await blobBytes(lokal);
+    } catch (e) {
+      if (!(e instanceof BildFehltFehler)) throw e;
+      // Nicht wiederherstellbar: Das Foto selbst (PDF-Größe) ist bereits hochgeladen, nur die volle Auflösung fehlt.
+      console.error("Original nicht lesbar, wird verworfen", b.id, e);
+      await loescheBlob(b.id);
+      fehler = "Ein Foto-Original war auf diesem Gerät nicht mehr lesbar (das Foto selbst ist vorhanden).";
+      continue;
+    }
+    const up = await supabase.storage.from("abnahme").upload(pfad, new Blob([bytes as BlobPart], { type: b.mime || "image/jpeg" }), { contentType: b.mime || "image/jpeg", upsert: true });
     if (up.error) {
       fehler = `Original-Upload: ${up.error.message}`;
       break;
