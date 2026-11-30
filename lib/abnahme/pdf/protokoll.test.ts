@@ -42,6 +42,7 @@ async function fertigesDoc(): Promise<ProtokollDoc> {
   d = setzeMangel(d, { positionId: rel[0].id, pruefpunktId: rel[0].pruefpunkte[0]?.id ?? null }, { text: "Kratzer an der Front links, bitte nacharbeiten. ".repeat(4), frist: "2026-12-15" });
   d = setzeMehrere(d, [rel[1].id], "nicht_pruefbar");
   d = { ...d, fotos: [{ id: "f1", mangelId: d.maengel[0].id, path: null, breite: 1, hoehe: 1, aufgenommenAt: "" }] };
+  // Altdaten: eine frühere Raum-Unterschrift darf das PDF nicht stören (wird nicht mehr gezeichnet)
   d = setzeUnterschrift(d, { id: "u1", bezug: "raum", bezugId: d.raeume[0].id, name: "Emily Hoon", rolle: "Kunde" }).doc;
   d = setzeUnterschrift(d, { id: "u2", bezug: "schluss_kunde", bezugId: null, name: "Emily Hoon", rolle: "Kunde" }).doc;
   d = setzeUnterschrift(d, { id: "u3", bezug: "schluss_mitarbeiter", bezugId: null, name: "Eddy Laabs", rolle: "Mitarbeiter" }).doc;
@@ -70,6 +71,19 @@ test("PDF Abnahmeprotokoll: Seitenzahl, Fuß, alle Positionen (auch Anhang) und 
   assert.ok(alles.includes("Gestalterische Projektierung"));
   assert.ok(alles.includes("Mängelliste") && alles.includes("Kratzer an der Front"));
   assert.ok(alles.includes("Schlussunterschriften"));
+  assert.ok(!alles.includes("Unterschrift Raum") && !alles.includes("Unterschrift zum Mangel"), "keine Raum-/Mangel-Unterschriften mehr");
+});
+
+test("PDF: „fehlt“ erscheint rot markiert in Übersicht, Position und Mängelliste (DE und EN)", { skip }, async () => {
+  const doc = await fertigesDoc();
+  const rel = doc.positionen.filter((p) => p.relevant);
+  const ziel = rel[2];
+  const mit = setzeMangel(doc, { positionId: ziel.id, pruefpunktId: ziel.pruefpunkte[0]?.id ?? null }, { text: "Griff liegt nicht vor", frist: "2026-12-20" }, "fehlt");
+  const de = (await textDerSeiten(await erzeugeProtokollPdf(mit, { fonts: loader, bilder: new Map() }))).join(" ").replace(/\s+/g, " ");
+  assert.ok(de.includes("fehlt") && de.includes("Griff liegt nicht vor"));
+  assert.ok(/M\d · fehlt/.test(de), "Eintrag „M<n> · fehlt“ in der Mängelliste");
+  const en = (await textDerSeiten(await erzeugeProtokollPdf({ ...mit, sprache: "en" }, { fonts: loader, bilder: new Map() }))).join(" ").replace(/\s+/g, " ");
+  assert.ok(/M\d · missing/.test(en));
 });
 
 test("PDF Englisch + Dateiname", { skip }, async () => {

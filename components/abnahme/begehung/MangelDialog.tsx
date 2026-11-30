@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { BlobImg } from "./BlobImg";
+import type { MangelArt } from "@/lib/abnahme/logic";
 import type { Foto, Mangel } from "@/lib/abnahme/types";
 
 export type NeuesFoto = { id: string; blob: Blob; breite: number; hoehe: number; url: string; thumb?: Blob; original?: Blob };
@@ -9,6 +10,7 @@ export type NeuesFoto = { id: string; blob: Blob; breite: number; hoehe: number;
 /** Mangel erfassen/bearbeiten: Bemerkung (Pflicht), Fotos (Kamera, lokal komprimiert), Frist (optional). */
 export function MangelDialog({
   titel,
+  art = "mangel",
   mangel,
   fotos,
   onSave,
@@ -16,12 +18,15 @@ export function MangelDialog({
   komprimiere,
 }: {
   titel: string;
+  /** „fehlt“: Bemerkung optional, sonst wie ein Mangel (Fotos, Frist). */
+  art?: MangelArt;
   mangel: Mangel | null;
   fotos: Foto[];
   onSave: (r: { text: string; frist: string; neueFotos: NeuesFoto[]; entfernteFotoIds: string[] }) => void;
   onCancel: () => void;
   komprimiere: (file: File) => Promise<{ blob: Blob; breite: number; hoehe: number; thumb?: Blob; original?: Blob }>;
 }) {
+  const fehlt = art === "fehlt";
   const [text, setText] = useState(mangel?.text ?? "");
   const [frist, setFrist] = useState(mangel?.frist ?? "");
   const [neue, setNeue] = useState<NeuesFoto[]>([]);
@@ -53,14 +58,14 @@ export function MangelDialog({
   const anzahl = sichtbareAlte.length + neue.length;
 
   return (
-    <div className="abn-modal" role="dialog" aria-modal="true" aria-label="Mangel">
+    <div className="abn-modal" role="dialog" aria-modal="true" aria-label={fehlt ? "Fehlt" : "Mangel"}>
       <div className="abn-modal-card abn-mangel-card">
         <div className="abn-mangel-kopf">
-          <h2 className="abn-mangel-titel">Mangel · {titel}</h2>
-          <span className="abn-muted">Bemerkung ist Pflicht</span>
+          <h2 className="abn-mangel-titel">{fehlt ? "Fehlt" : "Mangel"} · {titel}</h2>
+          <span className="abn-muted">{fehlt ? "Bemerkung optional" : "Bemerkung ist Pflicht"}</span>
         </div>
         <label className="aus-field">
-          <span className="abn-caps">Bemerkung <span className="aus-req">*</span></span>
+          <span className="abn-caps">Bemerkung{fehlt ? "" : <> <span className="aus-req">*</span></>}</span>
           <textarea className="aus-textarea" rows={3} value={text} onChange={(e) => setText(e.target.value)} autoFocus />
         </label>
 
@@ -104,10 +109,10 @@ export function MangelDialog({
           <button
             type="button"
             className="aus-btn aus-btn-primary"
-            disabled={!text.trim() || busy}
+            disabled={(!fehlt && !text.trim()) || busy}
             onClick={() => onSave({ text: text.trim(), frist, neueFotos: neue, entfernteFotoIds: entfernt })}
           >
-            Mangel speichern
+            {fehlt ? "Speichern" : "Mangel speichern"}
           </button>
         </div>
       </div>

@@ -34,6 +34,15 @@ function sectionName(pathname: string): string | null {
   return null;
 }
 
+/** Dunkelmodus aktiv? Explizites Attribut gewinnt; ohne Attribut gilt System-Dunkel nur dort, wo das CSS es auswertet (.aus-Seiten). */
+function istDunkelAktiv(): boolean {
+  const el = document.documentElement;
+  const t = el.getAttribute("data-theme");
+  if (t === "dark") return true;
+  if (t === "light") return false;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches && el.matches(":has(.aus)");
+}
+
 export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAppGroup[] }) {
   const pathname = usePathname() ?? "/";
   const router = useRouter();
@@ -70,7 +79,7 @@ export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAp
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() =>
-      setDark(document.documentElement.getAttribute("data-theme") === "dark")
+      setDark(istDunkelAktiv())
     );
     return () => window.cancelAnimationFrame(frame);
   }, []);
@@ -102,8 +111,9 @@ export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAp
   const toggleTheme = () => {
     const next = !dark;
     setDark(next);
-    if (next) document.documentElement.setAttribute("data-theme", "dark");
-    else document.documentElement.removeAttribute("data-theme");
+    // Immer explizit setzen: Ohne Attribut würde unter System-Dunkel der Dunkelmodus (prefers-color-scheme) wieder greifen
+    // und der Licht-Schalter wirkungslos bleiben.
+    document.documentElement.setAttribute("data-theme", next ? "dark" : "light");
   };
 
   const logout = async () => {

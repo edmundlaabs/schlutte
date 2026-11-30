@@ -6,10 +6,11 @@
  */
 
 export type Sprache = "de" | "en";
-export type PruefStatus = "offen" | "io" | "mangel" | "nicht_pruefbar";
+export type PruefStatus = "offen" | "io" | "mangel" | "fehlt" | "nicht_pruefbar";
 export type ProtokollStatus = "entwurf" | "bereit" | "in_arbeit" | "abgeschlossen";
 /** Herkunft eines Protokolls: Profacto-Import, von Hand angelegt oder aus einer Protokoll-Vorlage. */
 export type Quelle = "profacto" | "manuell" | "vorlage";
+/** „raum“ und „position“ gibt es seit 1.8.0 nicht mehr neu; Altdaten werden weiter gelesen (aber nicht angezeigt/verlangt). */
 export type Bezug = "raum" | "position" | "schluss_kunde" | "schluss_mitarbeiter";
 
 export type Teilnehmer = { name: string; rolle?: string; employeeId?: string };

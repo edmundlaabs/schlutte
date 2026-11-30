@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "supabase/**",
+    // Lokal ausgelieferter pdf.js-Worker (minifiziert, unverändert aus node_modules kopiert).
+    "public/pdfjs/**",
   ]),
   // Aus der Vite-App übernommener Gerda-Code: React-Compiler-Regeln nicht erzwingen.
   {

@@ -10,11 +10,16 @@ const STATIC = `abn-static-${VERSION}`;
 const PAGES = `abn-pages-${VERSION}`;
 const SHELL_URL = "/abnahme/begehung";
 const OFFLINE_URL = "/abnahme-offline.html";
+const PDFJS_WORKER = "/pdfjs/pdf.worker.min.mjs";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(STATIC).then((c) =>
-      c.addAll([OFFLINE_URL, "/fonts/1-IBMPlexSans-Regular.ttf", "/fonts/1-IBMPlexSans-Light.ttf", "/fonts/1-IBMPlexSans-Medium.ttf", "/brand/grabner-schlutte-logo.svg"]).catch(() => undefined)
+      Promise.all([
+        c.addAll([OFFLINE_URL, "/fonts/1-IBMPlexSans-Regular.ttf", "/fonts/1-IBMPlexSans-Light.ttf", "/fonts/1-IBMPlexSans-Medium.ttf", "/brand/grabner-schlutte-logo.svg"]).catch(() => undefined),
+        // pdf.js-Worker der PDF-Vorschau (lokal ausgeliefert, damit die Vorschau auch ohne Netz funktioniert)
+        c.add(PDFJS_WORKER).catch(() => undefined),
+      ])
     ).then(() => self.skipWaiting())
   );
 });
@@ -32,7 +37,7 @@ self.addEventListener("activate", (event) => {
 });
 
 function istStatisch(url) {
-  return url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/fonts/") || url.pathname.startsWith("/brand/") || url.pathname.startsWith("/icons/");
+  return url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/fonts/") || url.pathname.startsWith("/brand/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/pdfjs/");
 }
 
 async function cacheFirst(request) {

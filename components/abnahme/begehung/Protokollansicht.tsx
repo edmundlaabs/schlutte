@@ -8,10 +8,12 @@ import { loescheBlob, speichereBlob } from "@/lib/abnahme/offline/db";
 import { verarbeiteFoto, speichereFotoBlobs } from "@/lib/abnahme/offline/fotos";
 import { neuerRaum } from "@/lib/abnahme/edit";
 import {
-  fortschritt, findeMangel, findeUnterschrift, maengelPositionen, offeneUnterschriften, positionStatus,
-  raumAlleIo, relevantePositionen, setzeMangel, setzeMehrere, setzeStatus, setzeUnterschrift, type ItemRef,
+  fortschritt, findeMangel, mangelArt, positionStatus, raeumeNachEtage, raumReihenfolge,
+  raumAlleIo, relevantePositionen, setzeMangel, setzeMehrere, setzeStatus, setzeUnterschrift, type ItemRef, type MangelArt,
   entfernePosition, entfernePruefpunkt, entferneRaum, entferneObjektFoto, fuegeObjektFotoHinzu, fuegePositionHinzu, fuegePruefpunktHinzu, aenderePositionDaten, verschiebePositionInRaum, objektFotosVon,
 } from "@/lib/abnahme/logic";
+import { STATUS_LABEL } from "@/lib/abnahme/logic";
+import { hashFuer, nachbarView, viewAusHash, wischRichtung, type View } from "@/lib/abnahme/ansicht";
 import type { Position, ProtokollDoc, Raum } from "@/lib/abnahme/types";
 import { SignaturePad } from "../SignaturePad";
 import { BlobImg } from "./BlobImg";
@@ -21,19 +23,9 @@ import { SyncBadge, useAutoSync } from "./SyncBadge";
 import { AbschlussView } from "./AbschlussView";
 import { PositionDialog } from "./PositionDialog";
 
-type View = { art: "uebersicht" } | { art: "raum"; index: number } | { art: "abschluss" };
-
-function viewAusHash(hash: string, anzahlRaeume: number): View {
-  if (hash === "#abschluss") return { art: "abschluss" };
-  const m = /^#raum-(\d+)$/.exec(hash);
-  if (m && Number(m[1]) < anzahlRaeume) return { art: "raum", index: Number(m[1]) };
-  return { art: "uebersicht" };
-}
-const hashFuer = (v: View) => (v.art === "abschluss" ? "#abschluss" : v.art === "raum" ? `#raum-${v.index}` : "");
-
-type MangelCtx = { ref: ItemRef; titel: string };
+type MangelCtx = { ref: ItemRef; titel: string; art: MangelArt };
 type SigCtx = {
-  bezug: "raum" | "position" | "schluss_kunde" | "schluss_mitarbeiter";
+  bezug: "schluss_kunde" | "schluss_mitarbeiter";
   bezugId: string | null;
   titel: string;
   rolle: string;
@@ -50,20 +42,41 @@ export function Protokollansicht({ id }: { id: string }) {
   const [posBearbeiten, setPosBearbeiten] = useState<string | null>(null);
   const [hinweis, setHinweis] = useState("");
   const [auswahl, setAuswahl] = useState<Set<string>>(new Set());
+  const [scrollZiel, setScrollZiel] = useState<string | null>(null);
   const gestartet = useRef(false);
-  const anzahlRaeume = doc?.raeume.length ?? 0;
+  // Schlüssel der Raum-IDs: die Ansicht wird neu aufgelöst, wenn sich die Räume ändern (nicht bei jeder Textänderung).
+  const raumIds = doc?.raeume.map((r) => r.id).join("|") ?? "";
 
-  // Ansicht über den URL-Hash steuern (Zurück-Taste des Geräts bleibt in der Begehung).
+  // Ansicht über den URL-Hash steuern (Zurück-Taste des Geräts bleibt in der Begehung). Räume werden über ihre ID
+  // adressiert, nicht über den Index – Sync, Abgleich und Etagen-Gruppierung ändern die Reihenfolge.
   useEffect(() => {
-    const lesen = () => setViewState(viewAusHash(window.location.hash, anzahlRaeume));
+    if (!raumIds && !doc) return;
+    const raeume = raumIds ? raumIds.split("|").map((id) => ({ id })) : [];
+    const lesen = () => {
+      const v = viewAusHash(window.location.hash, raeume);
+      setViewState(v);
+      // Alte Index-Hashes (#raum-3) auf die ID umschreiben, damit sie stabil bleiben.
+      const soll = hashFuer(v);
+      if (v.art === "raum" && window.location.hash !== soll) window.history.replaceState(null, "", soll);
+    };
     lesen();
     window.addEventListener("hashchange", lesen);
     return () => window.removeEventListener("hashchange", lesen);
-  }, [anzahlRaeume]);
+  }, [raumIds, doc !== null]); // eslint-disable-line react-hooks/exhaustive-deps
   const setView = useCallback((v: View) => {
     window.location.hash = hashFuer(v) || "#";
     setAuswahl(new Set());
   }, []);
+
+  // Nach „Position hinzufügen“ zur neuen Position scrollen.
+  useEffect(() => {
+    if (!scrollZiel || !doc?.positionen.some((p) => p.id === scrollZiel)) return;
+    const el = document.getElementById(`pos-${scrollZiel}`);
+    if (el) {
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      queueMicrotask(() => setScrollZiel(null));
+    }
+  }, [scrollZiel, doc]);
 
   // Beginn der Begehung beim ersten Öffnen festhalten.
   useEffect(() => {
@@ -92,7 +105,7 @@ export function Protokollansicht({ id }: { id: string }) {
     }
     r.entfernteFotoIds.forEach((f) => void loescheBlob(f));
     aendere((d) => {
-      const n = setzeMangel(d, ctx.ref, { text: r.text, frist: r.frist });
+      const n = setzeMangel(d, ctx.ref, { text: r.text, frist: r.frist }, ctx.art);
       const m = findeMangel(n, ctx.ref)!;
       return {
         ...n,
@@ -193,6 +206,7 @@ export function Protokollansicht({ id }: { id: string }) {
   const mangelDialog = mangelCtx && (
     <MangelDialog
       titel={mangelCtx.titel}
+      art={mangelCtx.art}
       mangel={findeMangel(doc, mangelCtx.ref) ?? null}
       fotos={doc.fotos.filter((f) => f.mangelId === findeMangel(doc, mangelCtx.ref)?.id)}
       komprimiere={(f) => verarbeiteFoto(f)}
@@ -205,7 +219,18 @@ export function Protokollansicht({ id }: { id: string }) {
       raumName={doc.raeume.find((r) => r.id === posRaum)?.name ?? ""}
       onCancel={() => setPosRaum(null)}
       onSave={(p) => {
-        sicher((d) => fuegePositionHinzu(d, posRaum, p));
+        const raumId = posRaum;
+        setHinweis("");
+        try {
+          const n = fuegePositionHinzu(doc, raumId, p);
+          const neu = n.positionen[n.positionen.length - 1];
+          aendere(() => n);
+          // Die Ansicht bleibt auf diesem Raum (die ID wurde beim Öffnen festgehalten) und springt zur neuen Position.
+          if (view.art !== "raum" || view.raumId !== raumId) setView({ art: "raum", raumId });
+          setScrollZiel(neu.id);
+        } catch (e) {
+          setHinweis(e instanceof Error ? e.message : "Nicht möglich.");
+        }
         setPosRaum(null);
       }}
     />
@@ -242,13 +267,23 @@ export function Protokollansicht({ id }: { id: string }) {
     </header>
   );
 
+  const gruppen = raeumeNachEtage(doc);
+  const reihenfolge = raumReihenfolge(doc);
+  const aktuellerRaum = view.art === "raum" ? doc.raeume.find((r) => r.id === view.raumId) : undefined;
+  const dialogOffen = Boolean(mangelCtx || posRaum || posBearbeiten || sigCtx);
+
   const navigation = (
     <nav className="abn-nav" aria-label="Begehung">
       <button type="button" className={`abn-nav-btn${view.art === "uebersicht" ? " is-active" : ""}`} onClick={() => setView({ art: "uebersicht" })}>Übersicht</button>
-      {doc.raeume.map((r, i) => (
-        <button key={r.id} type="button" className={`abn-nav-btn${view.art === "raum" && view.index === i ? " is-active" : ""}`} onClick={() => setView({ art: "raum", index: i })}>
-          {r.name}
-        </button>
+      {gruppen.map((g) => (
+        <span className="abn-nav-gruppe" role="group" aria-label={g.etage ?? "Ohne Etage"} key={g.key || "ohne"}>
+          {gruppen.length > 1 || g.etage ? <span className="abn-nav-etage">{g.etage ?? "Ohne Etage"}</span> : null}
+          {g.raeume.map((r) => (
+            <button key={r.id} type="button" className={`abn-nav-btn${view.art === "raum" && view.raumId === r.id ? " is-active" : ""}`} onClick={() => setView({ art: "raum", raumId: r.id })}>
+              {r.name}
+            </button>
+          ))}
+        </span>
       ))}
       <button type="button" className={`abn-nav-btn${view.art === "abschluss" ? " is-active" : ""}`} onClick={() => setView({ art: "abschluss" })}>
         {gesperrt ? "Dokument" : "Abschluss"}
@@ -267,18 +302,21 @@ export function Protokollansicht({ id }: { id: string }) {
       {navigation}
 
       <SpeicherHinweis docId={doc.id} />
-      {view.art === "uebersicht" && <Uebersicht doc={doc} gesperrt={gesperrt} onRaum={(i) => setView({ art: "raum", index: i })} onAbschluss={() => setView({ art: "abschluss" })} onRaumAendern={raumAendern} onRaumLoeschen={(id) => raumLoeschen(id)} onRaumNeu={raumNeu} />}
+      {view.art === "uebersicht" && <Uebersicht doc={doc} gesperrt={gesperrt} onRaum={(raumId) => setView({ art: "raum", raumId })} onAbschluss={() => setView({ art: "abschluss" })} onRaumAendern={raumAendern} onRaumLoeschen={(id) => raumLoeschen(id)} onRaumNeu={raumNeu} />}
 
-      {view.art === "raum" && doc.raeume[view.index] && (
+      {aktuellerRaum && (
         <RaumSeite
+          key={aktuellerRaum.id}
           doc={doc}
-          raum={doc.raeume[view.index]}
-          index={view.index}
+          raum={aktuellerRaum}
           gesperrt={gesperrt}
+          dialogOffen={dialogOffen}
+          erster={reihenfolge[0]?.id === aktuellerRaum.id}
+          letzter={reihenfolge[reihenfolge.length - 1]?.id === aktuellerRaum.id}
           auswahl={auswahl}
           setAuswahl={setAuswahl}
           onItem={setzeItem}
-          onNeuePosition={() => setPosRaum(doc.raeume[view.index].id)}
+          onNeuePosition={() => setPosRaum(aktuellerRaum.id)}
           onNeuerPunkt={(pid, text) => sicher((d) => fuegePruefpunktHinzu(d, pid, text))}
           onPunktWeg={(pid, kid) => {
             const r = entfernePruefpunkt(doc, pid, kid);
@@ -299,19 +337,16 @@ export function Protokollansicht({ id }: { id: string }) {
           onObjektFotoWeg={objektFotoWeg}
           onPositionBearbeiten={(pid) => setPosBearbeiten(pid)}
           onPositionVerschieben={(pid, richtung) => aendere((d) => verschiebePositionInRaum(d, pid, richtung))}
-          onMangel={(ref, titel) => setMangelCtx({ ref, titel })}
-          onAlleIo={() => aendere((d) => raumAlleIo(d, doc.raeume[view.index].id))}
+          onMangel={(ref, titel, art) => setMangelCtx({ ref, titel, art })}
+          onAlleIo={() => aendere((d) => raumAlleIo(d, aktuellerRaum.id))}
           onMehrere={(status) => {
             aendere((d) => setzeMehrere(d, Array.from(auswahl), status));
             setAuswahl(new Set());
           }}
-          onRaumAendern={(patch) => aendere((d) => ({ ...d, raeume: d.raeume.map((r) => (r.id === doc.raeume[view.index].id ? { ...r, ...patch } : r)) }))}
-          onRaumLoeschen={() => raumLoeschen(doc.raeume[view.index].id, true)}
-          onBemerkung={(text) => aendere((d) => ({ ...d, raeume: d.raeume.map((r) => (r.id === doc.raeume[view.index].id ? { ...r, bemerkung: text } : r)) }))}
-          onSign={(bezug, bezugId, titel) =>
-            setSigCtx({ bezug, bezugId, titel, rolle: "Kunde", name: letzterKundenName(doc) })
-          }
-          onNavigiere={(i) => (i < 0 ? setView({ art: "uebersicht" }) : i >= doc.raeume.length ? setView({ art: "abschluss" }) : setView({ art: "raum", index: i }))}
+          onRaumAendern={(patch) => aendere((d) => ({ ...d, raeume: d.raeume.map((r) => (r.id === aktuellerRaum.id ? { ...r, ...patch } : r)) }))}
+          onRaumLoeschen={() => raumLoeschen(aktuellerRaum.id, true)}
+          onBemerkung={(text) => aendere((d) => ({ ...d, raeume: d.raeume.map((r) => (r.id === aktuellerRaum.id ? { ...r, bemerkung: text } : r)) }))}
+          onNavigiere={(schritt) => setView(nachbarView(reihenfolge, aktuellerRaum.id, schritt))}
         />
       )}
 
@@ -334,17 +369,12 @@ export function Protokollansicht({ id }: { id: string }) {
   );
 }
 
-function letzterKundenName(doc: ProtokollDoc): string {
-  const u = [...doc.unterschriften].reverse().find((x) => x.rolle === "Kunde");
-  return u?.name ?? "";
-}
-
 function Uebersicht({
   doc, gesperrt, onRaum, onAbschluss, onRaumAendern, onRaumLoeschen, onRaumNeu,
 }: {
   doc: ProtokollDoc;
   gesperrt: boolean;
-  onRaum: (i: number) => void;
+  onRaum: (raumId: string) => void;
   onAbschluss: () => void;
   onRaumAendern: (raumId: string, patch: Partial<Raum>) => void;
   onRaumLoeschen: (raumId: string) => void;
@@ -352,7 +382,7 @@ function Uebersicht({
 }) {
   const [offenId, setOffenId] = useState<string | null>(null);
   const gesamt = fortschritt(relevantePositionen(doc));
-  const offeneU = offeneUnterschriften(doc);
+  const gruppen = raeumeNachEtage(doc);
   return (
     <section className="abn-uebersicht">
       <div className="aus-card">
@@ -364,47 +394,52 @@ function Uebersicht({
           <dt>Mitarbeiter</dt><dd>{doc.mitarbeiterName}</dd>
         </dl>
         <FortschrittZeile f={gesamt} />
-        <p className="aus-muted">
-          {offeneU.raeume.length + offeneU.positionen.length === 0
-            ? "Alle Unterschriften vorhanden."
-            : `${offeneU.raeume.length} Raum-Unterschrift(en) und ${offeneU.positionen.length} Mangel-Unterschrift(en) offen.`}
-        </p>
       </div>
-      <ul className="abn-raumliste">
-        {doc.raeume.map((r, i) => {
-          const f = fortschritt(relevantePositionen(doc, r.id));
-          const signiert = Boolean(findeUnterschrift(doc, "raum", r.id));
-          return (
-            <li key={r.id}>
-              <button type="button" className="abn-raumkarte" onClick={() => onRaum(i)}>
-                <span className="abn-raumname">{r.etage ? `${r.etage} · ` : ""}{r.name}</span>
-                <FortschrittZeile f={f} kompakt />
-                <span className={signiert ? "abn-chip is-ok" : "abn-chip"}>{signiert ? "unterschrieben" : "Unterschrift offen"}</span>
-              </button>
-              {!gesperrt && (
-                offenId === r.id ? (
-                  <div className="abn-raum-menue-body abn-raum-inline">
-                    <label className="aus-field">
-                      <span className="aus-label">Raumname</span>
-                      <input className="aus-input" autoFocus value={r.name} onChange={(e) => onRaumAendern(r.id, { name: e.target.value })} />
-                    </label>
-                    <label className="aus-field">
-                      <span className="aus-label">Etage</span>
-                      <input className="aus-input" value={r.etage} placeholder="EG, OG …" onChange={(e) => onRaumAendern(r.id, { etage: e.target.value })} />
-                    </label>
-                    <span className="abn-vorlage-zeile">
-                      <button type="button" className="aus-btn aus-btn-primary aus-btn-sm" onClick={() => setOffenId(null)}>Fertig</button>
-                      <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm abn-raum-loeschen" onClick={() => { setOffenId(null); onRaumLoeschen(r.id); }}>Raum löschen</button>
-                    </span>
-                  </div>
-                ) : (
-                  <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm abn-raum-edit" onClick={() => setOffenId(r.id)}>Name ändern / löschen</button>
-                )
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {gruppen.map((g) => {
+        const fg = fortschritt(g.raeume.flatMap((r) => relevantePositionen(doc, r.id)));
+        const titel = g.etage ?? "Ohne Etage";
+        return (
+          <section className="abn-etage" key={g.key || "ohne"} aria-label={titel}>
+            <div className="abn-etage-kopf">
+              <h2 className="abn-etage-titel">{titel}</h2>
+              <FortschrittZeile f={fg} kompakt />
+            </div>
+            <ul className="abn-raumliste">
+              {g.raeume.map((r) => {
+                const f = fortschritt(relevantePositionen(doc, r.id));
+                return (
+                  <li key={r.id}>
+                    <button type="button" className="abn-raumkarte" onClick={() => onRaum(r.id)}>
+                      <span className="abn-raumname">{r.name}</span>
+                      <FortschrittZeile f={f} kompakt />
+                    </button>
+                    {!gesperrt && (
+                      offenId === r.id ? (
+                        <div className="abn-raum-menue-body abn-raum-inline">
+                          <label className="aus-field">
+                            <span className="aus-label">Raumname</span>
+                            <input className="aus-input" autoFocus value={r.name} onChange={(e) => onRaumAendern(r.id, { name: e.target.value })} />
+                          </label>
+                          <label className="aus-field">
+                            <span className="aus-label">Etage</span>
+                            <input className="aus-input" value={r.etage} placeholder="EG, OG …" onChange={(e) => onRaumAendern(r.id, { etage: e.target.value })} />
+                          </label>
+                          <span className="abn-vorlage-zeile">
+                            <button type="button" className="aus-btn aus-btn-primary aus-btn-sm" onClick={() => setOffenId(null)}>Fertig</button>
+                            <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm abn-raum-loeschen" onClick={() => { setOffenId(null); onRaumLoeschen(r.id); }}>Raum löschen</button>
+                          </span>
+                        </div>
+                      ) : (
+                        <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm abn-raum-edit" onClick={() => setOffenId(r.id)}>Name ändern / löschen</button>
+                      )
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
       <div className="aus-actions">
         {!gesperrt && <button type="button" className="aus-btn aus-btn-secondary aus-btn-lg" onClick={() => setOffenId(onRaumNeu())}>+ Raum hinzufügen</button>}
         <button type="button" className="aus-btn aus-btn-primary aus-btn-lg" onClick={onAbschluss}>Zum Abschluss</button>
@@ -419,19 +454,22 @@ function FortschrittZeile({ f, kompakt }: { f: ReturnType<typeof fortschritt>; k
       <span className="abn-chip">offen {f.offen}</span>
       <span className="abn-chip is-ok">i. O. {f.io}</span>
       <span className={f.mangel ? "abn-chip is-bad" : "abn-chip"}>Mangel {f.mangel}</span>
+      {f.fehlt > 0 && <span className="abn-chip is-fehlt">fehlt {f.fehlt}</span>}
       {f.nichtPruefbar > 0 && <span className="abn-chip">nicht prüfbar {f.nichtPruefbar}</span>}
     </div>
   );
 }
 
-/** Symbole der Statusknöpfe: Haken = i. O., Hammer = Mangel, X = nicht prüfbar. */
-function StatusIcon({ art }: { art: "io" | "mangel" | "nicht" }) {
+/** Symbole der Statusknöpfe: Haken = i. O., Hammer = Mangel, Kreis mit Strich = fehlt, X = nicht prüfbar. */
+function StatusIcon({ art }: { art: "io" | "mangel" | "fehlt" | "nicht" }) {
   const pfade =
     art === "io"
       ? ["M20 6 9 17l-5-5"]
       : art === "nicht"
         ? ["M18 6 6 18", "m6 6 12 12"]
-        : [
+        : art === "fehlt"
+          ? ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M8 12h8"]
+          : [
             "m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9",
             "m18 15 4-4",
             "m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5",
@@ -444,19 +482,20 @@ function StatusIcon({ art }: { art: "io" | "mangel" | "nicht" }) {
 }
 
 function StatusKnoepfe({
-  status, gesperrt, onIo, onMangel, onNicht,
-}: { status: string; gesperrt: boolean; onIo: () => void; onMangel: () => void; onNicht: () => void }) {
+  status, gesperrt, onIo, onMangel, onFehlt, onNicht,
+}: { status: string; gesperrt: boolean; onIo: () => void; onMangel: () => void; onFehlt: () => void; onNicht: () => void }) {
   return (
     <div className="abn-status" role="group" aria-label="Status">
       <button type="button" disabled={gesperrt} className={`abn-st is-io${status === "io" ? " on" : ""}`} onClick={onIo}><StatusIcon art="io" />i. O.</button>
       <button type="button" disabled={gesperrt} className={`abn-st is-mangel${status === "mangel" ? " on" : ""}`} onClick={onMangel}><StatusIcon art="mangel" />Mangel</button>
+      <button type="button" disabled={gesperrt} className={`abn-st is-fehlt${status === "fehlt" ? " on" : ""}`} onClick={onFehlt}><StatusIcon art="fehlt" />fehlt</button>
       <button type="button" disabled={gesperrt} className={`abn-st is-nicht${status === "nicht_pruefbar" ? " on" : ""}`} onClick={onNicht}><StatusIcon art="nicht" />nicht prüfbar</button>
     </div>
   );
 }
 
 function RaumSeite({
-  doc, raum, index, gesperrt, auswahl, setAuswahl, onItem, onMangel, onAlleIo, onMehrere, onBemerkung, onSign, onNavigiere,
+  doc, raum, gesperrt, dialogOffen, erster, letzter, auswahl, setAuswahl, onItem, onMangel, onAlleIo, onMehrere, onBemerkung, onNavigiere,
   onObjektFotos, onObjektFotoWeg, onRaumAendern, onRaumLoeschen, onNeuePosition, onNeuerPunkt, onPunktWeg, onPositionWeg, onPositionBearbeiten, onPositionVerschieben,
 }: {
   onObjektFotos: (positionId: string, dateien: File[]) => void;
@@ -471,22 +510,27 @@ function RaumSeite({
   onPositionWeg: (positionId: string) => void;
   doc: ProtokollDoc;
   raum: Raum;
-  index: number;
   gesperrt: boolean;
+  /** Ein Dialog (Mangel, Position, Unterschrift) ist offen: Wischen ist dann deaktiviert. */
+  dialogOffen: boolean;
+  erster: boolean;
+  letzter: boolean;
   auswahl: Set<string>;
   setAuswahl: (s: Set<string>) => void;
   onItem: (ref: ItemRef, status: "io" | "nicht_pruefbar" | "offen") => void;
-  onMangel: (ref: ItemRef, titel: string) => void;
+  onMangel: (ref: ItemRef, titel: string, art: MangelArt) => void;
   onAlleIo: () => void;
   onMehrere: (status: "io" | "nicht_pruefbar") => void;
   onBemerkung: (text: string) => void;
-  onSign: (bezug: "raum" | "position", bezugId: string, titel: string) => void;
-  onNavigiere: (i: number) => void;
+  /** -1 = vorheriger Raum / Übersicht, 1 = nächster Raum / Abschluss (in der angezeigten Etagen-Reihenfolge). */
+  onNavigiere: (schritt: -1 | 1) => void;
 }) {
   const positionen = useMemo(() => relevantePositionen(doc, raum.id), [doc, raum.id]);
   const f = fortschritt(positionen);
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const raumSig = findeUnterschrift(doc, "raum", raum.id);
+  // Wisch-Start. Wird bei jedem pointerdown zuerst zurückgesetzt und bei pointercancel/-leave verworfen: Beim Scrollen per
+  // Touch feuert der Browser pointercancel statt pointerup – ein stehengebliebener Startpunkt ließ den nächsten Tipp
+  // (z. B. „+ Eigene Position hinzufügen“) als Wischer zählen und sprang in einen anderen Raum.
+  const start = useRef<{ x: number; y: number; id: number } | null>(null);
 
   function toggle(id: string) {
     const n = new Set(auswahl);
@@ -499,17 +543,19 @@ function RaumSeite({
     <section
       className="abn-raum-seite"
       onPointerDown={(e) => {
+        start.current = null;
         const ziel = e.target as HTMLElement;
-        if (e.pointerType === "mouse" || ziel.closest("button, input, textarea, select, summary, canvas, a")) return;
-        start.current = { x: e.clientX, y: e.clientY };
+        if (dialogOffen || e.pointerType === "mouse" || ziel.closest("button, input, textarea, select, summary, canvas, a, label")) return;
+        start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
       }}
+      onPointerCancel={() => { start.current = null; }}
+      onPointerLeave={() => { start.current = null; }}
       onPointerUp={(e) => {
         const s = start.current;
         start.current = null;
-        if (!s) return;
-        const dx = e.clientX - s.x;
-        const dy = e.clientY - s.y;
-        if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 2) onNavigiere(index + (dx < 0 ? 1 : -1));
+        if (!s || s.id !== e.pointerId || dialogOffen) return;
+        const r = wischRichtung(e.clientX - s.x, e.clientY - s.y);
+        if (r !== 0) onNavigiere(r);
       }}
     >
       <h2 className="aus-h2">{raum.etage ? `${raum.etage} · ` : ""}{raum.name}</h2>
@@ -567,7 +613,6 @@ function RaumSeite({
             onToggle={() => toggle(p.id)}
             onItem={onItem}
             onMangel={onMangel}
-            onSign={() => onSign("position", p.id, `Mangel: ${p.titel}`)}
             onNeuerPunkt={(text) => onNeuerPunkt(p.id, text)}
             onPunktWeg={(kid) => onPunktWeg(p.id, kid)}
             onPositionWeg={() => onPositionWeg(p.id)}
@@ -587,24 +632,10 @@ function RaumSeite({
         <textarea className="aus-textarea" rows={3} disabled={gesperrt} value={raum.bemerkung} onChange={(e) => onBemerkung(e.target.value)} />
       </label>
 
-      <div className="abn-sig-zeile">
-        <strong>Unterschrift Raum</strong>
-        {raumSig ? (
-          <span className="abn-sig-ok"><BlobImg id={raumSig.id} alt={`Unterschrift ${raumSig.name}`} className="abn-sig-img" /> {raumSig.name}</span>
-        ) : (
-          <span className="aus-muted">fehlt</span>
-        )}
-        {!gesperrt && (
-          <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onSign("raum", raum.id, `Unterschrift Raum: ${raum.name}`)}>
-            {raumSig ? "Neu unterschreiben" : "Unterschreiben"}
-          </button>
-        )}
-      </div>
-
       <div className="abn-pager">
-        <button type="button" className="aus-btn aus-btn-secondary aus-btn-lg" onClick={() => onNavigiere(index - 1)}>← {index === 0 ? "Übersicht" : "Zurück"}</button>
-        <button type="button" className="aus-btn aus-btn-primary aus-btn-lg" onClick={() => onNavigiere(index + 1)}>
-          {index + 1 >= doc.raeume.length ? "Zum Abschluss →" : "Nächster Raum →"}
+        <button type="button" className="aus-btn aus-btn-secondary aus-btn-lg" onClick={() => onNavigiere(-1)}>← {erster ? "Übersicht" : "Zurück"}</button>
+        <button type="button" className="aus-btn aus-btn-primary aus-btn-lg" onClick={() => onNavigiere(1)}>
+          {letzter ? "Zum Abschluss →" : "Nächster Raum →"}
         </button>
       </div>
     </section>
@@ -612,7 +643,7 @@ function RaumSeite({
 }
 
 function PositionKarte({
-  doc, pos, gesperrt, gewaehlt, onToggle, onItem, onMangel, onSign, onNeuerPunkt, onPunktWeg, onPositionWeg, onObjektFotos, onObjektFotoWeg, ersteImRaum, letzteImRaum, onBearbeiten, onVerschieben,
+  doc, pos, gesperrt, gewaehlt, onToggle, onItem, onMangel, onNeuerPunkt, onPunktWeg, onPositionWeg, onObjektFotos, onObjektFotoWeg, ersteImRaum, letzteImRaum, onBearbeiten, onVerschieben,
 }: {
   onObjektFotos: (dateien: File[]) => void;
   onObjektFotoWeg: (fotoId: string) => void;
@@ -629,19 +660,16 @@ function PositionKarte({
   gewaehlt: boolean;
   onToggle: () => void;
   onItem: (ref: ItemRef, status: "io" | "nicht_pruefbar" | "offen") => void;
-  onMangel: (ref: ItemRef, titel: string) => void;
-  onSign: () => void;
+  onMangel: (ref: ItemRef, titel: string, art: MangelArt) => void;
 }) {
   const status = positionStatus(pos);
   const ganz: ItemRef = { positionId: pos.id, pruefpunktId: null };
-  const posSig = findeUnterschrift(doc, "position", pos.id);
-  const mitMangel = maengelPositionen(doc).some((p) => p.id === pos.id);
   const mangelListe = doc.maengel.filter((m) => m.positionId === pos.id);
   const [neuerPunkt, setNeuerPunkt] = useState("");
   const objektFotos = objektFotosVon(doc, pos.id);
 
   return (
-    <li className={`abn-pos-karte s-${status}`}>
+    <li id={`pos-${pos.id}`} className={`abn-pos-karte s-${status}`}>
       <div className="abn-pos-kopf">
         {!gesperrt && (
           <label className="abn-check" aria-label={`Position ${pos.nr} auswählen`}>
@@ -652,7 +680,7 @@ function PositionKarte({
           <div className="abn-pos-titel"><span className="aus-mono">{pos.nr}</span> {pos.titel}</div>
           {(pos.menge || pos.einheit) && <div className="aus-muted">{pos.menge} {pos.einheit}</div>}
         </div>
-        <span className={`abn-chip s-${status}`}>{status === "io" ? "i. O." : status === "mangel" ? "Mangel" : status === "nicht_pruefbar" ? "nicht prüfbar" : "offen"}</span>
+        <span className={`abn-chip s-${status}`}>{STATUS_LABEL.de[status]}</span>
       </div>
       {pos.langtext && (
         <details className="abn-langtext">
@@ -666,7 +694,8 @@ function PositionKarte({
           status={pos.status}
           gesperrt={gesperrt}
           onIo={() => onItem(ganz, "io")}
-          onMangel={() => onMangel(ganz, pos.titel)}
+          onMangel={() => onMangel(ganz, pos.titel, "mangel")}
+          onFehlt={() => onMangel(ganz, pos.titel, "fehlt")}
           onNicht={() => onItem(ganz, "nicht_pruefbar")}
         />
       ) : (
@@ -674,7 +703,7 @@ function PositionKarte({
           {pos.pruefpunkte.map((k) => {
             const ref: ItemRef = { positionId: pos.id, pruefpunktId: k.id };
             return (
-              <li key={k.id}>
+              <li key={k.id} className={k.status === "fehlt" ? "is-fehlt" : undefined}>
                 <span className="abn-pruef-text">
                   {k.textDe}
                   {!gesperrt && (
@@ -685,7 +714,8 @@ function PositionKarte({
                   status={k.status}
                   gesperrt={gesperrt}
                   onIo={() => onItem(ref, "io")}
-                  onMangel={() => onMangel(ref, `${pos.titel} – ${k.textDe}`)}
+                  onMangel={() => onMangel(ref, `${pos.titel} – ${k.textDe}`, "mangel")}
+                  onFehlt={() => onMangel(ref, `${pos.titel} – ${k.textDe}`, "fehlt")}
                   onNicht={() => onItem(ref, "nicht_pruefbar")}
                 />
               </li>
@@ -750,8 +780,8 @@ function PositionKarte({
       )}
 
       {mangelListe.map((m) => (
-        <div className="abn-mangel" key={m.id}>
-          <p><strong>Mangel:</strong> {m.text}{m.frist && <span className="aus-muted"> · Frist {m.frist}</span>}</p>
+        <div className={`abn-mangel${mangelArt(doc, m) === "fehlt" ? " is-fehlt" : ""}`} key={m.id}>
+          <p><strong>{mangelArt(doc, m) === "fehlt" ? "Fehlt" : "Mangel:"}</strong>{mangelArt(doc, m) === "fehlt" && /^(fehlt|missing)$/i.test(m.text.trim()) ? "" : <> {m.text}</>}{m.frist && <span className="aus-muted"> · Frist {m.frist}</span>}</p>
           <div className="abn-fotos">
             {doc.fotos.filter((f) => f.mangelId === m.id).map((f) => <BlobImg key={f.id} id={f.id} alt="Foto zum Mangel" className="abn-foto" />)}
           </div>
@@ -759,27 +789,14 @@ function PositionKarte({
             <button
               type="button"
               className="aus-btn aus-btn-quiet aus-btn-sm"
-              onClick={() => onMangel({ positionId: m.positionId!, pruefpunktId: m.pruefpunktId }, m.pruefpunktId ? pos.titel : pos.titel)}
+              onClick={() => onMangel({ positionId: m.positionId!, pruefpunktId: m.pruefpunktId }, pos.titel, mangelArt(doc, m))}
             >
-              Mangel bearbeiten
+              {mangelArt(doc, m) === "fehlt" ? "Eintrag bearbeiten" : "Mangel bearbeiten"}
             </button>
           )}
         </div>
       ))}
 
-      {mitMangel && (
-        <div className="abn-sig-zeile">
-          <strong>Unterschrift zum Mangel</strong>
-          {posSig ? (
-            <span className="abn-sig-ok"><BlobImg id={posSig.id} alt={`Unterschrift ${posSig.name}`} className="abn-sig-img" /> {posSig.name}</span>
-          ) : (
-            <span className="aus-muted">fehlt</span>
-          )}
-          {!gesperrt && (
-            <button type="button" className="aus-btn aus-btn-secondary" onClick={onSign}>{posSig ? "Neu unterschreiben" : "Unterschreiben"}</button>
-          )}
-        </div>
-      )}
     </li>
   );
 }

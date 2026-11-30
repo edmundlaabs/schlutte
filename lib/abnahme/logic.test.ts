@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  fortschritt, kannAbschliessen, offeneUnterschriften, positionStatus, raumAlleIo, relevantePositionen,
+  fortschritt, kannAbschliessen, mangelArt, maengelPositionen, raeumeNachEtage, raumReihenfolge, positionStatus, raumAlleIo, relevantePositionen,
   setzeMangel, setzeMehrere, setzeStatus, setzeUnterschrift, entferneRaum, fuegeObjektFotoHinzu, objektFotosVon, entferneObjektFoto,
 } from "./logic.ts";
 import type { Position, ProtokollDoc } from "./types.ts";
@@ -35,7 +35,7 @@ test("Alle i. O. im Raum setzt Prüfpunkte und Positionen, ignoriert ausgeblende
   assert.equal(d.positionen[3].status, "offen");
   assert.equal(positionStatus(d.positionen[2]), "offen");
   const f = fortschritt(relevantePositionen(d, "r1"));
-  assert.deepEqual(f, { gesamt: 2, offen: 0, io: 2, mangel: 0, nichtPruefbar: 0 });
+  assert.deepEqual(f, { gesamt: 2, offen: 0, io: 2, mangel: 0, fehlt: 0, nichtPruefbar: 0 });
 });
 
 test("Mangel braucht Bemerkung; setzt Positionsstatus auf Mangel", () => {
@@ -69,14 +69,78 @@ test("Mehrfach-Setzen lässt Mängel stehen", () => {
   assert.equal(d.positionen[1].status, "mangel");
 });
 
-test("Unterschriften: pro Raum, Mangel-Positionen zusätzlich", () => {
-  let d = raumAlleIo(doc(), "r1");
+test("Unterschriften: nur Schlussunterschriften werden verlangt, Altdaten stören nicht; gleiche ersetzt", () => {
+  let d = setzeMehrere(doc(), ["a", "b", "c"], "io");
   d = setzeMangel(d, { positionId: "b", pruefpunktId: null }, { text: "Delle", frist: "" });
-  assert.deepEqual(offeneUnterschriften(d), { raeume: ["r1", "r2"], positionen: ["b"] });
-  const s1 = setzeUnterschrift(d, { id: "u1", bezug: "raum", bezugId: "r1", name: "Kunde", rolle: "Kunde" });
-  const s2 = setzeUnterschrift(s1.doc, { id: "u2", bezug: "raum", bezugId: "r1", name: "Kunde", rolle: "Kunde" });
+  // Alte Raum-/Positions-Unterschriften bleiben erhalten, werden aber nicht verlangt
+  d = setzeUnterschrift(d, { id: "alt1", bezug: "raum", bezugId: "r1", name: "Kunde", rolle: "Kunde" }).doc;
+  d = setzeUnterschrift(d, { id: "alt2", bezug: "position", bezugId: "b", name: "Kunde", rolle: "Kunde" }).doc;
+  assert.equal(d.unterschriften.length, 2);
+  let g = kannAbschliessen(d).gruende;
+  assert.deepEqual(g, ["Unterschrift Kunde / Abnehmer fehlt", "Unterschrift Mitarbeiter fehlt"]);
+  const s1 = setzeUnterschrift(d, { id: "u1", bezug: "schluss_kunde", bezugId: null, name: "Kunde", rolle: "Kunde" });
+  const s2 = setzeUnterschrift(s1.doc, { id: "u2", bezug: "schluss_kunde", bezugId: null, name: "Kunde", rolle: "Kunde" });
   assert.equal(s2.ersetzt, "u1");
-  assert.equal(s2.doc.unterschriften.length, 1);
+  assert.equal(s2.doc.unterschriften.filter((u) => u.bezug === "schluss_kunde").length, 1);
+  g = kannAbschliessen(s2.doc).gruende;
+  assert.deepEqual(g, ["Unterschrift Mitarbeiter fehlt"]);
+});
+
+test("Status „fehlt“: Vorrang vor Mangel, Fortschritt, Bemerkung optional, blockiert den Abschluss nicht", () => {
+  const ref = { positionId: "a", pruefpunktId: "ak0" };
+  let d = setzeMangel(doc(), ref, { text: "", frist: "" }, "fehlt");
+  assert.equal(d.maengel[0].text, "Fehlt");
+  assert.equal(mangelArt(d, d.maengel[0]), "fehlt");
+  assert.equal(positionStatus(d.positionen[0]), "fehlt");
+  // zweiter Prüfpunkt Mangel: fehlt hat Vorrang
+  d = setzeMangel(d, { positionId: "a", pruefpunktId: "ak1" }, { text: "Kratzer", frist: "" });
+  assert.equal(positionStatus(d.positionen[0]), "fehlt");
+  assert.equal(mangelArt(d, d.maengel[1]), "mangel");
+  // Mangel ohne Text bleibt verboten
+  assert.throws(() => setzeMangel(doc(), ref, { text: " ", frist: "" }, "mangel"));
+  // Fortschritt und offene Punkte
+  const f = fortschritt(relevantePositionen(d, "r1"));
+  assert.equal(f.fehlt, 1);
+  assert.equal(f.mangel, 0);
+  assert.deepEqual(maengelPositionen(d).map((p) => p.id), ["a"]);
+  // „fehlt“ zählt als geprüft: Abschluss nur noch von Unterschriften abhängig
+  let e = setzeMangel(doc(), { positionId: "b", pruefpunktId: null }, { text: "", frist: "" }, "fehlt");
+  e = setzeMehrere(e, ["a", "c"], "io");
+  e = setzeUnterschrift(e, { id: "s1", bezug: "schluss_kunde", bezugId: null, name: "K", rolle: "Kunde" }).doc;
+  e = setzeUnterschrift(e, { id: "s2", bezug: "schluss_mitarbeiter", bezugId: null, name: "M", rolle: "Mitarbeiter" }).doc;
+  assert.equal(kannAbschliessen(e).ok, true);
+  // fehlt → i. O. entfernt den Eintrag wieder
+  assert.equal(setzeStatus(e, { positionId: "b", pruefpunktId: null }, "io").doc.maengel.length, 0);
+  // Englischer Standardtext
+  assert.equal(setzeMangel({ ...doc(), sprache: "en" }, ref, { text: "", frist: "" }, "fehlt").maengel[0].text, "Missing");
+});
+
+test("„Alle i. O.“ und Mehrfachauswahl überschreiben „fehlt“ nicht", () => {
+  let d = setzeMangel(doc(), { positionId: "b", pruefpunktId: null }, { text: "", frist: "" }, "fehlt");
+  d = setzeMangel(d, { positionId: "a", pruefpunktId: "ak0" }, { text: "", frist: "" }, "fehlt");
+  const alle = raumAlleIo(d, "r1");
+  assert.equal(alle.positionen[1].status, "fehlt");
+  assert.equal(alle.positionen[0].pruefpunkte[0].status, "fehlt");
+  assert.equal(alle.positionen[0].pruefpunkte[1].status, "io");
+  // auch ohne Mangel-Eintrag (Altdaten/Sync) bleibt „fehlt“ geschützt
+  const ohneEintrag = { ...d, maengel: [] };
+  assert.equal(setzeMehrere(ohneEintrag, ["b"], "nicht_pruefbar").positionen[1].status, "fehlt");
+});
+
+test("Etagen-Gruppierung: erstes Vorkommen, Groß-/Kleinschreibung, ohne Etage am Ende", () => {
+  const d = doc();
+  const raum = (id: string, sort: number, etage: string) => ({ id, sort, name: id, etage, materialText: "", bemerkung: "" });
+  const x: ProtokollDoc = {
+    ...d,
+    raeume: [raum("k", 0, ""), raum("a", 1, " OG "), raum("b", 2, "EG"), raum("c", 3, "og"), raum("e", 4, "EG ")],
+  };
+  const g = raeumeNachEtage(x);
+  assert.deepEqual(g.map((q) => [q.etage, q.raeume.map((r) => r.id)]), [["OG", ["a", "c"]], ["EG", ["b", "e"]], [null, ["k"]]]);
+  assert.deepEqual(raumReihenfolge(x).map((r) => r.id), ["a", "c", "b", "e", "k"]);
+  // Reihenfolge folgt `sort`, nicht der Array-Position
+  const umgedreht = { ...x, raeume: [...x.raeume].reverse() };
+  assert.deepEqual(raumReihenfolge(umgedreht).map((r) => r.id), ["a", "c", "b", "e", "k"]);
+  assert.deepEqual(raeumeNachEtage({ ...d, raeume: [] }), []);
 });
 
 test("Abschluss: Gründe", () => {
@@ -84,7 +148,7 @@ test("Abschluss: Gründe", () => {
   const r = kannAbschliessen(d);
   assert.equal(r.ok, false);
   assert.ok(r.gruende.some((g) => g.includes("noch nicht geprüft")));
-  assert.ok(r.gruende.some((g) => g.includes("Kunde")));
+  assert.ok(r.gruende.some((g) => g.includes("Kunde / Abnehmer")));
   let f = setzeMehrere(d, ["a", "b", "c"], "io");
   f = setzeUnterschrift(f, { id: "s1", bezug: "schluss_kunde", bezugId: null, name: "K", rolle: "Kunde" }).doc;
   f = setzeUnterschrift(f, { id: "s2", bezug: "schluss_mitarbeiter", bezugId: null, name: "M", rolle: "Mitarbeiter" }).doc;
@@ -186,4 +250,12 @@ test("Position ändern und in der Reihenfolge verschieben", () => {
     assert.deepEqual(v.positionen.map((p) => p.sort), v.positionen.map((_, i) => i));
   }
   assert.equal(verschiebePositionInRaum(d, vorher[0], -1), d);
+});
+
+test("Nachtrag: „fehlt“ lässt sich als erledigt wählen (Position wird i. O.)", () => {
+  const alt0 = setzeMangel(doc(), { positionId: "b", pruefpunktId: null }, { text: "", frist: "" }, "fehlt");
+  const neu = erzeugeNachtrag({ ...alt0, status: "abgeschlossen" }, [alt0.maengel[0].id], "n2", "2026-12-02T10:00:00Z");
+  assert.equal(neu.positionen.find((p) => p.nr === "b")!.status, "io");
+  assert.equal(neu.maengel[0].erledigtAt, "2026-12-02T10:00:00Z");
+  assert.equal(alt0.positionen.find((p) => p.nr === "b")!.status, "fehlt");
 });

@@ -8,6 +8,7 @@ import { hatKommission, kommissionAnzeige } from "@/lib/abnahme/kommission";
 import { formatDatum, formatDatumZeit, t } from "@/lib/abnahme/i18n";
 import { pt } from "@/lib/abnahme/public-texte";
 import { FotoGalerie } from "@/components/public/FotoGalerie";
+import { PublicPdfVorschau } from "@/components/public/PublicPdfVorschau";
 import type { PublicFoto, PublicMangel, PublicPosition, PublicRaum, PublicSignatur } from "@/lib/abnahme/public-view";
 
 export const dynamic = "force-dynamic";
@@ -38,9 +39,12 @@ export default async function PublicProtokollSeite({ params }: { params: Promise
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="pub-logo" src="/brand/grabner-logo.svg" alt="Grabner Design" />
             {m.hatPdf && (
-              <a className="pub-btn" href={`/p/${token}/pdf`} rel="nofollow">
-                {T.pdf}
-              </a>
+              <span className="pub-kopf-aktionen">
+                <PublicPdfVorschau token={token} sprache={m.sprache} knopf={T.pdfAnsehen} dateiname={`${L.protokoll} ${komm}.pdf`} />
+                <a className="pub-btn" href={`/p/${token}/pdf`} rel="nofollow">
+                  {T.pdf}
+                </a>
+              </span>
             )}
           </div>
         </header>
@@ -74,6 +78,7 @@ export default async function PublicProtokollSeite({ params }: { params: Promise
                 <span role="columnheader" title={L.positionen}>Pos.</span>
                 <span role="columnheader">{L.io}</span>
                 <span role="columnheader">{L.mangel}</span>
+                <span role="columnheader">{L.fehlt}</span>
                 <span role="columnheader" className="pub-hide-s">{L.nichtPruefbar}</span>
               </div>
               {m.raeume.map((r) => (
@@ -82,6 +87,7 @@ export default async function PublicProtokollSeite({ params }: { params: Promise
                   <span role="cell">{r.zaehler.gesamt}</span>
                   <span role="cell">{r.zaehler.io}</span>
                   <span role="cell" className={r.zaehler.mangel ? "pub-rot" : ""}>{r.zaehler.mangel}</span>
+                  <span role="cell" className={r.zaehler.fehlt ? "pub-rot" : ""}>{r.zaehler.fehlt}</span>
                   <span role="cell" className="pub-hide-s">{r.zaehler.nichtPruefbar}</span>
                 </a>
               ))}
@@ -97,7 +103,7 @@ export default async function PublicProtokollSeite({ params }: { params: Promise
           </section>
 
           {/* 3. Räume */}
-          {m.raeume.map((r, i) => <RaumBlock key={r.id} r={r} nr={i + 3} L={L} T={T} sprache={m.sprache} />)}
+          {m.raeume.map((r, i) => <RaumBlock key={r.id} r={r} nr={i + 3} L={L} T={T} />)}
 
           {/* Schluss */}
           <section className="pub-sek" aria-labelledby="pub-schluss">
@@ -147,11 +153,11 @@ function FotoRaster({ fotos, art, T }: { fotos: PublicFoto[]; art: "maengel" | "
 
 function MangelKarte({ x, L, T, sprache }: { x: PublicMangel; L: L; T: P; sprache: "de" | "en" }) {
   return (
-    <article className={`pub-mangel${x.erledigt ? " is-erledigt" : ""}`}>
+    <article className={`pub-mangel${x.erledigt ? " is-erledigt" : ""}${x.art === "fehlt" ? " is-fehlt" : ""}`}>
       <header>
         <strong className="pub-mangel-nr">{x.nr}</strong>
         <span className="pub-mangel-ort">{[x.raum, x.position].filter(Boolean).join(" · ")}</span>
-        <span className={`pub-chip ${x.erledigt ? "is-io" : "is-mangel"}`}>{x.erledigt ? T.erledigt : L.status.mangel}</span>
+        <span className={`pub-chip ${x.erledigt ? "is-io" : `is-${x.art}`}`}>{x.erledigt ? T.erledigt : L.status[x.art]}</span>
       </header>
       <p className="pub-text">{x.text}</p>
       {x.frist && <p className="pub-meta">{T.fristBis}: {formatDatum(x.frist, sprache)}</p>}
@@ -162,7 +168,7 @@ function MangelKarte({ x, L, T, sprache }: { x: PublicMangel; L: L; T: P; sprach
 
 function PositionBlock({ p, L, T }: { p: PublicPosition; L: L; T: P }) {
   return (
-    <article className="pub-pos">
+    <article className={`pub-pos${p.status === "fehlt" ? " is-fehlt" : ""}`}>
       <header>
         <span className="pub-pos-nr">{p.nr}</span>
         <h4>{p.titel}</h4>
@@ -201,7 +207,7 @@ function Signatur({ s, titel, L, sprache }: { s: PublicSignatur; titel: string; 
   );
 }
 
-function RaumBlock({ r, nr, L, T, sprache }: { r: PublicRaum; nr: number; L: L; T: P; sprache: "de" | "en" }) {
+function RaumBlock({ r, nr, L, T }: { r: PublicRaum; nr: number; L: L; T: P }) {
   return (
     <section className="pub-sek" id={`raum-${r.id}`} aria-labelledby={`h-${r.id}`}>
       <h2 id={`h-${r.id}`} className="pub-h2"><span>{nr}</span> {r.name}{r.etage ? <small> · {r.etage}</small> : null}</h2>
@@ -214,7 +220,6 @@ function RaumBlock({ r, nr, L, T, sprache }: { r: PublicRaum; nr: number; L: L; 
         </details>
       )}
       {r.bemerkung && (<><p className="pub-caps">{L.bemerkung}</p><p className="pub-text">{r.bemerkung}</p></>)}
-      {r.signaturen.map((s) => <Signatur key="raum" s={s} titel={`${L.unterschriftRaum}: ${r.name}`} L={L} sprache={sprache} />)}
     </section>
   );
 }

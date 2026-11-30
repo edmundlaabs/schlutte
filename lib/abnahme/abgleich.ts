@@ -46,7 +46,7 @@ export function aktion(a: Aenderung, wahl: Seite): "hinzufuegen" | "ersetzen" | 
 
 type Eintrag = { gruppe: Gruppe; titel: string; norm: string; anzeige: string };
 
-const STATUS: Record<PruefStatus, string> = { offen: "offen", io: "i. O.", mangel: "Mangel", nicht_pruefbar: "nicht prüfbar" };
+const STATUS: Record<PruefStatus, string> = { offen: "offen", io: "i. O.", mangel: "Mangel", fehlt: "fehlt", nicht_pruefbar: "nicht prüfbar" };
 const j = (x: unknown) => JSON.stringify(x);
 
 const KOPF: { id: string; titel: string; wert: (d: ProtokollDoc) => unknown; anzeige: (d: ProtokollDoc) => string }[] = [
