@@ -1,4 +1,4 @@
-import { blobsDesDokuments, holeBlob, speichereBlob } from "../offline/db";
+import { holeBlob, speichereBlob } from "../offline/db";
 import type { ProtokollDoc } from "../types";
 import { erzeugeProtokollPdf, type PdfBild } from "./protokoll";
 import { erzeugeQrPng } from "./qr";
@@ -49,14 +49,33 @@ async function baueProtokollPdf(doc: ProtokollDoc, bilder: Map<string, PdfBild>)
   return erzeugeProtokollPdf(doc, { fonts: fontLoaderBrowser, bilder, logoPng: await ladeLogoPng(), qrPng });
 }
 
+/**
+ * Liest genau die Bilder, die das PDF braucht (Fotos in PDF-Größe und Unterschriften), einzeln aus dem lokalen Speicher.
+ * Bewusst nicht „alle Blobs des Dokuments“: Safari wirft sonst bei einem einzigen Blob, dessen Datei fehlt (z. B. ein altes
+ * Original direkt aus dem Kamera-Input), „NotFoundError: The object can not be found here“ für die ganze Abfrage.
+ * Ein unlesbares Foto wird übersprungen, eine unlesbare Unterschrift bricht mit klarer Meldung ab.
+ */
+async function leseLokaleBilder(fotoIds: string[], unterschriftIds: string[]): Promise<Map<string, PdfBild>> {
+  const bilder = new Map<string, PdfBild>();
+  const lies = async (id: string, pflicht: boolean) => {
+    try {
+      const b = await holeBlob(id);
+      if (!b) return;
+      bilder.set(id, { bytes: new Uint8Array(await b.blob.arrayBuffer()), mime: b.mime });
+    } catch (e) {
+      console.error("Lokales Bild nicht lesbar", id, e);
+      if (pflicht) throw new Error("Eine Unterschrift ist auf diesem Gerät nicht mehr lesbar. Bitte neu unterschreiben.");
+    }
+  };
+  for (const id of new Set(unterschriftIds)) await lies(id, true);
+  for (const id of new Set(fotoIds)) await lies(id, false);
+  return bilder;
+}
+
 /** Erzeugt das Protokoll-PDF aus den lokalen Daten (ohne Netz) und gibt die Bytes zurück. */
 export async function erzeugeProtokollPdfLokal(doc: ProtokollDoc): Promise<Uint8Array> {
-  const bilder = new Map<string, PdfBild>();
-  for (const b of await blobsDesDokuments(doc.id)) {
-    if (b.art !== "foto" && b.art !== "unterschrift") continue; // nur Bilder in PDF-Größe, nie Originale
-    bilder.set(b.id, { bytes: new Uint8Array(await b.blob.arrayBuffer()), mime: b.mime });
-  }
-  return baueProtokollPdf(doc, bilder);
+  const fotoIds = [...doc.fotos, ...(doc.objektFotos ?? [])].map((f) => f.id);
+  return baueProtokollPdf(doc, await leseLokaleBilder(fotoIds, doc.unterschriften.map((u) => u.id)));
 }
 
 /**
@@ -97,11 +116,7 @@ import type { RegieDoc } from "../types";
 import { erzeugeRegiePdf } from "./regie";
 
 export async function erzeugeRegiePdfLokal(doc: RegieDoc): Promise<Uint8Array> {
-  const bilder = new Map<string, PdfBild>();
-  for (const b of await blobsDesDokuments(doc.id)) {
-    if (b.art !== "foto" && b.art !== "unterschrift") continue; // nur Bilder in PDF-Größe, nie Originale
-    bilder.set(b.id, { bytes: new Uint8Array(await b.blob.arrayBuffer()), mime: b.mime });
-  }
+  const bilder = await leseLokaleBilder([], [`${doc.id}-sig`]);
   return erzeugeRegiePdf(doc, { fonts: fontLoaderBrowser, bilder, logoPng: await ladeLogoPng() });
 }
 

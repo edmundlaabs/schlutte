@@ -76,7 +76,9 @@ export async function erzeugeFotoVarianten(file: Blob): Promise<FotoVarianten> {
 
     let original: Blob;
     if (file.type === "image/jpeg") {
-      original = file;
+      // Eigenständige Kopie statt der Datei selbst: Ein File aus dem Kamera-Input hängt in Safari an einer temporären Datei,
+      // die später fehlen kann (dann schlägt jedes Lesen mit „The object can not be found here“ fehl).
+      original = new Blob([await file.arrayBuffer()], { type: "image/jpeg" });
     } else {
       const g = begrenzeAufPixel(bitmap.width, bitmap.height);
       original = await canvasJpeg(bitmap, g.breite, g.hoehe, 0.92);
