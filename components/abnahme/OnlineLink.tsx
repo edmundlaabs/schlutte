@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { ladeLokalPdf } from "@/lib/abnahme/pdf/lade";
 import { useState } from "react";
 import QRCode from "qrcode";
 import { bereitePdfNeuAction, linkAktivSetzenAction, neuerLinkAction, pdfErsetztAction } from "@/app/(app)/abnahme/actions";
@@ -74,7 +75,7 @@ export function OnlineLink({
     try {
       const v = await bereitePdfNeuAction(id);
       if (!v.ok) throw new Error(v.error);
-      const { erzeugeProtokollPdfAusServer } = await import("@/lib/abnahme/pdf/lokal");
+      const { erzeugeProtokollPdfAusServer } = await ladeLokalPdf();
       const bytes = await erzeugeProtokollPdfAusServer(v.data.doc, v.data.signed);
       const pfad = `protokoll/${id}/abnahme-${new Date().toISOString().replace(/[:.]/g, "-")}.pdf`;
       const up = await createClient().storage.from("abnahme").upload(pfad, new Blob([bytes as BlobPart], { type: "application/pdf" }), { contentType: "application/pdf", upsert: false });

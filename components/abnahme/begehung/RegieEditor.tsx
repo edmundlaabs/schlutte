@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ladeLokalPdf } from "@/lib/abnahme/pdf/lade";
 import { regieDateiname } from "@/lib/abnahme/filename";
 import { halbeStunden, neueZeile, nummeriere, regieKannAbschliessen, ROLLEN, STD_KEYS, summen, type Rolle } from "@/lib/abnahme/regie-logic";
 import { regieSignaturBlobId } from "@/lib/abnahme/offline/regie-laden";
@@ -65,7 +66,7 @@ export function RegieEditor({ id }: { id: string }) {
     setFehler("");
     try {
       const geschlossen: RegieDoc = { ...d, status: "abgeschlossen", anerkanntAt: new Date().toISOString() };
-      const { speichereRegiePdfLokal } = await import("@/lib/abnahme/pdf/lokal");
+      const { speichereRegiePdfLokal } = await ladeLokalPdf();
       await speichereRegiePdfLokal(geschlossen);
       aendere(() => geschlossen);
       if (geschlossen.kundeEmail.trim()) {
@@ -80,7 +81,7 @@ export function RegieEditor({ id }: { id: string }) {
   }
 
   async function pdfBlob(): Promise<Blob> {
-    const { holePdfBlob, speichereRegiePdfLokal } = await import("@/lib/abnahme/pdf/lokal");
+    const { holePdfBlob, speichereRegiePdfLokal } = await ladeLokalPdf();
     const b = await holePdfBlob(d.id);
     if (b) return b;
     await speichereRegiePdfLokal(d);
@@ -90,7 +91,7 @@ export function RegieEditor({ id }: { id: string }) {
     setBusy(true);
     setFehler("");
     try {
-      const { erzeugeRegiePdfLokal } = await import("@/lib/abnahme/pdf/lokal");
+      const { erzeugeRegiePdfLokal } = await ladeLokalPdf();
       const bytes = gesperrt ? null : await erzeugeRegiePdfLokal(d);
       const blob = bytes ? new Blob([bytes as BlobPart], { type: "application/pdf" }) : await pdfBlob();
       window.open(URL.createObjectURL(blob), "_blank");

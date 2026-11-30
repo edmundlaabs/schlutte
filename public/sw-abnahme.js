@@ -5,7 +5,7 @@
  * - Alles andere (inkl. /api/*, andere /abnahme-Seiten): unberührt; offline zeigt eine Hinweisseite.
  * - Nachricht {type:"PRECACHE", urls}: Shell und Chunks vorhalten („Für Baustelle laden“).
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `abn-static-${VERSION}`;
 const PAGES = `abn-pages-${VERSION}`;
 const SHELL_URL = "/abnahme/begehung";

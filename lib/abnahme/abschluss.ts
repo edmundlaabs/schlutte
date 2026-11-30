@@ -1,4 +1,5 @@
 import type { LokalesDokument } from "./offline/db";
+import { ladeLokalPdf } from "./pdf/lade";
 import type { ProtokollDoc } from "./types";
 import { erzeugePublicToken } from "./public-token";
 
@@ -23,7 +24,7 @@ export async function schliesseProtokollAb(
     publicAktiv: true,
     publicErstelltAt: doc.publicToken ? doc.publicErstelltAt ?? jetzt : jetzt,
   };
-  const { speicherePdfLokal } = await import("./pdf/lokal");
+  const { speicherePdfLokal } = await ladeLokalPdf();
   await speicherePdfLokal(geschlossen);
   aendere(() => geschlossen);
   // Automatischer Versand nach dem Sync, falls bei Abschluss eine Kunden-E-Mail angegeben wurde.
