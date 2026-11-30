@@ -19,6 +19,9 @@ function ladePdfjs(): Promise<Pdfjs> {
   pdfjsPromise ??= import("pdfjs-dist/legacy/build/pdf.mjs").then((m) => {
     m.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
     return m;
+  }, (e) => {
+    pdfjsPromise = null; // fehlgeschlagenes Laden nicht merken, nächster Versuch lädt erneut
+    throw e;
   });
   return pdfjsPromise;
 }

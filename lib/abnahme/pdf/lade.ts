@@ -2,17 +2,48 @@
  * Lädt den PDF-Generator (eigener Chunk). Nach einem Update der App kann eine noch geöffnete oder vom Service Worker
  * vorgehaltene Seite auf Chunks der alten Version zeigen („Failed to load chunk …“). Dann einmal neu laden: Die Seite
  * kommt frisch vom Server, alle Eingaben liegen bereits lokal gespeichert (IndexedDB).
+ *
+ * Damit es gar nicht erst so weit kommt, lädt die Begehung den Generator schon beim Öffnen vor (`vorladenLokalPdf`).
+ * Solange die Seite offen ist, liegt er dann im Speicher, auch wenn zwischendurch eine neue Version ausgeliefert wird.
  */
+type LokalPdf = typeof import("./lokal");
+
 const MARKE = "abnahme-chunk-reload";
+let geladen: Promise<LokalPdf> | null = null;
 
 export const istChunkFehler = (e: unknown): boolean =>
   /failed to load chunk|loading chunk|chunkloaderror|error loading dynamically imported module|importing a module script failed/i.test(
     e instanceof Error ? `${e.name} ${e.message}` : String(e)
   );
 
-export async function ladeLokalPdf(): Promise<typeof import("./lokal")> {
+function importiere(): Promise<LokalPdf> {
+  geladen ??= import("./lokal").then(
+    (m) => {
+      try {
+        sessionStorage.removeItem(MARKE); // erfolgreich geladen: beim nächsten Update darf wieder automatisch neu geladen werden
+      } catch {
+        /* egal */
+      }
+      return m;
+    },
+    (e) => {
+      geladen = null; // nächster Versuch lädt erneut
+      throw e;
+    }
+  );
+  return geladen;
+}
+
+/** Lädt den PDF-Generator im Hintergrund vor (beim Öffnen der Begehung). Fehler werden hier ignoriert. */
+export function vorladenLokalPdf(): void {
+  if (typeof window === "undefined") return;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  void importiere().catch(() => undefined);
+}
+
+export async function ladeLokalPdf(): Promise<LokalPdf> {
   try {
-    return await import("./lokal");
+    return await importiere();
   } catch (e) {
     if (!istChunkFehler(e)) throw e;
     let schonVersucht = false;

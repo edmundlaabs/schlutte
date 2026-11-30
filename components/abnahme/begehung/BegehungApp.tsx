@@ -8,6 +8,7 @@ import { LokaleListe } from "./LokaleListe";
 import { Protokollansicht } from "./Protokollansicht";
 import { RegieEditor } from "./RegieEditor";
 import { vorladenPdfVorschau } from "../PdfVorschau";
+import { vorladenLokalPdf } from "@/lib/abnahme/pdf/lade";
 
 /** Einstieg der Begehung: eine Client-Shell (offline aus dem Service-Worker-Cache), Daten aus IndexedDB. */
 export function BegehungApp() {
@@ -27,6 +28,9 @@ export function BegehungApp() {
     void registriereAbnahmeSw();
     // PDF-Vorschau (pdf.js + Worker) einmal online laden, damit sie danach offline im Cache liegt.
     vorladenPdfVorschau();
+    // PDF-Generator gleich mitladen: Klappt „Vorschau“/„Abschließen“ auch dann, wenn inzwischen eine neue App-Version
+    // ausgeliefert wurde (die Dateien der alten Version gibt es dann auf dem Server nicht mehr).
+    vorladenLokalPdf();
   }, []);
   if (!id) return <LokaleListe />;
   if (!art) return null;
