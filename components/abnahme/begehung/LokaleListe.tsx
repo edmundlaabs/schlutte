@@ -98,6 +98,25 @@ export function LokaleListe({ regieOeffnen = false }: { regieOeffnen?: boolean }
     }
   }
 
+  /**
+   * Kompletter Reload der App (z. B. nach einem App-Update): Service Worker abmelden, Caches leeren, Seite neu laden.
+   * Lokale Dokumente (IndexedDB) bleiben unangetastet.
+   */
+  async function appNeuLaden() {
+    setBusy("reload");
+    try {
+      if ("serviceWorker" in navigator) {
+        for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+      }
+      if ("caches" in window) {
+        for (const k of await caches.keys()) await caches.delete(k);
+      }
+    } catch {
+      /* Reload trotzdem */
+    }
+    window.location.reload();
+  }
+
   const lokaleIds = new Set(lokal.map((d) => d.id));
   const ladbar = [
     ...(server?.protokolle ?? []).map((p) => ({ ...p, typ: "abnahme" as const })),
@@ -133,6 +152,21 @@ export function LokaleListe({ regieOeffnen = false }: { regieOeffnen?: boolean }
           {busy === "alles" ? "Synchronisiere …" : "Alles synchronisieren"}
         </button>
         <span className="aus-help">Lädt Änderungen hoch und holt alle offenen Protokolle und Regieberichte auf dieses Gerät.</span>
+      </div>
+      <div className="aus-actions">
+        <button
+          type="button"
+          className="aus-btn aus-btn-secondary"
+          disabled={busy === "reload"}
+          onClick={() => { if (window.confirm("App komplett neu laden? Gespeicherte Dokumente auf diesem Gerät bleiben erhalten; Zwischenspeicher der App wird geleert (dafür ist Internet nötig).")) void appNeuLaden(); }}
+          aria-label="Kompletter Reload der App"
+          title="Kompletter Reload der App (nach App-Update)"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 3v6h-6" />
+          </svg>
+        </button>
+        <span className="aus-help">Kompletter Reload der App – nur nach einem App-Update nötig.</span>
       </div>
 
       <section className="aus-card">
