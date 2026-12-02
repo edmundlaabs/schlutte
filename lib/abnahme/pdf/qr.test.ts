@@ -52,7 +52,7 @@ test("PDF mit Token: QR eingebettet, Link im Klartext und als Annotation, Hinwei
   const bytes = await erzeugeProtokollPdf(doc, { fonts: loader, bilder: new Map(), qrPng, basisUrl: BASIS });
   if (process.env.ABNAHME_TEST_PDF_OUT) writeFileSync(process.env.ABNAHME_TEST_PDF_OUT, bytes);
   const uris = await linkUris(bytes);
-  assert.ok(uris.length >= 3, `Annotationen: ${uris.length}`); // QR, Text, Mängelliste
+  assert.ok(uris.length >= 3, `Annotationen: ${uris.length}`); // QR, Text, Hinweis unter den offenen Mängeln
   assert.ok(uris.every((u) => u === `${BASIS}/p/${TOKEN}`));
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const pdf = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
