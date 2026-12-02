@@ -19,8 +19,9 @@ export function PositionDialog({ raumName, bestehend, vorschlaege = [], onSave, 
 }) {
   const [nr, setNr] = useState(bestehend?.nr ?? "");
   const [titel, setTitel] = useState(bestehend?.titel ?? "");
-  const [menge, setMenge] = useState(bestehend ? bestehend.menge : "1");
-  const [einheit, setEinheit] = useState(bestehend ? bestehend.einheit : "Stk");
+  // Menge/Einheit werden nicht mehr erfasst; bestehende Werte bleiben unverändert erhalten.
+  const menge = bestehend ? bestehend.menge : "";
+  const einheit = bestehend ? bestehend.einheit : "";
   const [langtext, setLangtext] = useState(bestehend?.langtext ?? "");
   const [frei, setFrei] = useState("");
 
@@ -45,12 +46,6 @@ export function PositionDialog({ raumName, bestehend, vorschlaege = [], onSave, 
         )}
         <label className="aus-field"><span className="aus-label">Titel *</span>
           <input className="aus-input" value={titel} onChange={(e) => setTitel(e.target.value)} autoFocus /></label>
-        <div className="abn-maße">
-          <label className="aus-field"><span className="aus-label">Menge</span>
-            <input className="aus-input" value={menge} onChange={(e) => setMenge(e.target.value)} /></label>
-          <label className="aus-field"><span className="aus-label">Einheit</span>
-            <input className="aus-input" value={einheit} onChange={(e) => setEinheit(e.target.value)} /></label>
-        </div>
         <label className="aus-field"><span className="aus-label">Beschreibung (optional)</span>
           <textarea className="aus-textarea" rows={2} value={langtext} onChange={(e) => setLangtext(e.target.value)} /></label>
         {!bestehend && (<>

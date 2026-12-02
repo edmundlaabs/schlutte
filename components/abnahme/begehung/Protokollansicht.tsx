@@ -9,7 +9,7 @@ import { verarbeiteFoto, speichereFotoBlobs } from "@/lib/abnahme/offline/fotos"
 import { neuerRaum } from "@/lib/abnahme/edit";
 import {
   fortschritt, findeMangel, mangelArt, positionStatus, raeumeNachEtage, raumReihenfolge,
-  raumAlleIo, relevantePositionen, setzeMangel, setzeMehrere, setzeStatus, setzeUnterschrift, type ItemRef, type MangelArt,
+  raumAlleIo, relevantePositionen, setzeMangel, setzeStatus, setzeUnterschrift, type ItemRef, type MangelArt,
   loescheMangel, offenePunkte, naechsterOffenerPunkt, entfernePosition, entfernePruefpunkt, entferneRaum, entferneObjektFoto, fuegeObjektFotoHinzu, fuegePositionHinzu, fuegePruefpunktHinzu, aenderePositionDaten, verschiebePositionInRaum, objektFotosVon,
 } from "@/lib/abnahme/logic";
 import { STATUS_LABEL } from "@/lib/abnahme/logic";
@@ -25,6 +25,7 @@ import { SyncBadge, useAutoSync } from "./SyncBadge";
 import { AbschlussView } from "./AbschlussView";
 import { WunschListe } from "./WunschListe";
 import { PositionDialog } from "./PositionDialog";
+import { KameraOverlay } from "./KameraOverlay";
 
 type MangelCtx = { ref: ItemRef; titel: string; art: MangelArt };
 type SigCtx = {
@@ -44,7 +45,6 @@ export function Protokollansicht({ id }: { id: string }) {
   const [posRaum, setPosRaum] = useState<string | null>(null);
   const [posBearbeiten, setPosBearbeiten] = useState<string | null>(null);
   const [hinweis, setHinweis] = useState("");
-  const [auswahl, setAuswahl] = useState<Set<string>>(new Set());
   const [scrollZiel, setScrollZiel] = useState<string | null>(null);
   const gestartet = useRef(false);
   const [vorlagen, setVorlagen] = useState<Vorlage[]>([]);
@@ -71,7 +71,6 @@ export function Protokollansicht({ id }: { id: string }) {
   }, [raumIds, doc !== null]); // eslint-disable-line react-hooks/exhaustive-deps
   const setView = useCallback((v: View) => {
     window.location.hash = hashFuer(v) || "#";
-    setAuswahl(new Set());
   }, []);
 
   // Nach „Position hinzufügen“ zur neuen Position scrollen.
@@ -298,24 +297,28 @@ export function Protokollansicht({ id }: { id: string }) {
 
   const navigation = (
     <nav className="abn-nav" aria-label="Begehung">
-      <button type="button" className={`abn-nav-btn${view.art === "uebersicht" ? " is-active" : ""}`} onClick={() => setView({ art: "uebersicht" })}>Übersicht</button>
-      {gruppen.map((g) => (
-        <span className="abn-nav-gruppe" role="group" aria-label={g.etage ?? "Ohne Etage"} key={g.key || "ohne"}>
-          {gruppen.length > 1 || g.etage ? <span className="abn-nav-etage">{g.etage ?? "Ohne Etage"}</span> : null}
-          {g.raeume.map((r) => (
-            <button key={r.id} type="button" className={`abn-nav-btn${view.art === "raum" && view.raumId === r.id ? " is-active" : ""}`} onClick={() => setView({ art: "raum", raumId: r.id })}>
-              {r.name}
-            </button>
-          ))}
-        </span>
-      ))}
-      <button type="button" className={`abn-nav-btn${view.art === "wuensche" ? " is-active" : ""}`} onClick={() => setView({ art: "wuensche" })}>Kundenwünsche ({doc.kundenwuensche?.length ?? 0})</button>
-      {offeneAnzahl > 0 && (
-        <button type="button" className={`abn-nav-btn${view.art === "offen" ? " is-active" : ""}`} onClick={() => setView({ art: "offen" })}>Offen ({offeneAnzahl})</button>
-      )}
-      <button type="button" className={`abn-nav-btn${view.art === "abschluss" ? " is-active" : ""}`} onClick={() => setView({ art: "abschluss" })}>
-        {gesperrt ? "Dokument" : "Abschluss"}
-      </button>
+      <div className="abn-nav-kopf">
+        <button type="button" className={`abn-nav-btn${view.art === "uebersicht" ? " is-active" : ""}`} onClick={() => setView({ art: "uebersicht" })}>Übersicht</button>
+        <button type="button" className={`abn-nav-btn${view.art === "wuensche" ? " is-active" : ""}`} onClick={() => setView({ art: "wuensche" })}>Kundenwünsche ({doc.kundenwuensche?.length ?? 0})</button>
+        {offeneAnzahl > 0 && (
+          <button type="button" className={`abn-nav-btn${view.art === "offen" ? " is-active" : ""}`} onClick={() => setView({ art: "offen" })}>Offen ({offeneAnzahl})</button>
+        )}
+        <button type="button" className={`abn-nav-btn${view.art === "abschluss" ? " is-active" : ""}`} onClick={() => setView({ art: "abschluss" })}>
+          {gesperrt ? "Dokument" : "Abschluss"}
+        </button>
+      </div>
+      <div className="abn-nav-etagen">
+        {gruppen.map((g) => (
+          <div className="abn-nav-gruppe" role="group" aria-label={g.etage ?? "Ohne Etage"} key={g.key || "ohne"}>
+            <span className="abn-nav-etage">{g.etage ?? "Ohne Etage"}</span>
+            {g.raeume.map((r) => (
+              <button key={r.id} type="button" className={`abn-nav-btn${view.art === "raum" && view.raumId === r.id ? " is-active" : ""}`} onClick={() => setView({ art: "raum", raumId: r.id })}>
+                {r.name}
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
     </nav>
   );
 
@@ -350,8 +353,6 @@ export function Protokollansicht({ id }: { id: string }) {
           dialogOffen={dialogOffen}
           erster={reihenfolge[0]?.id === aktuellerRaum.id}
           letzter={reihenfolge[reihenfolge.length - 1]?.id === aktuellerRaum.id}
-          auswahl={auswahl}
-          setAuswahl={setAuswahl}
           onItem={setzeItem}
           onNeuePosition={() => setPosRaum(aktuellerRaum.id)}
           onNeuerPunkt={(pid, text) => sicher((d) => fuegePruefpunktHinzu(d, pid, text))}
@@ -392,10 +393,6 @@ export function Protokollansicht({ id }: { id: string }) {
             setScrollZiel(ziel.positionId);
           }}
           onAbschluss={() => setView({ art: "abschluss" })}
-          onMehrere={(status) => {
-            aendere((d) => setzeMehrere(d, Array.from(auswahl), status));
-            setAuswahl(new Set());
-          }}
           onRaumAendern={(patch) => aendere((d) => ({ ...d, raeume: d.raeume.map((r) => (r.id === aktuellerRaum.id ? { ...r, ...patch } : r)) }))}
           onRaumLoeschen={() => raumLoeschen(aktuellerRaum.id, true)}
           onBemerkung={(text) => aendere((d) => ({ ...d, raeume: d.raeume.map((r) => (r.id === aktuellerRaum.id ? { ...r, bemerkung: text } : r)) }))}
@@ -675,7 +672,7 @@ function StatusKnoepfe({
 }
 
 function RaumSeite({
-  doc, raum, gesperrt, dialogOffen, erster, letzter, auswahl, setAuswahl, onItem, onMangel, onMangelWeg, onAlleIo, onAlleIoZurueck, onWeiter, onAbschluss, onMehrere, onBemerkung, onNavigiere, vorschlaege,
+  doc, raum, gesperrt, dialogOffen, erster, letzter, onItem, onMangel, onMangelWeg, onAlleIo, onAlleIoZurueck, onWeiter, onAbschluss, onBemerkung, onNavigiere, vorschlaege,
   onObjektFotos, onObjektFotoWeg, onRaumAendern, onRaumLoeschen, onNeuePosition, onNeuerPunkt, onPunktWeg, onPositionWeg, onPositionBearbeiten, onPositionVerschieben,
 }: {
   onObjektFotos: (positionId: string, dateien: File[]) => void;
@@ -695,8 +692,6 @@ function RaumSeite({
   dialogOffen: boolean;
   erster: boolean;
   letzter: boolean;
-  auswahl: Set<string>;
-  setAuswahl: (s: Set<string>) => void;
   onItem: (ref: ItemRef, status: "io" | "nicht_pruefbar" | "offen") => void;
   onMangel: (ref: ItemRef, titel: string, art: MangelArt) => void;
   onMangelWeg: (mangelId: string) => void;
@@ -742,13 +737,6 @@ function RaumSeite({
     return refs;
   }, [positionen]);
   const offenePositionen = new Set(offeneRefs.map((r) => r.positionId)).size;
-
-  function toggle(id: string) {
-    const n = new Set(auswahl);
-    if (n.has(id)) n.delete(id);
-    else n.add(id);
-    setAuswahl(n);
-  }
 
   const zeigeBemerkung = gesperrt ? Boolean(raum.bemerkung) : Boolean(raum.bemerkung) || bemerkungOffen;
 
@@ -815,7 +803,6 @@ function RaumSeite({
             vorschlaege={vorschlaege}
             pos={p}
             gesperrt={gesperrt}
-            gewaehlt={auswahl.has(p.id)}
             onToggle={() => toggle(p.id)}
             onItem={onItem}
             onMangel={onMangel}
@@ -861,13 +848,6 @@ function RaumSeite({
               <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onNavigiere(-1)}>← {erster ? "Übersicht" : "Zurück"}</button>
               <button type="button" className="aus-btn aus-btn-primary abn-fuss-haupt" onClick={() => onNavigiere(1)}>{letzter ? "Zum Dokument →" : "Nächster Raum →"}</button>
             </>
-          ) : auswahl.size > 0 ? (
-            <>
-              <span className="abn-fuss-info">{auswahl.size} gewählt:</span>
-              <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onMehrere("io")}>i. O.</button>
-              <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onMehrere("nicht_pruefbar")}>nicht prüfbar</button>
-              <button type="button" className="aus-btn aus-btn-quiet" onClick={() => setAuswahl(new Set())}>Auswahl aufheben</button>
-            </>
           ) : (
             <>
               <button
@@ -892,29 +872,39 @@ function RaumSeite({
 }
 
 function FotoKnopf({ farbe, onDateien }: { farbe: "ok" | "pflicht" | "neutral"; onDateien: (d: File[]) => void }) {
+  const [kamera, setKamera] = useState(false);
+  const fallback = useRef<HTMLInputElement>(null);
   return (
     <span className={`abn-cam is-${farbe}`}>
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></svg>
+      <button type="button" className="abn-cam-knopf" aria-label="Foto aufnehmen" title="Foto aufnehmen" onClick={() => setKamera(true)}>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></svg>
+      </button>
       <input
+        ref={fallback}
         type="file"
         accept="image/*"
         capture="environment"
         multiple
-        aria-label="Foto aufnehmen"
-        title="Foto aufnehmen"
-        className="abn-cam-input"
+        hidden
         onChange={(e) => {
           const dateien = Array.from(e.target.files ?? []);
           e.target.value = "";
           if (dateien.length) onDateien(dateien);
         }}
       />
+      {kamera && (
+        <KameraOverlay
+          onFertig={(d) => { setKamera(false); onDateien(d); }}
+          onAbbrechen={() => setKamera(false)}
+          onFallback={() => { setKamera(false); fallback.current?.click(); }}
+        />
+      )}
     </span>
   );
 }
 
 function PositionZeile({
-  doc, vorschlaege, pos, gesperrt, gewaehlt, onToggle, onItem, onMangel, onMangelWeg, onNeuerPunkt, onPunktWeg, onPositionWeg, onObjektFotos, onObjektFotoWeg, ersteImRaum, letzteImRaum, onBearbeiten, onVerschieben,
+  doc, vorschlaege, pos, gesperrt, onItem, onMangel, onMangelWeg, onNeuerPunkt, onPunktWeg, onPositionWeg, onObjektFotos, onObjektFotoWeg, ersteImRaum, letzteImRaum, onBearbeiten, onVerschieben,
 }: {
   vorschlaege: string[];
   onObjektFotos: (dateien: File[]) => void;
@@ -929,8 +919,6 @@ function PositionZeile({
   doc: ProtokollDoc;
   pos: Position;
   gesperrt: boolean;
-  gewaehlt: boolean;
-  onToggle: () => void;
   onItem: (ref: ItemRef, status: "io" | "nicht_pruefbar" | "offen") => void;
   onMangel: (ref: ItemRef, titel: string, art: MangelArt) => void;
   onMangelWeg: (mangelId: string) => void;
@@ -947,7 +935,6 @@ function PositionZeile({
   const fotoFehlt = status === "io" && objektFotos.length === 0;
   const fotoText = objektFotos.length === 1 ? "Foto vorhanden" : objektFotos.length > 1 ? `${objektFotos.length} Fotos` : "";
   const unterzeile: React.ReactNode[] = [];
-  if (pos.menge || pos.einheit) unterzeile.push(<span key="menge">{`${pos.menge ?? ""} ${pos.einheit ?? ""}`.trim()}</span>);
   if (fotoText) unterzeile.push(<span key="foto">{fotoText}</span>);
   else if (fotoFehlt) unterzeile.push(<span key="foto" className="abn-messing">Foto fehlt</span>);
   if (mitPunkten) unterzeile.push(<span key="pp">{pos.pruefpunkte.length} Prüfpunkt{pos.pruefpunkte.length === 1 ? "" : "e"}</span>);
@@ -963,11 +950,6 @@ function PositionZeile({
   return (
     <li id={`pos-${pos.id}`} className={`abn-zeile s-${status}${gesperrt ? " is-gesperrt" : ""}`}>
       <div className="abn-zeile-haupt">
-        {!gesperrt && (
-          <label className="abn-check abn-zeile-check" aria-label={`Position ${pos.nr} auswählen`}>
-            <input type="checkbox" checked={gewaehlt} onChange={onToggle} />
-          </label>
-        )}
         <span className="abn-zeile-nr aus-mono">{pos.nr}</span>
         <div className="abn-zeile-text">
           {pos.langtext ? (

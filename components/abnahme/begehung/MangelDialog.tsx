@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BlobImg } from "./BlobImg";
+import { KameraOverlay } from "./KameraOverlay";
 import type { MangelArt } from "@/lib/abnahme/logic";
 import type { Foto, Mangel, Verantwortlich } from "@/lib/abnahme/types";
 
@@ -36,8 +37,28 @@ export function MangelDialog({
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const [kamera, setKamera] = useState(false);
+  // Sichtbarer Bereich (ohne Bildschirmtastatur): Der Dialog füllt genau diesen Bereich aus, die Eingabefelder wachsen mit.
+  const [vv, setVv] = useState<{ h: number; top: number } | null>(null);
+  useEffect(() => {
+    const v = window.visualViewport;
+    if (!v) return;
+    const lesen = () => setVv({ h: v.height, top: v.offsetTop });
+    lesen();
+    v.addEventListener("resize", lesen);
+    v.addEventListener("scroll", lesen);
+    return () => {
+      v.removeEventListener("resize", lesen);
+      v.removeEventListener("scroll", lesen);
+    };
+  }, []);
+  const tastatur = vv !== null && vv.h < window.innerHeight * 0.8;
+  const kameraFallback = useCallback(() => {
+    setKamera(false);
+    input.current?.click();
+  }, []);
 
-  async function dateien(list: FileList | null) {
+  async function dateien(list: FileList | File[] | null) {
     if (!list?.length) return;
     setBusy(true);
     setFehler("");
@@ -60,15 +81,22 @@ export function MangelDialog({
   const anzahl = sichtbareAlte.length + neue.length;
 
   return (
-    <div className="abn-modal" role="dialog" aria-modal="true" aria-label={fehlt ? "Fehlt" : "Mangel"}>
+    <div
+      className={`abn-modal abn-mangel-modal${tastatur ? " is-tastatur" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={fehlt ? "Fehlt" : "Mangel"}
+      style={vv ? { height: vv.h, top: vv.top, bottom: "auto" } : undefined}
+    >
+      {kamera && <KameraOverlay onFertig={(f) => { setKamera(false); void dateien(f); }} onAbbrechen={() => setKamera(false)} onFallback={kameraFallback} />}
       <div className="abn-modal-card abn-mangel-card">
         <div className="abn-mangel-kopf">
           <h2 className="abn-mangel-titel">{fehlt ? "Fehlt" : "Mangel"} · {titel}</h2>
           <span className="abn-muted">{fehlt ? "Bemerkung optional" : "Bemerkung ist Pflicht"}</span>
         </div>
-        <label className="aus-field">
+        <label className="aus-field abn-mangel-text">
           <span className="abn-caps">Bemerkung{fehlt ? "" : <> <span className="aus-req">*</span></>}</span>
-          <textarea className="aus-textarea" rows={3} value={text} onChange={(e) => setText(e.target.value)} autoFocus />
+          <textarea className="aus-textarea" rows={3} inputMode="text" enterKeyHint="enter" value={text} onChange={(e) => setText(e.target.value)} autoFocus />
         </label>
 
         <div className="abn-fotos-block">
@@ -90,7 +118,7 @@ export function MangelDialog({
                 <button type="button" className="abn-foto-weg" aria-label={`Neues Foto ${i + 1} entfernen`} onClick={() => setNeue((n) => n.filter((x) => x.id !== f.id))}>×</button>
               </figure>
             ))}
-            <button type="button" className="abn-foto-neu" disabled={busy} onClick={() => input.current?.click()}>
+            <button type="button" className="abn-foto-neu" disabled={busy} onClick={() => setKamera(true)}>
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                 <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
                 <circle cx="12" cy="13" r="3.5" />

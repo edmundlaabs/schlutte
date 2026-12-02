@@ -19,6 +19,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.11.3",
+    date: "03.12.2026",
+    changes: [
+      "Abnahme: Positionen sind nicht mehr einzeln auswählbar, Menge und Einheit entfallen in Eingabe, Protokoll, Online-Link und PDF",
+      "Abnahme: Mangel-Fenster füllt bei eingeblendeter iPad-Tastatur genau die obere Bildschirmhälfte, das Bemerkungsfeld wächst mit",
+      "Abnahme: Eigene Kameraansicht mit „Abbrechen“ und „Fertig“ während der Aufnahme (mehrere Fotos nacheinander)",
+      "Abnahme: Raumleiste in der Begehung nach Etage und Raum gegliedert statt horizontal; mehr Abstand unter der Übersicht; der Ein-/Ausblenden-Knopf der Seitenleiste verdeckt das Logo nicht mehr",
+    ],
+  },
+  {
     version: "1.11.2",
     date: "03.12.2026",
     changes: [
