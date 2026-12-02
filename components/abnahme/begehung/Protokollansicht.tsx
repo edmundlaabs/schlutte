@@ -700,7 +700,6 @@ function RaumSeite({
   onWeiter: (ziel: { raumId: string; positionId: string }) => void;
   onAbschluss: () => void;
   vorschlaege: string[];
-  onMehrere: (status: "io" | "nicht_pruefbar") => void;
   onBemerkung: (text: string) => void;
   /** -1 = vorheriger Raum / Übersicht, 1 = nächster Raum / Abschluss (in der angezeigten Etagen-Reihenfolge). */
   onNavigiere: (schritt: -1 | 1) => void;
@@ -803,7 +802,6 @@ function RaumSeite({
             vorschlaege={vorschlaege}
             pos={p}
             gesperrt={gesperrt}
-            onToggle={() => toggle(p.id)}
             onItem={onItem}
             onMangel={onMangel}
             onMangelWeg={onMangelWeg}
