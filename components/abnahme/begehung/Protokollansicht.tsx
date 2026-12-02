@@ -10,7 +10,7 @@ import { neuerRaum } from "@/lib/abnahme/edit";
 import {
   fortschritt, findeMangel, mangelArt, positionStatus, raeumeNachEtage, raumReihenfolge,
   raumAlleIo, relevantePositionen, setzeMangel, setzeMehrere, setzeStatus, setzeUnterschrift, type ItemRef, type MangelArt,
-  loescheMangel, offenePunkte, entfernePosition, entfernePruefpunkt, entferneRaum, entferneObjektFoto, fuegeObjektFotoHinzu, fuegePositionHinzu, fuegePruefpunktHinzu, aenderePositionDaten, verschiebePositionInRaum, objektFotosVon,
+  loescheMangel, offenePunkte, naechsterOffenerPunkt, entfernePosition, entfernePruefpunkt, entferneRaum, entferneObjektFoto, fuegeObjektFotoHinzu, fuegePositionHinzu, fuegePruefpunktHinzu, aenderePositionDaten, verschiebePositionInRaum, objektFotosVon,
 } from "@/lib/abnahme/logic";
 import { STATUS_LABEL } from "@/lib/abnahme/logic";
 import { hashFuer, nachbarView, viewAusHash, wischRichtung, type View } from "@/lib/abnahme/ansicht";
@@ -78,7 +78,7 @@ export function Protokollansicht({ id }: { id: string }) {
       el.scrollIntoView({ block: "center", behavior: "smooth" });
       queueMicrotask(() => setScrollZiel(null));
     }
-  }, [scrollZiel, doc]);
+  }, [scrollZiel, doc, view]);
 
   // Beginn der Begehung beim ersten Öffnen festhalten.
   useEffect(() => {
@@ -371,6 +371,21 @@ export function Protokollansicht({ id }: { id: string }) {
           onMangel={(ref, titel, art) => setMangelCtx({ ref, titel, art })}
           onMangelWeg={mangelLoeschen}
           onAlleIo={() => aendere((d) => raumAlleIo(d, aktuellerRaum.id))}
+          onAlleIoZurueck={(refs) => aendere((d) => {
+            // Nur Punkte zurücksetzen, die jetzt noch „i. O.“ sind (spätere Änderungen bleiben unberührt).
+            let n = d;
+            for (const ref of refs) {
+              const p = n.positionen.find((x) => x.id === ref.positionId);
+              const st = ref.pruefpunktId ? p?.pruefpunkte.find((k) => k.id === ref.pruefpunktId)?.status : p?.status;
+              if (st === "io") n = setzeStatus(n, ref, "offen").doc;
+            }
+            return n;
+          })}
+          onWeiter={(ziel) => {
+            if (ziel.raumId !== aktuellerRaum.id) setView({ art: "raum", raumId: ziel.raumId });
+            setScrollZiel(ziel.positionId);
+          }}
+          onAbschluss={() => setView({ art: "abschluss" })}
           onMehrere={(status) => {
             aendere((d) => setzeMehrere(d, Array.from(auswahl), status));
             setAuswahl(new Set());
@@ -389,6 +404,7 @@ export function Protokollansicht({ id }: { id: string }) {
           onAendere={aendere}
           onAendereEintrag={aendereEintrag}
           onSign={(bezug, titel, rolle, name) => setSigCtx({ bezug, bezugId: null, titel, rolle, name })}
+          onSpringe={(raumId, positionId) => { setView({ art: "raum", raumId }); setScrollZiel(positionId); }}
         />
       )}
 
@@ -491,10 +507,18 @@ function Uebersicht({
                 const f = fortschritt(relevantePositionen(doc, r.id));
                 return (
                   <li key={r.id}>
-                    <button type="button" className="abn-raumkarte" onClick={() => onRaum(r.id)}>
-                      <span className="abn-raumname">{r.name}</span>
-                      <FortschrittZeile f={f} kompakt />
-                    </button>
+                    <div className="abn-raumkarte-wrap">
+                      <button type="button" className="abn-raumkarte" onClick={() => onRaum(r.id)}>
+                        <span className="abn-raumname">{f.gesamt > 0 && f.offen === 0 && <span className="abn-haken" aria-label="vollständig geprüft">✓ </span>}{r.name}</span>
+                        <FortschrittZeile f={f} kompakt />
+                      </button>
+                      {!gesperrt && (
+                        <KartenMenue label={`Raum „${r.name}“ bearbeiten`} eintraege={[
+                          { text: "Name / Etage ändern", onClick: () => setOffenId(r.id) },
+                          { text: "Raum löschen", gefahr: true, onClick: () => onRaumLoeschen(r.id) },
+                        ]} />
+                      )}
+                    </div>
                     {!gesperrt && (
                       offenId === r.id ? (
                         <div className="abn-raum-menue-body abn-raum-inline">
@@ -511,9 +535,7 @@ function Uebersicht({
                             <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm abn-raum-loeschen" onClick={() => { setOffenId(null); onRaumLoeschen(r.id); }}>Raum löschen</button>
                           </span>
                         </div>
-                      ) : (
-                        <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm abn-raum-edit" onClick={() => setOffenId(r.id)}>Name ändern / löschen</button>
-                      )
+                      ) : null
                     )}
                   </li>
                 );
@@ -530,19 +552,54 @@ function Uebersicht({
   );
 }
 
+/** Dünner Fortschrittsbalken „x von y geprüft“; Mangel-/fehlt-Zähler nur bei > 0 (rot). */
 function FortschrittZeile({ f, kompakt, onOffen }: { f: ReturnType<typeof fortschritt>; kompakt?: boolean; onOffen?: () => void }) {
+  const geprueft = f.gesamt - f.offen;
+  const prozent = f.gesamt ? Math.round((geprueft / f.gesamt) * 100) : 0;
+  const probleme = f.mangel + f.fehlt;
   return (
     <div className={kompakt ? "abn-fort is-compact" : "abn-fort"}>
-      {onOffen && f.offen > 0 ? (
-        <button type="button" className="abn-chip abn-chip-knopf" onClick={onOffen} aria-label={`${f.offen} offene Punkte anzeigen`}>offen {f.offen} ›</button>
-      ) : (
-        <span className="abn-chip">offen {f.offen}</span>
-      )}
-      <span className="abn-chip is-ok">i. O. {f.io}</span>
-      <span className={f.mangel ? "abn-chip is-bad" : "abn-chip"}>Mangel {f.mangel}</span>
-      {f.fehlt > 0 && <span className="abn-chip is-fehlt">fehlt {f.fehlt}</span>}
-      {f.nichtPruefbar > 0 && <span className="abn-chip">nicht prüfbar {f.nichtPruefbar}</span>}
+      <div className="abn-balken" role="progressbar" aria-valuemin={0} aria-valuemax={f.gesamt} aria-valuenow={geprueft} aria-label={`${geprueft} von ${f.gesamt} geprüft`}>
+        <span className="abn-balken-fuell" style={{ width: `${prozent}%` }} />
+      </div>
+      <div className="abn-fort-text">
+        <span>{geprueft} von {f.gesamt} geprüft{f.nichtPruefbar > 0 ? ` · ${f.nichtPruefbar} nicht prüfbar` : ""}</span>
+        {probleme > 0 && (
+          <span className="abn-fort-rot">{f.mangel > 0 ? `${f.mangel} Mangel${f.mangel === 1 ? "" : "e"}` : ""}{f.mangel > 0 && f.fehlt > 0 ? " · " : ""}{f.fehlt > 0 ? `${f.fehlt} fehlt` : ""}</span>
+        )}
+        {onOffen && f.offen > 0 && (
+          <button type="button" className="abn-chip abn-chip-knopf" onClick={onOffen} aria-label={`${f.offen} offene Punkte anzeigen`}>offen {f.offen} ›</button>
+        )}
+      </div>
     </div>
+  );
+}
+
+/** „⋯“-Menü: schließt per Escape und Tipp außerhalb. */
+function KartenMenue({ label, eintraege }: { label: string; eintraege: { text: string; onClick: () => void; disabled?: boolean; gefahr?: boolean }[] }) {
+  const [offen, setOffen] = useState(false);
+  const wurzel = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!offen) return;
+    const taste = (e: KeyboardEvent) => { if (e.key === "Escape") setOffen(false); };
+    const aussen = (e: PointerEvent) => { if (wurzel.current && !wurzel.current.contains(e.target as Node)) setOffen(false); };
+    document.addEventListener("keydown", taste);
+    document.addEventListener("pointerdown", aussen);
+    return () => { document.removeEventListener("keydown", taste); document.removeEventListener("pointerdown", aussen); };
+  }, [offen]);
+  return (
+    <span className="abn-menue" ref={wurzel}>
+      <button type="button" className="abn-menue-btn" aria-haspopup="menu" aria-expanded={offen} aria-label={label} onClick={() => setOffen((o) => !o)}>⋯</button>
+      {offen && (
+        <ul className="abn-menue-liste" role="menu">
+          {eintraege.map((e) => (
+            <li key={e.text} role="none">
+              <button type="button" role="menuitem" disabled={e.disabled} className={e.gefahr ? "is-gefahr" : undefined} onClick={() => { setOffen(false); e.onClick(); }}>{e.text}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </span>
   );
 }
 
@@ -581,7 +638,7 @@ function StatusKnoepfe({
 }
 
 function RaumSeite({
-  doc, raum, gesperrt, dialogOffen, erster, letzter, auswahl, setAuswahl, onItem, onMangel, onMangelWeg, onAlleIo, onMehrere, onBemerkung, onNavigiere,
+  doc, raum, gesperrt, dialogOffen, erster, letzter, auswahl, setAuswahl, onItem, onMangel, onMangelWeg, onAlleIo, onAlleIoZurueck, onWeiter, onAbschluss, onMehrere, onBemerkung, onNavigiere,
   onObjektFotos, onObjektFotoWeg, onRaumAendern, onRaumLoeschen, onNeuePosition, onNeuerPunkt, onPunktWeg, onPositionWeg, onPositionBearbeiten, onPositionVerschieben,
 }: {
   onObjektFotos: (positionId: string, dateien: File[]) => void;
@@ -607,6 +664,9 @@ function RaumSeite({
   onMangel: (ref: ItemRef, titel: string, art: MangelArt) => void;
   onMangelWeg: (mangelId: string) => void;
   onAlleIo: () => void;
+  onAlleIoZurueck: (refs: ItemRef[]) => void;
+  onWeiter: (ziel: { raumId: string; positionId: string }) => void;
+  onAbschluss: () => void;
   onMehrere: (status: "io" | "nicht_pruefbar") => void;
   onBemerkung: (text: string) => void;
   /** -1 = vorheriger Raum / Übersicht, 1 = nächster Raum / Abschluss (in der angezeigten Etagen-Reihenfolge). */
@@ -618,6 +678,20 @@ function RaumSeite({
   // Touch feuert der Browser pointercancel statt pointerup – ein stehengebliebener Startpunkt ließ den nächsten Tipp
   // (z. B. „+ Eigene Position hinzufügen“) als Wischer zählen und sprang in einen anderen Raum.
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const [bearbeiten, setBearbeiten] = useState(false);
+  const [raumName, setRaumName] = useState(true);
+  const [rueck, setRueck] = useState<{ anzahl: number; refs: ItemRef[] } | null>(null);
+  // Raumname kurz einblenden (Orientierung nach dem Raumwechsel); Rückgängig-Hinweis 6 s.
+  useEffect(() => {
+    const t = window.setTimeout(() => setRaumName(false), 2200);
+    return () => window.clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (!rueck) return;
+    const t = window.setTimeout(() => setRueck(null), 6000);
+    return () => window.clearTimeout(t);
+  }, [rueck]);
+  const weiter = naechsterOffenerPunkt(doc, raum.id);
 
   function toggle(id: string) {
     const n = new Set(auswahl);
@@ -645,34 +719,54 @@ function RaumSeite({
         if (r !== 0) onNavigiere(r);
       }}
     >
-      <h2 className="aus-h2">{raum.etage ? `${raum.etage} · ` : ""}{raum.name}</h2>
-      {!gesperrt && (
-        <details className="abn-raum-menue">
-          <summary>Raum bearbeiten</summary>
-          <div className="abn-raum-menue-body">
-            <label className="aus-field">
-              <span className="aus-label">Raumname</span>
-              <EntprelltInput className="aus-input" wert={raum.name} onWert={(v) => onRaumAendern({ name: v })} />
-            </label>
-            <label className="aus-field">
-              <span className="aus-label">Etage</span>
-              <EntprelltInput className="aus-input" wert={raum.etage} placeholder="EG, OG …" onWert={(v) => onRaumAendern({ etage: v })} />
-            </label>
-            <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm abn-raum-loeschen" onClick={onRaumLoeschen}>Raum löschen</button>
-          </div>
-        </details>
+      {raumName && <div className="abn-raumtoast" role="status">{raum.etage ? `${raum.etage} · ` : ""}{raum.name}</div>}
+      <div className="abn-raum-kopf">
+        <h2 className="aus-h2">{raum.etage ? `${raum.etage} · ` : ""}{raum.name}</h2>
+        {!gesperrt && (
+          <KartenMenue label="Raum bearbeiten" eintraege={[
+            { text: "Raum umbenennen / Etage ändern", onClick: () => setBearbeiten(true) },
+            { text: "Raum löschen", gefahr: true, onClick: onRaumLoeschen },
+          ]} />
+        )}
+      </div>
+      {!gesperrt && bearbeiten && (
+        <div className="abn-raum-menue-body">
+          <label className="aus-field">
+            <span className="aus-label">Raumname</span>
+            <EntprelltInput className="aus-input" autoFocus wert={raum.name} onWert={(v) => onRaumAendern({ name: v })} />
+          </label>
+          <label className="aus-field">
+            <span className="aus-label">Etage</span>
+            <EntprelltInput className="aus-input" wert={raum.etage} placeholder="EG, OG …" onWert={(v) => onRaumAendern({ etage: v })} />
+          </label>
+          <button type="button" className="aus-btn aus-btn-primary aus-btn-sm" onClick={() => setBearbeiten(false)}>Fertig</button>
+        </div>
       )}
+      <FortschrittZeile f={f} />
       {raum.materialText && (
-        <details className="abn-material" open>
+        <details className="abn-material">
           <summary>Materialangaben</summary>
           <pre className="abn-pre">{raum.materialText}</pre>
         </details>
       )}
-      <FortschrittZeile f={f} />
 
       {!gesperrt && (
         <div className="abn-bulk">
-          <button type="button" className="aus-btn aus-btn-primary" onClick={onAlleIo} disabled={f.offen === 0}>Alle Positionen im Raum i. O.</button>
+          <button
+            type="button"
+            className="aus-btn aus-btn-secondary"
+            disabled={f.offen === 0}
+            onClick={() => {
+              const refs: ItemRef[] = [];
+              for (const p of positionen) {
+                if (p.pruefpunkte.length === 0) { if (p.status === "offen") refs.push({ positionId: p.id, pruefpunktId: null }); }
+                else for (const k of p.pruefpunkte) if (k.status === "offen") refs.push({ positionId: p.id, pruefpunktId: k.id });
+              }
+              const anzahl = new Set(refs.map((r) => r.positionId)).size;
+              onAlleIo();
+              setRueck({ anzahl, refs });
+            }}
+          >Alle Positionen im Raum i. O.</button>
           {auswahl.size > 0 && (
             <>
               <span>{auswahl.size} gewählt:</span>
@@ -682,6 +776,12 @@ function RaumSeite({
             </>
           )}
         </div>
+      )}
+      {rueck && (
+        <p className="abn-rueck" role="status">
+          {rueck.anzahl} Position{rueck.anzahl === 1 ? "" : "en"} auf i. O. gesetzt
+          <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm" onClick={() => { onAlleIoZurueck(rueck.refs); setRueck(null); }}>Rückgängig</button>
+        </p>
       )}
 
       {positionen.length === 0 && <p className="aus-muted">Keine abnahmerelevanten Positionen in diesem Raum.</p>}
@@ -711,7 +811,7 @@ function RaumSeite({
       </ul>
       {!gesperrt && (
         <div className="aus-actions">
-          <button type="button" className="aus-btn aus-btn-secondary" onClick={onNeuePosition}>+ Eigene Position hinzufügen</button>
+          <button type="button" className="aus-btn aus-btn-secondary" onClick={onNeuePosition}>+ Position</button>
         </div>
       )}
 
@@ -721,10 +821,13 @@ function RaumSeite({
       </label>
 
       <div className="abn-pager">
-        <button type="button" className="aus-btn aus-btn-secondary aus-btn-lg" onClick={() => onNavigiere(-1)}>← {erster ? "Übersicht" : "Zurück"}</button>
-        <button type="button" className="aus-btn aus-btn-primary aus-btn-lg" onClick={() => onNavigiere(1)}>
-          {letzter ? "Zum Abschluss →" : "Nächster Raum →"}
+        <button type="button" className="aus-btn aus-btn-primary aus-btn-lg abn-pager-haupt" onClick={() => (weiter ? onWeiter(weiter) : onAbschluss())}>
+          {weiter ? "Weiter zum nächsten offenen Punkt →" : "Zum Abschluss →"}
         </button>
+        <div className="abn-pager-neben">
+          <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onNavigiere(-1)}>← {erster ? "Übersicht" : "Zurück"}</button>
+          {!letzter && <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onNavigiere(1)}>Nächster Raum →</button>}
+        </div>
       </div>
     </section>
   );
@@ -755,6 +858,7 @@ function PositionKarte({
   const ganz: ItemRef = { positionId: pos.id, pruefpunktId: null };
   const mangelListe = doc.maengel.filter((m) => m.positionId === pos.id);
   const [neuerPunkt, setNeuerPunkt] = useState("");
+  const [punktOffen, setPunktOffen] = useState(false);
   const objektFotos = objektFotosVon(doc, pos.id);
 
   return (
@@ -769,7 +873,15 @@ function PositionKarte({
           <div className="abn-pos-titel"><span className="aus-mono">{pos.nr}</span> {pos.titel}</div>
           {(pos.menge || pos.einheit) && <div className="aus-muted">{pos.menge} {pos.einheit}</div>}
         </div>
-        <span className={`abn-chip s-${status}`}>{STATUS_LABEL.de[status]}</span>
+        {pos.pruefpunkte.length > 0 && <span className={`abn-chip s-${status}`}>{STATUS_LABEL.de[status]}</span>}
+        {!gesperrt && (
+          <KartenMenue label={`Position ${pos.nr} verwalten`} eintraege={[
+            { text: "Position bearbeiten", onClick: onBearbeiten },
+            { text: "Nach oben", onClick: () => onVerschieben(-1), disabled: ersteImRaum },
+            { text: "Nach unten", onClick: () => onVerschieben(1), disabled: letzteImRaum },
+            { text: "Position löschen", gefahr: true, onClick: onPositionWeg },
+          ]} />
+        )}
       </div>
       {pos.langtext && (
         <details className="abn-langtext">
@@ -796,7 +908,12 @@ function PositionKarte({
                 <span className="abn-pruef-text">
                   {k.textDe}
                   {!gesperrt && (
-                    <button type="button" className="abn-weg" aria-label={`Prüfpunkt „${k.textDe}“ entfernen`} title="Prüfpunkt entfernen" onClick={() => onPunktWeg(k.id)}>×</button>
+                    <button type="button" className="abn-weg" aria-label={`Prüfpunkt „${k.textDe}“ entfernen`} title="Prüfpunkt entfernen" onClick={() => {
+                      // Nur nachfragen, wenn schon etwas erfasst wurde (Status gesetzt oder Mangel/Fotos vorhanden).
+                      const belegt = k.status !== "offen" || mangelListe.some((m) => m.pruefpunktId === k.id);
+                      if (belegt && !window.confirm(`Prüfpunkt „${k.textDe}“ samt Status, Mangel und Fotos entfernen?`)) return;
+                      onPunktWeg(k.id);
+                    }}>×</button>
                   )}
                 </span>
                 <StatusKnoepfe
@@ -853,19 +970,25 @@ function PositionKarte({
       )}
 
       {!gesperrt && (
-        <div className="abn-punkt-neu">
-          <input className="aus-input" placeholder="Prüfpunkt hinzufügen …" value={neuerPunkt} onChange={(e) => setNeuerPunkt(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && neuerPunkt.trim()) { onNeuerPunkt(neuerPunkt); setNeuerPunkt(""); } }} />
-          <button type="button" className="aus-btn aus-btn-secondary" disabled={!neuerPunkt.trim()} onClick={() => { onNeuerPunkt(neuerPunkt); setNeuerPunkt(""); }}>Hinzufügen</button>
-        </div>
-      )}
-      {!gesperrt && (
-        <div className="abn-pos-werkzeug" role="group" aria-label={`Position ${pos.nr} verwalten`}>
-          <button type="button" className="aus-btn aus-btn-quiet" disabled={ersteImRaum} aria-label="Nach oben" onClick={() => onVerschieben(-1)}>↑ Hoch</button>
-          <button type="button" className="aus-btn aus-btn-quiet" disabled={letzteImRaum} aria-label="Nach unten" onClick={() => onVerschieben(1)}>↓ Runter</button>
-          <button type="button" className="aus-btn aus-btn-secondary" onClick={onBearbeiten}>Position bearbeiten</button>
-          <button type="button" className="aus-btn aus-btn-quiet abn-pos-loeschen" onClick={onPositionWeg}>Position löschen</button>
-        </div>
+        punktOffen ? (
+          <div className="abn-punkt-neu">
+            <input
+              className="aus-input"
+              autoFocus
+              placeholder="Neuer Prüfpunkt …"
+              value={neuerPunkt}
+              onChange={(e) => setNeuerPunkt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && neuerPunkt.trim()) { onNeuerPunkt(neuerPunkt); setNeuerPunkt(""); setPunktOffen(false); }
+                if (e.key === "Escape") { setNeuerPunkt(""); setPunktOffen(false); }
+              }}
+            />
+            <button type="button" className="aus-btn aus-btn-secondary" disabled={!neuerPunkt.trim()} onClick={() => { onNeuerPunkt(neuerPunkt); setNeuerPunkt(""); setPunktOffen(false); }}>Hinzufügen</button>
+            <button type="button" className="aus-btn aus-btn-quiet" onClick={() => { setNeuerPunkt(""); setPunktOffen(false); }}>Abbrechen</button>
+          </div>
+        ) : (
+          <button type="button" className="abn-link-btn" onClick={() => setPunktOffen(true)}>+ Prüfpunkt</button>
+        )
       )}
 
       {mangelListe.map((m) => (

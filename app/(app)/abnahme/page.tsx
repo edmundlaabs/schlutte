@@ -56,10 +56,7 @@ export default async function AblagePage({ searchParams }: { searchParams: Promi
       </header>
 
       <div className="abn-aktionen">
-        <Link className="aus-btn aus-btn-primary" href="/abnahme/neu/manuell">Abnahme manuell anlegen</Link>
-        <Link className="aus-btn aus-btn-secondary" href="/abnahme/neu">Aus Profacto-PDF</Link>
-        <Link className="aus-btn aus-btn-secondary" href="/abnahme/begehung">Begehung</Link>
-        <Link className="aus-btn aus-btn-secondary" href="/abnahme/regie">Regiebericht</Link>
+        <Link className="aus-btn aus-btn-primary" href="/abnahme/neu">Neues Protokoll</Link>
       </div>
 
       <form className="abn-filter" method="get">

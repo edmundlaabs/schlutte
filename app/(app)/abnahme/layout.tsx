@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import "@/styles/auslagen.css";
 import "@/styles/abnahme.css";
 import "@/styles/abnahme-manuell.css";
@@ -20,7 +20,7 @@ export default async function AbnahmeLayout({ children }: { children: ReactNode 
   return (
     <div className="aus abn abn-frame">
       <EingabeSchutz />
-      <AbnahmeSideNav finance={ctx.isFinance} />
+      <Suspense fallback={null}><AbnahmeSideNav finance={ctx.isFinance} /></Suspense>
       <main className="aus-main abn-main">{children}</main>
     </div>
   );

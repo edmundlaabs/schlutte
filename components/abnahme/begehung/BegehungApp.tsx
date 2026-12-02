@@ -14,7 +14,8 @@ import { vorladenLokalPdf } from "@/lib/abnahme/pdf/lade";
 export function BegehungApp() {
   // Die Dokument-ID steht in der URL (?id=…). useSearchParams reagiert auch auf Navigation per Link
   // („Öffnen“ in der Liste, „Zur Liste“), die kein popstate-Ereignis auslöst.
-  const id = useSearchParams().get("id");
+  const suche = useSearchParams();
+  const id = suche.get("id");
   const [art, setArt] = useState<"abnahme" | "regie" | null>(null);
   useEffect(() => {
     if (!id) return;
@@ -32,7 +33,7 @@ export function BegehungApp() {
     // ausgeliefert wurde (die Dateien der alten Version gibt es dann auf dem Server nicht mehr).
     vorladenLokalPdf();
   }, []);
-  if (!id) return <LokaleListe />;
+  if (!id) return <LokaleListe regieOeffnen={suche.get("neu") === "regie"} />;
   if (!art) return null;
   return art === "regie" ? <RegieEditor key={id} id={id} /> : <Protokollansicht key={id} id={id} />;
 }

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { ReactNode } from "react";
 import { ShellHeader, type ShellUser } from "@/components/shell/ShellHeader";
 import { InstallHint } from "@/components/install/InstallHint";
@@ -46,10 +47,10 @@ export function AppShell({
     <ShellProvider initialCounts={counts} poll={finance}>
     <div className="grb shell">
       <ShellHeader user={user} groups={groups} />
-      <SubNav variant="top" finance={finance} isAdmin={user.isAdmin} />
+      <Suspense fallback={null}><SubNav variant="top" finance={finance} isAdmin={user.isAdmin} /></Suspense>
       <InstallHint />
       <div className="shell-content">{children}</div>
-      <SubNav variant="tabs" finance={finance} isAdmin={user.isAdmin} />
+      <Suspense fallback={null}><SubNav variant="tabs" finance={finance} isAdmin={user.isAdmin} /></Suspense>
       <InstallSheet />
       {release && <ReleasePopup data={release} isAdmin={user.isAdmin} />}
     </div>

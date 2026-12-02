@@ -43,6 +43,8 @@ export type AppNavItem = {
   href: string;
   /** Zusätzliche Pfad-Präfixe, für die der Tab aktiv ist. */
   match?: string[];
+  /** Query-Wert (z. B. "neu=regie"), bei dem dieser Tab NICHT aktiv ist, obwohl der Pfad passt (Schwester-Tab mit Query). */
+  nichtBei?: string;
   /** Nur für CEO/Admin sichtbar. */
   finance?: boolean;
   /** Icon der mobilen Tab-Leiste (components/ui/Icon.tsx). */
@@ -86,8 +88,8 @@ export const APPS: readonly AppDefinition[] = [
     nav: [
       { label: "Ablage", href: "/abnahme", exact: true, icon: "archive", match: ["/abnahme/protokoll", "/abnahme/regie/ansicht"] },
       { label: "Neues Protokoll", href: "/abnahme/neu", icon: "doc-stripe", match: ["/abnahme/import"] },
-      { label: "Begehung", href: "/abnahme/begehung", icon: "list" },
-      { label: "Regiebericht", href: "/abnahme/regie", icon: "receipt", match: ["/abnahme/regie"] },
+      { label: "Begehung", href: "/abnahme/begehung", icon: "list", nichtBei: "neu=regie" },
+      { label: "Regiebericht", href: "/abnahme/begehung?neu=regie", icon: "receipt", match: ["/abnahme/regie"] },
       { label: "Vorlagen", href: "/abnahme/vorlagen", finance: true, icon: "settings" },
     ],
   },
@@ -204,9 +206,21 @@ export function appForPath(pathname: string): AppDefinition | undefined {
 }
 
 /** Ist ein Nav-Eintrag für den Pfad aktiv? (Tabs der Shell, Admin-Tabs) */
-export function isNavItemActive(item: AppNavItem, pathname: string): boolean {
-  if (pathname === item.href) return true;
-  if (!item.exact && pathname.startsWith(`${item.href}/`)) return true;
+export function isNavItemActive(item: AppNavItem, pathname: string, search = ""): boolean {
+  const [basis, query] = item.href.split("?");
+  const params = new URLSearchParams(search);
+  if (query) {
+    // Tab mit Query: nur aktiv, wenn Pfad und alle Query-Paare passen (oder über `match`).
+    const soll = new URLSearchParams(query);
+    if (pathname === basis && Array.from(soll).every(([k, v]) => params.get(k) === v)) return true;
+  } else {
+    if (item.nichtBei) {
+      const [k, v] = item.nichtBei.split("=");
+      if (pathname === basis && params.get(k) === v) return false;
+    }
+    if (pathname === basis) return true;
+    if (!item.exact && pathname.startsWith(`${basis}/`)) return true;
+  }
   return (item.match ?? []).some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 

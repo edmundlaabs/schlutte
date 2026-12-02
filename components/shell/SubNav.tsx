@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Badge } from "@/components/ui/Badge";
 import { useShell } from "@/components/shell/ShellProvider";
 import { Icon } from "@/components/ui/Icon";
+import { useSuchString } from "./useSuchString";
 import { ADMIN_NAV, appForPath, isNavItemActive, type AppNavItem } from "@/lib/apps";
 
 /** Unternavigation des aktuellen Bereichs: Tabs oben (ab 768 px) bzw. Tab-Leiste unten (mobil). */
@@ -18,6 +19,7 @@ export function SubNav({
   isAdmin: boolean;
 }) {
   const pathname = usePathname() ?? "/";
+  const suche = useSuchString();
   const { counts } = useShell();
   let items: readonly AppNavItem[] = [];
   let label = "Bereich";
@@ -44,7 +46,7 @@ export function SubNav({
     return (
       <nav className="shell-sub" aria-label={label}>
         {visible.map((item) => {
-          const active = isNavItemActive(item, pathname);
+          const active = isNavItemActive(item, pathname, suche);
           return (
             <Link
               key={item.href}
@@ -64,7 +66,7 @@ export function SubNav({
   return (
     <nav className="shell-tabbar" aria-label={label}>
       {visible.map((item) => {
-        const active = isNavItemActive(item, pathname);
+        const active = isNavItemActive(item, pathname, suche);
         return (
           <Link
             key={item.href}

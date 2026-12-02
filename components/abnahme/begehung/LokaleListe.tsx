@@ -2,7 +2,7 @@
 
 import { kommissionAnzeige } from "@/lib/abnahme/kommission";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { alleDokumente, type LokalesDokument } from "@/lib/abnahme/offline/db";
 import { SYNC_EVENT, entferneLokal, gibFrei, istOnline, ladeFuerBaustelle, syncAlle, verwerfeLokal } from "@/lib/abnahme/offline/sync";
 import { speicherStatus } from "@/lib/abnahme/offline/sw-register";
@@ -22,7 +22,7 @@ type ServerEintrag = {
   mitarbeiter_name: string | null;
 };
 
-export function LokaleListe() {
+export function LokaleListe({ regieOeffnen = false }: { regieOeffnen?: boolean }) {
   const online = useAutoSync();
   const [lokal, setLokal] = useState<LokalesDokument[]>([]);
   const [server, setServer] = useState<{ protokolle: ServerEintrag[]; regieberichte: ServerEintrag[] } | null>(null);
@@ -105,6 +105,15 @@ export function LokaleListe() {
   ].filter((p) => !lokaleIds.has(p.id));
   const mb = (n: number) => Math.round(n / 1024 / 1024);
   const [neu, setNeu] = useState<{ nr: string; kunde: string; sprache: "de" | "en" } | null>(null);
+  const regieKarte = useRef<HTMLElement>(null);
+  // Menüpunkt „Regiebericht“ (?neu=regie): Formular öffnen und hinscrollen.
+  useEffect(() => {
+    if (!regieOeffnen) return;
+    queueMicrotask(() => {
+      setNeu((n) => n ?? { nr: "", kunde: "", sprache: "de" });
+      regieKarte.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  }, [regieOeffnen]);
   async function regieAnlegen() {
     if (!neu || !neu.nr.trim() || !neu.kunde.trim()) return setMeldung("Kommissionsnummer und Kunde sind Pflicht.");
     const id = await legeRegieLokalAn({ kommissionNr: neu.nr, kunde: neu.kunde, sprache: neu.sprache });
@@ -182,7 +191,7 @@ export function LokaleListe() {
         )}
       </section>
 
-      <section className="aus-card">
+      <section className="aus-card" ref={regieKarte}>
         <h2 className="aus-h2">Neuer Regiebericht</h2>
         {!neu ? (
           <div className="aus-actions"><button type="button" className="aus-btn aus-btn-secondary" onClick={() => setNeu({ nr: "", kunde: "", sprache: "de" })}>Regiebericht anlegen</button></div>
