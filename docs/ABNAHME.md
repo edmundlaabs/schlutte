@@ -122,3 +122,7 @@ Stand: Resend-Account und API-Key vorhanden, Domain noch nicht verifiziert. **So
 ## „Aktualisieren“ (1.9.1)
 
 Knopf unter der Abnahme-Navigation (`AktualisierenKnopf`): Ablage = `router.refresh()` (Server-Komponente, Filter in der URL bleiben), Begehung = Event `abnahme-sync`. Erreichbarkeitsprüfung über `/api/abnahme/liste` (liefert jetzt `rev`; bei geöffnetem Protokoll mit neuerer Server-Revision nur ein Hinweis, nie Überschreiben). Automatisch bei `visibilitychange`/`focus`, höchstens einmal pro Minute und nicht während der Eingabe. „Neue Protokolle“ über `lib/abnahme/ablage-stand.ts` (Ablage meldet ihre IDs per `AblageStand`).
+
+## Nachtragsliste (1.10.0)
+
+Seite `/abnahme/protokoll/[id]/nachtraege` (Knopf „Nachträge öffnen“ bei der Mängelliste). Nachträge = Kundenwünsche des Protokolls. Interne Stunden je Nachtrag und Mitarbeiter (`abnahme_nachtrag_zeiten`), Erledigt-Stand (`abnahme_nachtrag_status`), ohne Sperr-Trigger (bleibt nach dem Abschluss bearbeitbar). PDF wird im Browser erzeugt (`lib/abnahme/pdf/nachtragsliste.ts`), über `/api/abnahme/nachtragsliste` unter `protokoll/<id>/nachtragsliste.pdf` abgelegt (`abnahme_nachtragslisten`) und auf der Kommissionsseite verlinkt (`KommissionAbnahme`). „In 2. Abnahme übernehmen“ legt Text und Stelle als Kundenwünsche an (ohne Fotos und Stunden) und erhöht dessen `rev`. Stunden erscheinen nie im Kundenprotokoll. Rollback: `Backup/abnahme-nachtragsliste-2026-12-03/`.

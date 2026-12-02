@@ -33,14 +33,16 @@ export async function loescheKette(kette: KettenEintrag[]): Promise<{ geloescht:
   const admin = createAdminClient();
   const ids = kette.map((k) => k.id);
   const pfade = new Set<string>();
-  const [p, f, of, u, kw] = await Promise.all([
+  const [p, f, of, u, kw, nl] = await Promise.all([
     admin.from("abnahme_protokolle").select("original_path,pdf_path,pdf_mail_path").in("id", ids),
     admin.from("abnahme_fotos").select("path").in("protokoll_id", ids),
     admin.from("abnahme_objektfotos").select("path").in("protokoll_id", ids),
     admin.from("abnahme_unterschriften").select("bild_path").in("protokoll_id", ids),
     admin.from("abnahme_kundenwuensche").select("foto_path,foto_path_thumb").in("protokoll_id", ids),
+    admin.from("abnahme_nachtragslisten").select("pdf_path").in("protokoll_id", ids),
   ]);
   for (const r of p.data ?? []) for (const x of [r.original_path, r.pdf_path, r.pdf_mail_path]) if (x) pfade.add(x as string);
+  for (const r of nl.data ?? []) if (r.pdf_path) pfade.add(r.pdf_path as string);
   for (const r of kw.data ?? []) for (const x of [r.foto_path, r.foto_path_thumb]) if (x) pfade.add(x as string);
   for (const r of f.data ?? []) if (r.path) pfade.add(r.path as string);
   for (const r of of.data ?? []) if (r.path) pfade.add(r.path as string);

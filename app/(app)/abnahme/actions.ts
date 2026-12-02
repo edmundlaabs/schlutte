@@ -17,6 +17,7 @@ import { parseEmails } from "@/lib/abnahme/emails";
 import { wunschFotoPfade } from "@/lib/abnahme/kundenwunsch";
 import { ladeBehebung } from "@/lib/data/abnahme-behebung";
 import { erzeugeZweiteAbnahme } from "@/lib/abnahme/folge";
+import { wunschFuerUebernahme } from "@/lib/abnahme/nachtraege";
 
 export type AbnahmeResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -509,5 +510,91 @@ export async function legeZweiteAbnahmeAn(id: string, filter: "alle" | "intern" 
   } catch (e) {
     console.error("2. Abnahme:", e);
     return { ok: false, error: e instanceof Error ? e.message : "2. Abnahme fehlgeschlagen." };
+  }
+}
+
+// ── Nachtragsliste (interne Stunden zu den Kundenwünschen) ──
+
+/** Fügt einen Stundeneintrag (Mitarbeiter + Stunden) zu einem Nachtrag hinzu. Das Protokoll selbst bleibt unberührt. */
+export async function speichereNachtragZeitAction(
+  protokollId: string,
+  wunschId: string,
+  e: { employeeId: string | null; employeeName: string; stunden: number; datum: string; notiz: string }
+): Promise<AbnahmeResult<{ id: string }>> {
+  try {
+    await requireAppAccess("abnahme");
+    const name = e.employeeName.trim();
+    if (!name) return { ok: false, error: "Bitte einen Mitarbeiter wählen." };
+    if (!Number.isFinite(e.stunden) || e.stunden < 0 || e.stunden > 999) return { ok: false, error: "Ungültige Stunden." };
+    const supabase = await createClient();
+    const w = await supabase.from("abnahme_kundenwuensche").select("id").eq("id", wunschId).eq("protokoll_id", protokollId).maybeSingle();
+    if (!w.data) return { ok: false, error: "Nachtrag nicht gefunden." };
+    const r = await supabase
+      .from("abnahme_nachtrag_zeiten")
+      .insert({ wunsch_id: wunschId, protokoll_id: protokollId, employee_id: e.employeeId, employee_name: name, stunden: e.stunden, datum: /^\d{4}-\d{2}-\d{2}$/.test(e.datum) ? e.datum : null, notiz: e.notiz.trim() || null })
+      .select("id")
+      .single();
+    if (r.error) return { ok: false, error: r.error.message };
+    return { ok: true, data: { id: r.data.id as string } };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Speichern fehlgeschlagen." };
+  }
+}
+
+export async function loescheNachtragZeitAction(protokollId: string, zeitId: string): Promise<AbnahmeResult> {
+  try {
+    await requireAppAccess("abnahme");
+    const supabase = await createClient();
+    const r = await supabase.from("abnahme_nachtrag_zeiten").delete().eq("id", zeitId).eq("protokoll_id", protokollId);
+    return r.error ? { ok: false, error: r.error.message } : { ok: true, data: undefined };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Löschen fehlgeschlagen." };
+  }
+}
+
+export async function setzeNachtragErledigtAction(protokollId: string, wunschId: string, erledigt: boolean): Promise<AbnahmeResult> {
+  try {
+    await requireAppAccess("abnahme");
+    const supabase = await createClient();
+    const w = await supabase.from("abnahme_kundenwuensche").select("id").eq("id", wunschId).eq("protokoll_id", protokollId).maybeSingle();
+    if (!w.data) return { ok: false, error: "Nachtrag nicht gefunden." };
+    const r = await supabase
+      .from("abnahme_nachtrag_status")
+      .upsert({ wunsch_id: wunschId, protokoll_id: protokollId, erledigt_at: erledigt ? new Date().toISOString() : null, updated_at: new Date().toISOString() }, { onConflict: "wunsch_id" });
+    return r.error ? { ok: false, error: r.error.message } : { ok: true, data: undefined };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Speichern fehlgeschlagen." };
+  }
+}
+
+/**
+ * Übernimmt die Nachträge als Kundenwünsche in eine noch offene 2. Abnahme (Text und Stelle, ohne Foto und ohne Stunden).
+ * Erhöht die Revision der 2. Abnahme, damit ein Tablet mit älterem Stand beim Sync einen Konflikt meldet statt zu überschreiben.
+ */
+export async function uebernehmeNachtraegeAction(protokollId: string, zielId: string): Promise<AbnahmeResult<{ anzahl: number }>> {
+  try {
+    await requireAppAccess("abnahme");
+    const quelle = await ladeProtokollDoc(protokollId);
+    const ziel = await ladeProtokollDoc(zielId);
+    if (!quelle || !ziel) return { ok: false, error: "Protokoll nicht gefunden." };
+    if (ziel.folgeVon !== protokollId) return { ok: false, error: "Das Ziel ist keine 2. Abnahme zu diesem Protokoll." };
+    if (ziel.status === "abgeschlossen") return { ok: false, error: "Die 2. Abnahme ist bereits abgeschlossen." };
+    const vorhanden = new Set((ziel.kundenwuensche ?? []).map((w) => `${w.text}|${w.position}`));
+    const neu = (quelle.kundenwuensche ?? [])
+      .map((w) => wunschFuerUebernahme(w, quelle.raeume.find((r) => r.id === w.raumId)?.name ?? null))
+      .filter((w) => !vorhanden.has(`${w.text}|${w.position}`));
+    if (neu.length === 0) return { ok: false, error: "Alle Nachträge sind in der 2. Abnahme bereits vorhanden." };
+    const supabase = await createClient();
+    const start = (ziel.kundenwuensche ?? []).length;
+    const ins = await supabase.from("abnahme_kundenwuensche").insert(
+      neu.map((w, i) => ({ id: crypto.randomUUID(), protokoll_id: zielId, sort: start + i, text: w.text, raum_id: null, position_text: w.position || null }))
+    );
+    if (ins.error) return { ok: false, error: ins.error.message };
+    await supabase.from("abnahme_protokolle").update({ rev: ziel.rev + 1 }).eq("id", zielId);
+    revalidatePath(`/abnahme/protokoll/${zielId}`);
+    return { ok: true, data: { anzahl: neu.length } };
+  } catch (err) {
+    console.error("Nachträge übernehmen:", err);
+    return { ok: false, error: err instanceof Error ? err.message : "Übernahme fehlgeschlagen." };
   }
 }
