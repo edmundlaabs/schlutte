@@ -108,3 +108,13 @@ Stand: Resend-Account und API-Key vorhanden, Domain noch nicht verifiziert. **So
 - **Büro** (Protokollseite, Karte „Online-Link“): kopieren, öffnen, QR anzeigen, Status. CEO/Admin: *Link deaktivieren/aktivieren*, *Neuen Link erzeugen* (der alte Link und der QR im alten PDF werden ungültig; danach direkt *PDF neu erzeugen*), *PDF mit Foto-Link neu erzeugen* (auch für Protokolle von vor 1.7: Token wird angelegt; Inhalt und Unterschriften unverändert; das alte PDF bleibt unter „Frühere PDFs“).
 - **Fotos (neue):** Original (volle Auflösung), 1600 px (PDF/Begehung), 600 px (Vorschau). Originale laden nach dem Sync einzeln im Hintergrund hoch („Originale: 12 / 18“, App offen lassen); „Vom Gerät entfernen“ ist bis dahin gesperrt. Warnung bei knappem Speicher (< 400 MB frei oder > 85 % belegt). Alte Fotos haben nur die 1600-px-Datei und werden überall als Fallback genutzt.
 - **Lokal prüfen:** `npm run dev`, dann `/p/DEMO_FIXTURE_DEMO_FIXTURE_DEMO__` (nur im Entwicklungsmodus, Demo-Daten ohne Datenbank).
+
+## Version 1.9.0 (Dezember 2026)
+
+- **Eingabe/iPad:** `EingabeSchutz` (Attribute, visualViewport), `EntprelltFeld`, `.abn-modal` mit dvh.
+- **Offen-Liste** (`#offen`), **Mangel löschen** (`loescheMangel`), **Kundenwünsche** (`#wuensche`, Tabelle `abnahme_kundenwuensche`, eigener PDF-Abschnitt, nicht in der Mängelstatistik).
+- **Abschluss:** Abnehmer-Name, Pflegeanleitung, mehrere E-Mails (kommagetrennt in `kunde_email`, ein Versand je Adresse).
+- **Behebungsliste:** `abnahme_behebung`, Seite `/abnahme/protokoll/[id]/behebung`, Verantwortlich intern/extern; **2. Abnahme** (`erzeugeZweiteAbnahme`, `folge_von`).
+- **Mail-PDF:** komprimierte Fassung beim Abschluss (`pdfmail:<id>` → `pdf_mail_path`); Versand nutzt nur diese.
+- Nicht enthalten: Online-Ansicht (/p/…) und Protokollabgleich kennen Kundenwünsche noch nicht (Folgeaufgabe).
+- Migration: `supabase/migrations/20261201_abnahme_190.sql` (Rollback unter `Backup/abnahme-190-2026-12-02/`).

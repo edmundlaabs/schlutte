@@ -456,6 +456,7 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
         [L.pos ?? "Pos.", p ? `${p.nr} ${p.titel}` : "", ink],
         ...(mangelArt(doc, m) === "fehlt" ? [[doc.sprache === "en" ? "Type" : "Art", L.status.fehlt, red] as [string, string, RGB]] : []),
         [L.frist, m.frist ? formatDatum(m.frist, doc.sprache) : "–", ink],
+        ...(m.verantwortlich ? [[L.verantwortlich, `${m.verantwortlich === "extern" ? L.extern : L.intern}${m.verantwortlich === "extern" && m.verantwortlichFirma ? `: ${m.verantwortlichFirma}` : ""}`, ink] as [string, string, RGB]] : []),
         [doc.sprache === "en" ? "Status" : "Status", m.erledigtAt ? `${L.erledigt} ${formatDatum(m.erledigtAt, doc.sprache)}` : L.offen, m.erledigtAt ? green : red],
       ];
       h += 4;
@@ -477,6 +478,39 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     s.nachUnten(16);
   }
 
+  // ── 5b. Nachtrag kundenseitig (Zusatzwünsche, keine Mängel) ──
+  const wuensche = [...(doc.kundenwuensche ?? [])].sort((a, b) => a.sort - b.sort);
+  if (wuensche.length) {
+    s.neu();
+    zeilen(L.kundenwuensche, f.light, 18, ink, M, A4.w - 2 * M, 1.2);
+    s.nachUnten(6);
+    hairline(M, R, ink, 0.75);
+    s.nachUnten(8);
+    zeilen(L.kundenwuenscheHinweis, f.regular, 8.5, muted, M, A4.w - 2 * M);
+    s.nachUnten(12);
+    for (const [i, w] of wuensche.entries()) {
+      const raum = doc.raeume.find((r) => r.id === w.raumId);
+      await zweispaltig(70, (y) => linkerTitel(`W${i + 1}`, brass, y, 9), async () => {
+        zeilen(w.text, f.regular, 9.5, ink, RX, RW);
+        const wo = [raum?.name, w.position].filter(Boolean).join(" · ");
+        if (wo) zeilen(wo, f.regular, 8.5, muted, RX, RW);
+        const img = w.foto ? await bild(w.foto.id) : null;
+        if (img) {
+          const bw = Math.min(RW * 0.6, 220);
+          const bh = bw * 0.75;
+          s.nachUnten(4);
+          s.platz(bh + 14);
+          const sc = Math.min(bw / img.width, bh / img.height);
+          s.page.drawImage(img, { x: RX, y: s.y - img.height * sc, width: img.width * sc, height: img.height * sc });
+          s.nachUnten(img.height * sc + 10);
+        }
+      });
+      s.nachUnten(10);
+      hairline(M, R);
+      s.nachUnten(10);
+    }
+  }
+
   // ── 6. Schlussunterschriften ──
   s.platz(190);
   await zweispaltig(170, (y) => linkerTitel(L.schluss, brass, y), async () => {
@@ -486,6 +520,10 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
       zeilen(doc.bemerkung, f.regular, 9.5, ink, RX, RW);
       s.nachUnten(6);
     }
+    text(RX, L.pflegeanleitung, f.regular, 8.5, muted);
+    s.nachUnten(12);
+    zeilen(doc.pflegeanleitung ? L.jaWort : L.neinWort, f.regular, 9.5, ink, RX, RW);
+    s.nachUnten(8);
     text(RX, L.ort_datum, f.regular, 8.5, muted);
     s.nachUnten(12);
     zeilen(`${doc.ort}, ${formatDatumZeit(doc.abgeschlossenAt, doc.sprache)}`, f.regular, 9.5, ink, RX, RW);

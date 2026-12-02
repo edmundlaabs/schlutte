@@ -13,6 +13,10 @@ import type { ProtokollDoc, Quelle } from "@/lib/abnahme/types";
 import type { KommissionModus, KundeKommission } from "@/lib/abnahme/kommission";
 import { validiereNeuesProtokoll } from "@/lib/abnahme/validate";
 import { zuQuelle } from "@/lib/abnahme/mapping";
+import { parseEmails } from "@/lib/abnahme/emails";
+import { wunschFotoPfade } from "@/lib/abnahme/kundenwunsch";
+import { ladeBehebung } from "@/lib/data/abnahme-behebung";
+import { erzeugeZweiteAbnahme } from "@/lib/abnahme/folge";
 
 export type AbnahmeResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -79,8 +83,16 @@ export async function legeProtokollAn(
       commissionId = (await findKommission(angelegt.no))?.id ?? null;
     }
 
+    // Kunden-E-Mail aus der Kommission: noch leer → Adresse(n) des letzten Protokolls derselben Kommission übernehmen.
+    let kundeEmail = doc.kundeEmail;
+    if (!kundeEmail.trim() && nr) {
+      const supabase = await createClient();
+      const frueher = await supabase.from("abnahme_protokolle").select("kunde_email").eq("kommission_nr", nr).not("kunde_email", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      kundeEmail = (frueher.data?.kunde_email as string | null) ?? "";
+    }
     const sauber: ProtokollDoc = {
       ...doc,
+      kundeEmail,
       commissionId,
       kommissionNr: nr,
       kunde,
@@ -180,9 +192,16 @@ export async function aendereMitarbeiterAction(id: string, employeeId: string): 
 export async function sendeAction(typ: "abnahme" | "regie", id: string, an: string, kopie: string): Promise<AbnahmeResult> {
   try {
     const ctx = await requireAppAccess("abnahme");
-    const r = await versendeDokument({ typ, id, an, kopie, ausgeloestVon: ctx.employee?.id ?? null });
+    // Mehrere Empfänger (kommagetrennt): je Adresse ein Versand und ein Eintrag im Versandprotokoll.
+    const adressen = parseEmails(an);
+    if (adressen.length === 0) return { ok: false, error: "Bitte eine gültige E-Mail-Adresse angeben." };
+    const fehler: string[] = [];
+    for (const a of adressen) {
+      const r = await versendeDokument({ typ, id, an: a, kopie, ausgeloestVon: ctx.employee?.id ?? null });
+      if (!r.ok) fehler.push(`${a}: ${r.error}`);
+    }
     revalidatePath(typ === "abnahme" ? `/abnahme/protokoll/${id}` : `/abnahme/regie/ansicht/${id}`);
-    return r.ok ? { ok: true, data: undefined } : { ok: false, error: r.error };
+    return fehler.length ? { ok: false, error: fehler.join(" · ") } : { ok: true, data: undefined };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Versand fehlgeschlagen." };
   }
@@ -394,7 +413,7 @@ export async function bereitePdfNeuAction(id: string): Promise<AbnahmeResult<{ d
     const doc = await ladeProtokollDoc(id);
     if (!doc) return { ok: false, error: "Protokoll konnte nicht gelesen werden." };
     const paths = [
-      ...doc.fotos.map((f) => f.path), ...(doc.objektFotos ?? []).map((f) => f.path), ...doc.unterschriften.map((u) => u.bildPath),
+      ...doc.fotos.map((f) => f.path), ...(doc.objektFotos ?? []).map((f) => f.path), ...wunschFotoPfade(doc), ...doc.unterschriften.map((u) => u.bildPath),
     ].filter((x): x is string => Boolean(x));
     const signed: Record<string, string> = {};
     if (paths.length) {
@@ -431,5 +450,64 @@ export async function pdfErsetztAction(id: string, neuerPfad: string, grund: str
     return { ok: true, data: undefined };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Ersetzen fehlgeschlagen." };
+  }
+}
+
+// ─── Behebungsliste und 2. Abnahme (ab 1.9.0) ────────────────────────────────
+
+/** Ordnet einen Punkt der Behebungsliste zu (intern/extern, Firma) oder setzt „behoben“. Das Protokoll selbst bleibt gesperrt. */
+export async function aendereBehebungAction(
+  protokollId: string,
+  punktKey: string,
+  patch: { verantwortlich?: "intern" | "extern" | null; firma?: string; behoben?: boolean }
+): Promise<AbnahmeResult> {
+  try {
+    const ctx = await requireAppAccess("abnahme");
+    const supabase = await createClient();
+    const upd: Record<string, unknown> = {};
+    if (patch.verantwortlich !== undefined) {
+      const v = patch.verantwortlich === "intern" || patch.verantwortlich === "extern" ? patch.verantwortlich : null;
+      upd.verantwortlich = v;
+      if (v !== "extern") upd.firma = null; // Firma/Gewerk gibt es nur bei „extern“
+    }
+    if (patch.firma !== undefined && (patch.verantwortlich === undefined || patch.verantwortlich === "extern")) upd.firma = patch.firma.trim() || null;
+    if (patch.behoben !== undefined) {
+      upd.behoben_at = patch.behoben ? new Date().toISOString() : null;
+      upd.behoben_von = patch.behoben ? (ctx.employee?.id ?? null) : null;
+    }
+    if (Object.keys(upd).length === 0) return { ok: true, data: undefined };
+    const r = await supabase.from("abnahme_behebung").update(upd).eq("protokoll_id", protokollId).eq("punkt_key", punktKey);
+    if (r.error) return { ok: false, error: r.error.message };
+    revalidatePath(`/abnahme/protokoll/${protokollId}/behebung`);
+    revalidatePath("/abnahme");
+    return { ok: true, data: undefined };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Speichern fehlgeschlagen." };
+  }
+}
+
+/**
+ * 2. Abnahme anlegen: neues Protokoll nur mit den noch nicht behobenen Punkten (optional nur intern/extern), verknüpft
+ * mit dem ursprünglichen Protokoll (`folge_von`). Das ursprüngliche Protokoll bleibt unverändert.
+ */
+export async function legeZweiteAbnahmeAn(id: string, filter: "alle" | "intern" | "extern" = "alle"): Promise<AbnahmeResult<{ id: string }>> {
+  try {
+    await requireAppAccess("abnahme");
+    const alt = await ladeProtokollDoc(id);
+    if (!alt) return { ok: false, error: "Protokoll nicht gefunden." };
+    if (alt.status !== "abgeschlossen") return { ok: false, error: "Die 2. Abnahme gibt es nur zu abgeschlossenen Protokollen." };
+    const liste = await ladeBehebung(alt);
+    const punkte = liste.filter((p) => !p.behobenAt && (filter === "alle" || p.verantwortlich === filter));
+    if (punkte.length === 0) return { ok: false, error: "Es gibt keine offenen Punkte für die 2. Abnahme." };
+    const supabase = await createClient();
+    const offen = await supabase.from("abnahme_protokolle").select("id").eq("folge_von", id).neq("status", "abgeschlossen").maybeSingle();
+    if (offen.data) return { ok: false, error: "Es gibt bereits eine nicht abgeschlossene 2. Abnahme zu diesem Protokoll.", };
+    const neu = erzeugeZweiteAbnahme(alt, punkte.map((p) => ({ positionId: p.positionId, pruefpunktId: p.pruefpunktId })), crypto.randomUUID());
+    await insertProtokoll({ ...neu, mitarbeiterId: alt.mitarbeiterId });
+    revalidatePath("/abnahme");
+    return { ok: true, data: { id: neu.id } };
+  } catch (e) {
+    console.error("2. Abnahme:", e);
+    return { ok: false, error: e instanceof Error ? e.message : "2. Abnahme fehlgeschlagen." };
   }
 }

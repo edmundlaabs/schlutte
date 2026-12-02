@@ -70,8 +70,8 @@ export function DetailAktionen({
           <h2 className="aus-h2">An Kunden senden</h2>
           <div className="aus-grid abn-kopf">
             <label className="aus-field">
-              <span className="aus-label">E-Mail Kunde</span>
-              <input className="aus-input" type="email" value={an} onChange={(e) => setAn(e.target.value)} />
+              <span className="aus-label">E-Mail Kunde (mehrere mit Komma)</span>
+              <input className="aus-input" type="email" multiple value={an} onChange={(e) => setAn(e.target.value)} />
             </label>
             <label className="aus-field">
               <span className="aus-label">Zusätzliche Kopie (optional)</span>

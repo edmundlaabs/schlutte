@@ -19,6 +19,19 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.9.0",
+    date: "02.12.2026",
+    changes: [
+      "Abnahme (iPad): stabilere Eingabe – Felder werden nicht mehr bei jedem Tastendruck neu gerendert, Speichern entprellt, Autokorrektur aus / Großschreibung an, Dialoge folgen dem sichtbaren Bereich (dvh/visualViewport)",
+      "Abnahme-Begehung: Zähler „offen“ ist anklickbar und öffnet die Liste offener Punkte, die direkt abgehakt werden können",
+      "Abnahme: Mängel lassen sich mit Rückfrage löschen (verschwinden überall, Zähler aus den Daten)",
+      "Abnahme: „Nachtrag kundenseitig“ – mehrere Zusatzwünsche mit Beschreibung, optional Raum/Position/Foto; keine Mängel, eigener PDF-Abschnitt",
+      "Abnahme-Abschluss: Kunde vorbelegt, Haken „Pflegeanleitung übergeben“, mehrere E-Mail-Empfänger (Chips), Kunden-E-Mail aus der Kommission vorbelegt",
+      "Abnahme: Mängelliste nach Abschluss (Mangel / fehlt / nicht prüfbar) mit Verantwortlich intern/extern, nach Verantwortlichen gruppiert und abhakbar; daraus eine „2. Abnahme“ nur mit diesen Punkten",
+      "Abnahme: Mailversand mit eigener komprimierter PDF-Fassung (Fotos max. 1600 px, ca. 70 % JPEG, Ziel unter 10 MB); internes PDF und OnePager bleiben unkomprimiert. Einmalig die Migration 20261201_abnahme_190.sql ausführen",
+    ],
+  },
+  {
     version: "1.8.0",
     date: "30.11.2026",
     changes: [

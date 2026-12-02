@@ -59,6 +59,26 @@ export type Mangel = {
   text: string;
   frist: string; // JJJJ-MM-TT oder ""
   erledigtAt: string | null;
+  /** Wer behebt den Mangel? Fehlt bei Altdaten (= nicht zugeordnet). Seit 1.9.0. */
+  verantwortlich?: Verantwortlich | null;
+  /** Bei „extern“: Firma/Gewerk (optional). */
+  verantwortlichFirma?: string;
+};
+
+export type Verantwortlich = "intern" | "extern";
+
+/** Foto eines Kundenwunsches (ein Foto je Eintrag, 1600-px-Variante + Vorschau). */
+export type KundenwunschFoto = { id: string; path: string | null; pathThumb?: string | null; breite: number; hoehe: number; aufgenommenAt: string };
+
+/** Zusatzwunsch des Kunden während der Abnahme („Nachtrag kundenseitig“) – kein Mangel, nicht in der Mängelstatistik. */
+export type Kundenwunsch = {
+  id: string;
+  sort: number;
+  text: string;
+  raumId: string | null;
+  /** Position/Stelle als Freitext (optional). */
+  position: string;
+  foto: KundenwunschFoto | null;
 };
 
 export type Foto = {
@@ -127,6 +147,15 @@ export type ProtokollDoc = {
   publicErstelltAt?: string | null;
   publicWiderrufenAt?: string | null;
   rev: number;
+  /** Seit 1.9.0 (alle optional: Altdaten lesen sie als leer/false). */
+  kundenwuensche?: Kundenwunsch[];
+  /** Name des Kunden / Abnehmers (Abschluss); leer = Kunde aus dem Kopf. */
+  abnehmerName?: string;
+  pflegeanleitung?: boolean;
+  /** 2. Abnahme: ID des ursprünglichen Protokolls (nicht zu verwechseln mit `parentId` der Nachtrags-Versionen). */
+  folgeVon?: string | null;
+  /** Komprimiertes PDF für den E-Mail-Versand. */
+  pdfMailPath?: string | null;
   raeume: Raum[];
   positionen: Position[];
   maengel: Mangel[];

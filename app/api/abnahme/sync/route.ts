@@ -6,6 +6,8 @@ import { syncRegie } from "@/lib/abnahme/regie-sync";
 import { ladeProtokollDoc } from "@/lib/data/abnahme";
 import type { RegieStandArchiv, StandArchiv } from "@/lib/abnahme/staende";
 import { istPublicToken } from "@/lib/abnahme/public-token";
+import { erzeugeBehebungsListe } from "@/lib/data/abnahme-behebung";
+import { wunschFotoPfade } from "@/lib/abnahme/kundenwunsch";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +55,7 @@ export async function POST(request: Request) {
   if (typeof body.baseRev === "number" && cur.data!.rev !== body.baseRev) {
     const serverDoc = await ladeProtokollDoc(doc.id);
     if (!serverDoc) return jsonFehler(500, "Server-Stand konnte nicht gelesen werden.");
-    const paths = [...serverDoc.fotos.map((f) => f.path), ...(serverDoc.objektFotos ?? []).map((f) => f.path), ...serverDoc.unterschriften.map((u) => u.bildPath)].filter((x): x is string => Boolean(x));
+    const paths = [...serverDoc.fotos.map((f) => f.path), ...(serverDoc.objektFotos ?? []).map((f) => f.path), ...wunschFotoPfade(serverDoc), ...serverDoc.unterschriften.map((u) => u.bildPath)].filter((x): x is string => Boolean(x));
     const signed: Record<string, string> = {};
     if (paths.length) {
       const res = await supabase.storage.from("abnahme").createSignedUrls(paths, 3600);
@@ -76,6 +78,10 @@ export async function POST(request: Request) {
   // Die Herkunft legt allein der Server fest (beim Anlegen): ein älteres Tablet-Dokument ohne „quelle“
   // würde sonst „manuell“/„vorlage“ auf „profacto“ zurücksetzen.
   delete (rows.protokoll as Record<string, unknown>).quelle;
+  // 1.9.0: Verknüpfung zur ursprünglichen Abnahme legt der Server beim Anlegen fest; ein älterer Gerätestand kennt sie nicht.
+  delete (rows.protokoll as Record<string, unknown>).folge_von;
+  // Ein Gerätestand von vor 1.9.0 kennt keine Kundenwünsche: dann weder schreiben noch (auf dem Server) löschen.
+  const mitWuenschen = doc.kundenwuensche !== undefined;
 
   const fail = (what: string, message: string) => jsonFehler(500, `${what}: ${message}`);
 
@@ -111,6 +117,7 @@ export async function POST(request: Request) {
     ["abnahme_fotos", rows.fotos],
     ["abnahme_objektfotos", rows.objektfotos ?? []],
     ["abnahme_unterschriften", rows.unterschriften],
+    ...(mitWuenschen ? ([["abnahme_kundenwuensche", rows.kundenwuensche ?? []]] as [string, Record<string, unknown>[]][]) : []),
   ];
   // Reihenfolge der Abhängigkeiten beim Schreiben: Räume → Positionen → Prüfpunkte → Mängel → Fotos/Unterschriften.
   for (const [table, list] of tables) {
@@ -130,9 +137,13 @@ export async function POST(request: Request) {
   if (abschluss) {
     const f = await supabase
       .from("abnahme_protokolle")
-      .update({ status: "abgeschlossen", abgeschlossen_at: doc.abgeschlossenAt ?? new Date().toISOString(), pdf_path: doc.pdfPath })
+      .update({ status: "abgeschlossen", abgeschlossen_at: doc.abgeschlossenAt ?? new Date().toISOString(), pdf_path: doc.pdfPath, pdf_mail_path: doc.pdfMailPath ?? null })
       .eq("id", doc.id);
     if (f.error) return fail("Abschluss", f.error.message);
+    // Behebungsliste (Mangel / fehlt / nicht prüfbar) entsteht automatisch beim Abschluss. Ein Fehler hier macht den
+    // Sync nicht ungültig: die Liste wird beim ersten Öffnen nachgeholt.
+    const b = await erzeugeBehebungsListe(supabase, doc);
+    if (b.error) console.error("Behebungsliste:", b.error);
   }
   return Response.json({ ok: true, rev: nextRev, abgeschlossen: abschluss });
 }

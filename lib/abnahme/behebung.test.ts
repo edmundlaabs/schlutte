@@ -1,0 +1,77 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { anzahlOffen, baueBehebungsPunkte, gruppiereBehebung, punktKey, punktZuRow, rowZuPunkt } from "./behebung.ts";
+import { erzeugeZweiteAbnahme } from "./folge.ts";
+import { setzeMangel } from "./logic.ts";
+import type { Position, ProtokollDoc } from "./types.ts";
+
+const pos = (id: string, status: Position["status"], punkte: Position["pruefpunkte"] = [], raumId = "r1"): Position => ({
+  id, raumId, sort: Number(id.slice(1)), nr: id.toUpperCase(), menge: "1", einheit: "Stk", artikel: "x", titel: `Pos ${id}`, langtext: "",
+  relevant: true, vorlageId: null, status, bemerkung: "", pruefpunkte: punkte,
+});
+const pp = (id: string, status: Position["pruefpunkte"][number]["status"]) => ({ id, sort: 0, textDe: `Punkt ${id}`, textEn: id, status, bemerkung: "" });
+const basis = (): ProtokollDoc => ({
+  id: "d", commissionId: null, kommissionNr: "123456", kunde: "K", projekt: "", titel: "Haus A", ort: "O", sprache: "de", status: "abgeschlossen",
+  quelle: "profacto", version: 1, parentId: null, mitarbeiterId: null, mitarbeiterName: "", teilnehmer: [{ name: "x" }], kundeEmail: "", kopieEmail: "",
+  bemerkung: "b", beginnAt: null, abgeschlossenAt: "2026-12-01", originalPath: "o.pdf", pdfPath: "p.pdf", rev: 3, publicToken: "T",
+  raeume: [
+    { id: "r1", sort: 0, name: "Küche", etage: "EG", materialText: "Eiche", bemerkung: "" },
+    { id: "r2", sort: 1, name: "Bad", etage: "", materialText: "", bemerkung: "" },
+  ],
+  positionen: [pos("p1", "io"), pos("p2", "mangel"), pos("p3", "nicht_pruefbar", [], "r2"), pos("p4", "fehlt", [pp("k1", "io"), pp("k2", "fehlt")], "r2")],
+  maengel: [], fotos: [], unterschriften: [],
+});
+const mitMaengeln = (): ProtokollDoc => {
+  let d = basis();
+  d = setzeMangel(d, { positionId: "p2", pruefpunktId: null }, { text: "Kratzer", frist: "2026-12-24" });
+  d = { ...d, maengel: d.maengel.map((m) => ({ ...m, verantwortlich: "extern" as const, verantwortlichFirma: "Glaser Müller" })) };
+  d = setzeMangel(d, { positionId: "p4", pruefpunktId: "k2" }, { text: "", frist: "" }, "fehlt");
+  return d;
+};
+
+test("Behebungsliste: Mangel, fehlt, nicht prüfbar – i. O. nicht", () => {
+  const l = baueBehebungsPunkte(mitMaengeln());
+  assert.deepEqual(l.map((p) => [p.punktKey, p.art]), [[punktKey("p2", null), "mangel"], [punktKey("p3", null), "nicht_pruefbar"], [punktKey("p4", "k2"), "fehlt"]]);
+  assert.equal(l[0].raum, "EG · Küche");
+  assert.equal(l[0].bemerkung, "Kratzer");
+  assert.equal(l[0].verantwortlich, "extern");
+  assert.equal(l[0].firma, "Glaser Müller");
+  assert.equal(l[2].bemerkung, "", "Standardtext „Fehlt“ ist keine Bemerkung");
+  assert.equal(l[2].titel, "P4 Pos p4 – Punkt k2");
+});
+
+test("Gruppierung: intern / extern / nicht zugeordnet; Zähler offen", () => {
+  const g = gruppiereBehebung(baueBehebungsPunkte(mitMaengeln()));
+  assert.equal(g.extern.length, 1);
+  assert.equal(g.intern.length, 0);
+  assert.equal(g.offen.length, 2);
+  assert.equal(anzahlOffen([{ ...g.extern[0], behobenAt: "x" }, ...g.offen]), 2);
+});
+
+test("Datenbankzeile ⇄ Punkt", () => {
+  const p = baueBehebungsPunkte(mitMaengeln())[2];
+  const r = punktZuRow("d", p);
+  assert.equal(r.punkt_key, `p4|k2`);
+  const zurueck = rowZuPunkt({ ...r, frist: null, behoben_at: "2026-12-02T10:00:00Z" });
+  assert.equal(zurueck.pruefpunktId, "k2");
+  assert.equal(zurueck.behobenAt, "2026-12-02T10:00:00Z");
+});
+
+test("2. Abnahme: nur gewählte Punkte, neue IDs, alles offen, verknüpft, Original unverändert", () => {
+  const alt = mitMaengeln();
+  const neu = erzeugeZweiteAbnahme(alt, [{ positionId: "p2", pruefpunktId: null }, { positionId: "p4", pruefpunktId: "k2" }], "neu1");
+  assert.equal(neu.folgeVon, "d");
+  assert.equal(neu.parentId, null);
+  assert.equal(neu.version, 1);
+  assert.equal(neu.status, "bereit");
+  assert.equal(neu.titel, "2. Abnahme – Haus A");
+  assert.deepEqual(neu.raeume.map((r) => r.name), ["Küche", "Bad"]);
+  assert.equal(neu.positionen.length, 2);
+  assert.deepEqual(neu.positionen[1].pruefpunkte.map((k) => k.textDe), ["Punkt k2"]);
+  assert.ok(neu.positionen.every((p) => p.status === "offen" && p.pruefpunkte.every((k) => k.status === "offen")));
+  assert.ok(!neu.positionen.some((p) => alt.positionen.some((a) => a.id === p.id)));
+  assert.equal(neu.positionen[0].raumId, neu.raeume[0].id);
+  assert.deepEqual([neu.maengel.length, neu.fotos.length, neu.unterschriften.length, neu.pdfPath, neu.publicToken, neu.originalPath], [0, 0, 0, null, null, null]);
+  assert.equal(alt.positionen[1].status, "mangel", "ursprüngliches Protokoll bleibt unverändert");
+  assert.throws(() => erzeugeZweiteAbnahme(alt, [], "x"));
+});

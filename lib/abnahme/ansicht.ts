@@ -5,10 +5,12 @@ import type { Raum } from "./types.ts";
  * Die Reihenfolge von `doc.raeume` ändert sich durch Sync, Abgleich, Löschen/Hinzufügen und die Etagen-Gruppierung.
  * Alte Hashes der Form `#raum-<index>` werden weiter gelesen (Index in `doc.raeume`).
  */
-export type View = { art: "uebersicht" } | { art: "raum"; raumId: string } | { art: "abschluss" };
+export type View = { art: "uebersicht" } | { art: "raum"; raumId: string } | { art: "abschluss" } | { art: "offen" } | { art: "wuensche" };
 
 export function viewAusHash(hash: string, raeume: Pick<Raum, "id">[]): View {
   if (hash === "#abschluss") return { art: "abschluss" };
+  if (hash === "#offen") return { art: "offen" };
+  if (hash === "#wuensche") return { art: "wuensche" };
   const m = /^#raum-(.+)$/.exec(hash);
   if (!m) return { art: "uebersicht" };
   const wert = m[1];
@@ -21,7 +23,7 @@ export function viewAusHash(hash: string, raeume: Pick<Raum, "id">[]): View {
   return { art: "uebersicht" };
 }
 
-export const hashFuer = (v: View): string => (v.art === "abschluss" ? "#abschluss" : v.art === "raum" ? `#raum-${v.raumId}` : "");
+export const hashFuer = (v: View): string => (v.art === "abschluss" ? "#abschluss" : v.art === "offen" ? "#offen" : v.art === "wuensche" ? "#wuensche" : v.art === "raum" ? `#raum-${v.raumId}` : "");
 
 /** Nachbar in der angezeigten Reihenfolge: vor dem ersten Raum → Übersicht, nach dem letzten → Abschluss. */
 export function nachbarView(reihenfolge: Pick<Raum, "id">[], raumId: string, schritt: -1 | 1): View {

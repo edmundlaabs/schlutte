@@ -7,6 +7,8 @@ import { ladeMitarbeiterLokal } from "@/lib/abnahme/offline/store";
 import type { LokalesDokument } from "@/lib/abnahme/offline/db";
 import type { ProtokollDoc } from "@/lib/abnahme/types";
 import { BlobImg } from "./BlobImg";
+import { EntprelltInput, EntprelltTextarea } from "../EntprelltFeld";
+import { EmailListe } from "../EmailListe";
 import { schliesseProtokollAb } from "@/lib/abnahme/abschluss";
 import { AblageAktionen } from "./AblageAktionen";
 import { PdfVorschau } from "../PdfVorschau";
@@ -40,7 +42,9 @@ export function AbschlussView({
   const ma = findeUnterschrift(doc, "schluss_mitarbeiter", null);
   const [geoeffnetAm] = useState(() => Date.now());
   const jetzt = new Date(doc.abgeschlossenAt ?? geoeffnetAm);
-  const letzterKunde = kunde?.name ?? [...doc.unterschriften].reverse().find((u) => u.rolle === "Kunde" && u.bezug.startsWith("schluss"))?.name ?? doc.kunde;
+  // Kunde / Abnehmer: aus der Kommission übernommen (doc.kunde), bleibt editierbar.
+  const abnehmerName = (doc.abnehmerName ?? "").trim() || doc.kunde;
+  const letzterKunde = kunde?.name ?? [...doc.unterschriften].reverse().find((u) => u.rolle === "Kunde" && u.bezug.startsWith("schluss"))?.name ?? abnehmerName;
 
   function teilnehmerHinzu(name: string, rolle: string, employeeId?: string) {
     const n = name.trim();
@@ -86,7 +90,7 @@ export function AbschlussView({
         <div className="aus-grid abn-kopf">
           <label className="aus-field">
             <span className="aus-label">Ort <span className="aus-req">*</span></span>
-            <input className="aus-input" disabled={gesperrt} value={doc.ort} onChange={(e) => onAendere((d) => ({ ...d, ort: e.target.value }))} />
+            <EntprelltInput className="aus-input" disabled={gesperrt} wert={doc.ort} onWert={(v) => onAendere((d) => ({ ...d, ort: v }))} />
           </label>
           <div className="aus-field">
             <span className="aus-label">Datum / Uhrzeit</span>
@@ -111,9 +115,16 @@ export function AbschlussView({
             </select>
           </div>
           <label className="aus-field">
-            <span className="aus-label">Kunden-E-Mail (für Versand)</span>
-            <input className="aus-input" type="email" inputMode="email" disabled={gesperrt} value={doc.kundeEmail} onChange={(e) => onAendere((d) => ({ ...d, kundeEmail: e.target.value }))} />
+            <span className="aus-label">Kunde / Abnehmer (Name) <span className="aus-req">*</span></span>
+            <EntprelltInput className="aus-input" disabled={gesperrt} wert={abnehmerName} onWert={(v) => onAendere((d) => ({ ...d, abnehmerName: v }))} />
           </label>
+        </div>
+        <div className="abn-abschluss-optionen">
+          <label className="abn-checkzeile">
+            <input type="checkbox" disabled={gesperrt} checked={doc.pflegeanleitung === true} onChange={(e) => onAendere((d) => ({ ...d, pflegeanleitung: e.target.checked }))} />
+            <span>Pflegeanleitung übergeben</span>
+          </label>
+          <EmailListe label="E-Mail-Empfänger (Versand des Protokolls)" disabled={gesperrt} wert={doc.kundeEmail} onWert={(v) => onAendere((d) => ({ ...d, kundeEmail: v }))} />
         </div>
       </div>
 
@@ -153,7 +164,7 @@ export function AbschlussView({
       <div className="aus-card">
         <label className="aus-field">
           <span className="aus-label">Bemerkung zum Gesamtprotokoll</span>
-          <textarea className="aus-textarea" rows={4} disabled={gesperrt} value={doc.bemerkung} onChange={(e) => onAendere((d) => ({ ...d, bemerkung: e.target.value }))} />
+          <EntprelltTextarea className="aus-textarea" rows={4} disabled={gesperrt} wert={doc.bemerkung} onWert={(v) => onAendere((d) => ({ ...d, bemerkung: v }))} />
         </label>
       </div>
 

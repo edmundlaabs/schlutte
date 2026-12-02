@@ -3,6 +3,7 @@ import type { ProtokollDoc } from "../types";
 import { erzeugeProtokollPdf, type PdfBild } from "./protokoll";
 import { erzeugeQrPng } from "./qr";
 import { publicUrl } from "../public-token";
+import { waehleMailStufe, zielGroesse, type MailStufe } from "../mail-pdf";
 
 /** Rendert das Logo (SVG, aus dem Service-Worker-Cache auch offline) einmal als PNG für pdf-lib. */
 export async function ladeLogoPng(): Promise<Uint8Array | null> {
@@ -74,7 +75,7 @@ async function leseLokaleBilder(fotoIds: string[], unterschriftIds: string[]): P
 
 /** Erzeugt das Protokoll-PDF aus den lokalen Daten (ohne Netz) und gibt die Bytes zurück. */
 export async function erzeugeProtokollPdfLokal(doc: ProtokollDoc): Promise<Uint8Array> {
-  const fotoIds = [...doc.fotos, ...(doc.objektFotos ?? [])].map((f) => f.id);
+  const fotoIds = [...doc.fotos, ...(doc.objektFotos ?? [])].map((f) => f.id).concat((doc.kundenwuensche ?? []).flatMap((w) => (w.foto ? [w.foto.id] : [])));
   return baueProtokollPdf(doc, await leseLokaleBilder(fotoIds, doc.unterschriften.map((u) => u.id)));
 }
 
@@ -87,6 +88,7 @@ export async function erzeugeProtokollPdfAusServer(doc: ProtokollDoc, signed: Re
   const holen: { id: string; path: string }[] = [
     ...doc.fotos.filter((f) => f.path).map((f) => ({ id: f.id, path: f.path! })),
     ...(doc.objektFotos ?? []).filter((f) => f.path).map((f) => ({ id: f.id, path: f.path! })),
+    ...(doc.kundenwuensche ?? []).filter((w) => w.foto?.path).map((w) => ({ id: w.foto!.id, path: w.foto!.path! })),
     ...doc.unterschriften.filter((u) => u.bildPath).map((u) => ({ id: u.id, path: u.bildPath! })),
   ];
   for (const h of holen) {
@@ -100,11 +102,59 @@ export async function erzeugeProtokollPdfAusServer(doc: ProtokollDoc, signed: Re
   return baueProtokollPdf(doc, bilder);
 }
 
-/** Beim Abschluss: PDF erzeugen und als Blob `pdf:<id>` ablegen; der Sync lädt es hoch. */
+/** Verkleinert ein Bild im Browser (Canvas) auf die Stufe; Fehler → Originalbytes (das PDF entsteht trotzdem). */
+async function verkleinere(bild: PdfBild, stufe: MailStufe): Promise<PdfBild> {
+  try {
+    const bmp = await createImageBitmap(new Blob([bild.bytes as BlobPart], { type: bild.mime }));
+    const { w, h } = zielGroesse(bmp.width, bmp.height, stufe.kante);
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#fff"; // JPEG kennt keine Transparenz
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(bmp, 0, 0, w, h);
+    bmp.close?.();
+    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", stufe.qualitaet));
+    if (!blob || blob.size >= bild.bytes.length) return bild;
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: "image/jpeg" };
+  } catch {
+    return bild;
+  }
+}
+
+/**
+ * Komprimierte Fassung nur für den Mailversand: Fotos stufenweise verkleinert (1600 px / ca. 70 % JPEG, bei Bedarf kleiner),
+ * Ziel unter 10 MB. Unterschriften (PNG, klein) bleiben unverändert. Das interne PDF bleibt davon unberührt.
+ */
+export async function erzeugeMailPdfLokal(doc: ProtokollDoc): Promise<{ bytes: Uint8Array; passt: boolean }> {
+  const fotoIds = [...doc.fotos, ...(doc.objektFotos ?? [])].map((f) => f.id).concat((doc.kundenwuensche ?? []).flatMap((w) => (w.foto ? [w.foto.id] : [])));
+  const sigIds = doc.unterschriften.map((u) => u.id);
+  const quelle = await leseLokaleBilder(fotoIds, sigIds);
+  const fotoSet = new Set(fotoIds);
+  const r = await waehleMailStufe(async (stufe) => {
+    const bilder = new Map<string, PdfBild>();
+    for (const [id, b] of quelle) bilder.set(id, fotoSet.has(id) ? await verkleinere(b, stufe) : b);
+    const bytes = await baueProtokollPdf(doc, bilder);
+    return { bytes, size: bytes.length };
+  });
+  return { bytes: r.ergebnis.bytes, passt: r.passt };
+}
+
+/**
+ * Beim Abschluss: internes PDF als Blob `pdf:<id>` und komprimiertes Mail-PDF als `pdfmail:<id>` ablegen; der Sync lädt beide hoch.
+ * Ein Fehler beim Mail-PDF verhindert den Abschluss nicht (der Versand meldet dann klar, dass es fehlt).
+ */
 export async function speicherePdfLokal(doc: ProtokollDoc): Promise<void> {
   const bytes = await erzeugeProtokollPdfLokal(doc);
   const blob = new Blob([bytes as BlobPart], { type: "application/pdf" });
   await speichereBlob({ id: `pdf:${doc.id}`, docId: doc.id, art: "pdf", mime: "application/pdf", blob, hochgeladen: false });
+  try {
+    const mail = await erzeugeMailPdfLokal(doc);
+    await speichereBlob({ id: `pdfmail:${doc.id}`, docId: doc.id, art: "pdf", mime: "application/pdf", blob: new Blob([mail.bytes as BlobPart], { type: "application/pdf" }), hochgeladen: false });
+  } catch (e) {
+    console.error("Mail-PDF konnte nicht erzeugt werden", e);
+  }
 }
 
 export async function holePdfBlob(docId: string): Promise<Blob | null> {

@@ -2,6 +2,7 @@ import type { LokalesDokument } from "./offline/db";
 import { ladeLokalPdf } from "./pdf/lade";
 import type { ProtokollDoc } from "./types";
 import { erzeugePublicToken } from "./public-token";
+import { gueltigeEmails } from "./emails";
 
 type Abnahme = Extract<LokalesDokument, { typ: "abnahme" }>;
 
@@ -28,10 +29,15 @@ export async function schliesseProtokollAb(
   await speicherePdfLokal(geschlossen);
   aendere(() => geschlossen);
   // Automatischer Versand nach dem Sync, falls bei Abschluss eine Kunden-E-Mail angegeben wurde.
-  if (geschlossen.kundeEmail.trim()) {
+  // Eine Vormerkung je Empfänger-Adresse (mehrere möglich); der Schlüssel macht den Versand je Adresse idempotent.
+  const adressen = gueltigeEmails(geschlossen.kundeEmail);
+  if (adressen.length > 0) {
     aendereEintrag((e) => ({
       ...e,
-      versand: [...e.versand, { an: geschlossen.kundeEmail.trim(), kopie: geschlossen.kopieEmail.trim(), schluessel: `abschluss:${geschlossen.id}:v${geschlossen.version}` }],
+      versand: [
+        ...e.versand,
+        ...adressen.map((an) => ({ an, kopie: geschlossen.kopieEmail.trim(), schluessel: `abschluss:${geschlossen.id}:v${geschlossen.version}:${an.toLowerCase()}` })),
+      ],
     }));
   }
 }

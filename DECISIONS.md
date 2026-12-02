@@ -293,6 +293,10 @@ Die Tabellen wurden verifiziert und die Data-Schicht auf das reale Schema angepa
 
 ### Lessons (Selbstverbesserungsloop)
 
+- **iPad-Tastatur (Abnahme 1.9.0):** Ursachen waren (a) `position: fixed` + `100vh` in Modals (Tastatur verdeckt/verschiebt), (b) Neurender des ganzen Dokuments plus IndexedDB-Schreiben bei jedem Tastendruck, (c) fehlende Autokorrektur-Attribute. Regeln: Freitext-Felder immer über `EntprelltInput/-Textarea` (lokaler State, Flush bei Pause/Blur/Unmount), Komponenten mit Eingabefeldern nie innerhalb anderer Komponenten definieren (Remount → Fokusverlust), Modals mit `dvh` und `--abn-vvh/--abn-vvt` aus `visualViewport`, Schrift ≥ 16 px. Die kleine schwebende iPad-Tastatur lässt sich per Code nicht erzwingen/verhindern.
+- **Mail-PDF:** Das Versand-PDF ist eine eigene Datei (`pdf_mail_path`, `abnahme-mail.pdf`), nie das interne PDF. Stufen in `lib/abnahme/mail-pdf.ts`; über 10 MB geht die Mail ohne Anhang nur mit Online-Link raus (Vermerk im Versandprotokoll).
+- **Neue Dokumentfelder + alte Geräte:** Ein alter Tablet-Stand kennt neue Felder nicht; der Sync-Endpunkt schreibt neue Tabellen (z. B. `kundenwuensche`) nur, wenn das Feld im Dokument definiert ist, sonst würden Daten gelöscht.
+- **Begriffe:** „Nachtrag“ = neue Protokollversion (`parent_id`); die Kundenwünsche heißen im Code `Kundenwunsch`; die 2. Abnahme ist ein neues Protokoll mit `folge_von`.
 - **BSD-`sed -i` auf macOS** braucht `-i ''`; Mehrzeiliges oder Backtick-Code lieber per Edit/Python ändern (zwei Patches schlugen deshalb fehl, einer unbemerkt zwischen mehreren Befehlen → Ergebnis immer prüfen).
 - **ESLint lintet `public/`**: eine minifizierte Worker-Datei erzeugte ~1700 Meldungen. Fremddateien in `public/` sofort in `globalIgnores` aufnehmen.
 - **CSS-Kaskade:** In `public.css` überschrieb eine nach dem Dunkel-Block stehende Basisdeklaration `--pub-danger` (Oxblut auf Graphit: 2,3:1). Basiswerte immer vor die `prefers-color-scheme`-Blöcke setzen; Kontraste mit einem kleinen Skript rechnen statt schätzen.

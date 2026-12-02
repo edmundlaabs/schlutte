@@ -191,7 +191,7 @@ export function ImportWizard({
               </label>
               <label className="aus-field">
                 <span className="aus-label">Kunden-E-Mail (optional, für automatischen Versand)</span>
-                <input className="aus-input" type="email" inputMode="email" value={doc.kundeEmail} onChange={(e) => update({ kundeEmail: e.target.value })} />
+                <input className="aus-input" type="email" multiple inputMode="email" placeholder="mehrere Adressen mit Komma" value={doc.kundeEmail} onChange={(e) => update({ kundeEmail: e.target.value })} />
               </label>
             </div>
           </section>

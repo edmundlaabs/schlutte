@@ -83,8 +83,8 @@
 .abn-teilnehmer { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }
 .abn-teilnehmer-add { display: flex; gap: 8px; flex-wrap: wrap; }
 .abn-teilnehmer-add .aus-select, .abn-teilnehmer-add .aus-input { min-height: var(--abn-touch); }
-.abn-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(20,20,18,.55); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
-.abn-modal-card { background: var(--bg, #fbf9f4); width: min(720px, 100%); max-height: 100%; overflow-y: auto; padding: 20px; display: grid; gap: 14px; }
+.abn-modal { position: fixed; left: 0; right: 0; top: var(--abn-vvt, 0px); height: var(--abn-vvh, 100dvh); z-index: 1000; background: rgba(20,20,18,.55); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+.abn-modal-card { background: var(--bg, #fbf9f4); width: min(720px, 100%); max-height: 100%; overscroll-behavior: contain; overflow-y: auto; padding: 20px; display: grid; gap: 14px; }
 .abn-sig { width: 100%; height: 260px; background: #fff; border: 2px solid var(--fg); outline: 1px solid var(--border-strong); outline-offset: 2px; touch-action: none; }
 .abn-modal-actions { justify-content: flex-end; }
 .abn-dok-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
@@ -374,3 +374,28 @@
 .abn .abn-modal { background: rgba(0, 0, 0, 0.6); }
 .abn details > summary { color: var(--fg-muted); }
 .abn details[open] > summary { color: var(--fg); }
+
+/* Zähler „offen“ als Knopf (öffnet die Liste der offenen Punkte) */
+.abn-chip-knopf { cursor: pointer; font: inherit; font-size: 13px; background: var(--bg-raised, #fff); color: var(--fg); min-height: 44px; padding: 0 14px; }
+.abn-chip-knopf:hover { border-color: var(--fg); }
+
+/* Behebungsliste (nach dem Abschluss) */
+.abn-beh-punkt { display: grid; grid-template-columns: auto 1fr minmax(180px, 260px); gap: 12px; align-items: center; }
+.abn-beh-punkt.is-behoben .aus-item-main { opacity: 0.55; text-decoration: line-through; }
+.abn-beh-zuordnung { display: grid; gap: 6px; }
+.abn-nur-druck { display: none; }
+@media (max-width: 720px) { .abn-beh-punkt { grid-template-columns: auto 1fr; } .abn-beh-zuordnung { grid-column: 1 / -1; } }
+@media print {
+  .abn-nur-druck { display: block; font-weight: 600; margin: 0 0 12px; }
+  .abn-beh-kopf, .aus-back, .abn-side, .abn-beh-zuordnung select, .abn-check { display: none !important; }
+  .abn-beh-gruppe { break-inside: avoid; border: 0; }
+}
+.abn-verantwortlich { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.abn-wunsch-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.abn-wunsch-foto { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+.abn-chips { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+.abn-chip-mail { gap: 8px; min-height: 36px; }
+.abn-chip-weg { border: 0; background: transparent; color: var(--fg-muted); font-size: 20px; line-height: 1; min-width: 32px; min-height: 32px; cursor: pointer; }
+.abn-abschluss-optionen { display: grid; gap: 12px; margin-top: 12px; }
+.abn-checkzeile { display: flex; align-items: center; gap: 12px; min-height: var(--abn-touch, 44px); }
+.abn-checkzeile input { width: 24px; height: 24px; }
