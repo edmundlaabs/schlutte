@@ -40,8 +40,10 @@ function setzePfade(doc: ProtokollDoc, id: string, gesetzt: Map<string, string>)
     ...doc,
     fotos: doc.fotos.map(foto),
     objektFotos: (doc.objektFotos ?? []).map(foto),
+    ...(doc.kundenwuensche ? { kundenwuensche: doc.kundenwuensche.map((w) => (w.foto ? { ...w, foto: foto(w.foto) } : w)) } : {}),
     unterschriften: doc.unterschriften.map((u) => (gesetzt.has(u.id) ? { ...u, bildPath: gesetzt.get(u.id)! } : u)),
     pdfPath: gesetzt.get(`pdf:${id}`) ?? doc.pdfPath,
+    pdfMailPath: gesetzt.get(`pdfmail:${id}`) ?? doc.pdfMailPath ?? null,
   };
 }
 
@@ -51,6 +53,7 @@ async function holeBilder(doc: ProtokollDoc, signed: Record<string, string>): Pr
   const holen: { id: string; art: "foto" | "unterschrift"; path: string }[] = [
     ...doc.fotos.filter((f) => f.path).map((f) => ({ id: f.id, art: "foto" as const, path: f.path! })),
     ...(doc.objektFotos ?? []).filter((f) => f.path).map((f) => ({ id: f.id, art: "foto" as const, path: f.path! })),
+    ...(doc.kundenwuensche ?? []).filter((w) => w.foto?.path).map((w) => ({ id: w.foto!.id, art: "foto" as const, path: w.foto!.path! })),
     ...doc.unterschriften.filter((u) => u.bildPath).map((u) => ({ id: u.id, art: "unterschrift" as const, path: u.bildPath! })),
   ].filter((h) => !vorhanden.has(h.id));
   for (const h of holen) {
@@ -99,6 +102,7 @@ function pfadFuer(docId: string, art: "foto" | "unterschrift" | "pdf" | "thumb" 
   const basis = typ === "abnahme" ? `protokoll/${docId}` : `regie/${docId}`;
   if (art === "thumb") return thumbPfad(docId, id.replace(/:thumb$/, ""));
   if (art === "foto") return `${basis}/fotos/${id}.jpg`;
+  if (art === "pdf" && id.startsWith("pdfmail:")) return `${basis}/abnahme-mail.pdf`;
   if (art === "unterschrift") return typ === "regie" ? `${basis}/unterschrift.png` : `${basis}/unterschriften/${id}.png`;
   return typ === "abnahme" ? `${basis}/abnahme.pdf` : `${basis}/regiebericht.pdf`;
 }

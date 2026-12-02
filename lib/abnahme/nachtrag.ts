@@ -58,6 +58,10 @@ export function erzeugeNachtrag(alt: ProtokollDoc, erledigteMangelIds: string[],
     })),
     objektFotos: (alt.objektFotos ?? []).map((f) => ({ ...f, id: crypto.randomUUID(), positionId: posMap.get(f.positionId)! })),
     fotos: alt.fotos.map((f) => ({ ...f, id: crypto.randomUUID(), mangelId: mangelMap.get(f.mangelId)! })),
+    // Kundenwünsche gehören zur abgeschlossenen Version; Abschluss-Angaben werden beim neuen Abschluss neu erfasst.
+    kundenwuensche: [],
+    pflegeanleitung: false,
+    pdfMailPath: null,
     unterschriften: [],
   };
 }

@@ -1,4 +1,4 @@
-import type { Bezug, Mangel, Position, ProtokollDoc, PruefStatus, Raum, Unterschrift } from "./types.ts";
+import type { Bezug, Mangel, Verantwortlich, Position, ProtokollDoc, Pruefpunkt, PruefStatus, Raum, Unterschrift } from "./types.ts";
 
 /** Fachlogik der Begehung – rein, ohne Browser; die UI ruft nur diese Funktionen auf. */
 
@@ -68,7 +68,7 @@ export function setzeStatus(
 export function setzeMangel(
   doc: ProtokollDoc,
   ref: ItemRef,
-  eingabe: { text: string; frist: string },
+  eingabe: { text: string; frist: string; verantwortlich?: Verantwortlich | null; verantwortlichFirma?: string },
   art: MangelArt = "mangel"
 ): ProtokollDoc {
   let text = eingabe.text.trim();
@@ -77,16 +77,51 @@ export function setzeMangel(
   const pos = doc.positionen.find((p) => p.id === ref.positionId);
   if (!pos) throw new Error("Position nicht gefunden.");
   const vorhanden = findeMangel(doc, ref);
+  // Verantwortlich nur setzen, wenn angegeben (ältere Aufrufer lassen den Wert unberührt).
+  const verantw: Partial<Mangel> = eingabe.verantwortlich === undefined ? {} : {
+    verantwortlich: eingabe.verantwortlich,
+    verantwortlichFirma: eingabe.verantwortlich === "extern" ? (eingabe.verantwortlichFirma ?? "").trim() : "",
+  };
   const maengel: Mangel[] = vorhanden
-    ? doc.maengel.map((m) => (m.id === vorhanden.id ? { ...m, text, frist: eingabe.frist } : m))
+    ? doc.maengel.map((m) => (m.id === vorhanden.id ? { ...m, text, frist: eingabe.frist, ...verantw } : m))
     : [
         ...doc.maengel,
         {
           id: crypto.randomUUID(), raumId: pos.raumId, positionId: ref.positionId, pruefpunktId: ref.pruefpunktId,
-          sort: neueMangelNr(doc), text, frist: eingabe.frist, erledigtAt: null,
+          sort: neueMangelNr(doc), text, frist: eingabe.frist, erledigtAt: null, ...verantw,
         },
       ];
   return mitItemStatus({ ...doc, maengel }, ref, art);
+}
+
+/**
+ * Löscht einen Mangel (oder „fehlt“-Eintrag) samt Fotos. Die Position bzw. der Prüfpunkt geht zurück auf „offen“.
+ * Alle Zähler, die Mängelliste, das PDF und die Online-Ansicht werden aus den Daten abgeleitet und ändern sich damit mit.
+ */
+export function loescheMangel(doc: ProtokollDoc, mangelId: string): { doc: ProtokollDoc; entfernteFotos: string[] } {
+  const m = doc.maengel.find((x) => x.id === mangelId);
+  if (!m) throw new Error("Mangel nicht gefunden.");
+  const entfernte = doc.fotos.filter((f) => f.mangelId === m.id).map((f) => f.id);
+  let next: ProtokollDoc = { ...doc, maengel: doc.maengel.filter((x) => x.id !== m.id), fotos: doc.fotos.filter((f) => f.mangelId !== m.id) };
+  if (m.positionId) next = mitItemStatus(next, { positionId: m.positionId, pruefpunktId: m.pruefpunktId }, "offen");
+  return { doc: next, entfernteFotos: entfernte };
+}
+
+export type OffenerPunkt = { ref: ItemRef; position: Position; pruefpunkt: Pruefpunkt | null };
+
+/** Alle noch nicht geprüften Punkte (Status „offen“) abnahmerelevanter Positionen, in Raum- und Positionsreihenfolge. */
+export function offenePunkte(doc: ProtokollDoc): OffenerPunkt[] {
+  const reihe = new Map(doc.raeume.map((r) => [r.id, r.sort]));
+  const pos = relevantePositionen(doc).sort((a, b) => (reihe.get(a.raumId ?? "") ?? 1e9) - (reihe.get(b.raumId ?? "") ?? 1e9) || a.sort - b.sort);
+  const out: OffenerPunkt[] = [];
+  for (const p of pos) {
+    if (p.pruefpunkte.length === 0) {
+      if (p.status === "offen") out.push({ ref: { positionId: p.id, pruefpunktId: null }, position: p, pruefpunkt: null });
+    } else {
+      for (const k of p.pruefpunkte) if (k.status === "offen") out.push({ ref: { positionId: p.id, pruefpunktId: k.id }, position: p, pruefpunkt: k });
+    }
+  }
+  return out;
 }
 
 /** Art eines Mangel-Eintrags: aus dem Status seiner Position bzw. seines Prüfpunkts. */
@@ -305,6 +340,8 @@ export function entferneRaum(doc: ProtokollDoc, raumId: string): { doc: Protokol
       ...doc,
       objektFotos: (doc.objektFotos ?? []).filter((f) => !posIds.has(f.positionId)),
       raeume: doc.raeume.filter((r) => r.id !== raumId).map((r, i) => ({ ...r, sort: i })),
+      // Kundenwünsche bleiben erhalten; nur der Raumbezug entfällt.
+      ...(doc.kundenwuensche ? { kundenwuensche: doc.kundenwuensche.map((w) => (w.raumId === raumId ? { ...w, raumId: null } : w)) } : {}),
       positionen: doc.positionen.filter((p) => !posIds.has(p.id)),
       maengel: doc.maengel.filter((m) => !mangelIds.has(m.id)),
       fotos: doc.fotos.filter((f) => !mangelIds.has(f.mangelId)),

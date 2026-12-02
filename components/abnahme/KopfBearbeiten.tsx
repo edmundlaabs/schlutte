@@ -61,7 +61,7 @@ export function KopfBearbeiten({ typ, id, werte }: { typ: "abnahme" | "regie"; i
                 <option value="en">English</option>
               </select>
             ) : (
-              <input className="aus-input" type={f.typ === "email" ? "email" : f.typ === "date" ? "date" : "text"} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
+              <input className="aus-input" type={f.typ === "email" ? "email" : f.typ === "date" ? "date" : "text"} multiple={f.typ === "email" && f.key === "kundeEmail" ? true : undefined} value={form[f.key] ?? ""} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
             )}
           </label>
         ))}

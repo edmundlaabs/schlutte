@@ -1,5 +1,5 @@
 import type {
-  Foto, Mangel, ObjektFoto, Position, ProtokollDoc, ProtokollVorlage, Pruefpunkt, Quelle, Raum, Unterschrift, Teilnehmer, Vorlage,
+  Foto, Kundenwunsch, Mangel, ObjektFoto, Position, ProtokollDoc, ProtokollVorlage, Pruefpunkt, Quelle, Raum, Unterschrift, Teilnehmer, Vorlage,
   VorlagePosition, VorlageRaum,
 } from "./types.ts";
 
@@ -15,6 +15,7 @@ export type ProtokollRows = {
   fotos: Row[];
   objektfotos?: Row[];
   unterschriften: Row[];
+  kundenwuensche?: Row[];
 };
 
 const nn = (s: string): string | null => (s.trim() === "" ? null : s);
@@ -48,6 +49,10 @@ export function docToRows(doc: ProtokollDoc): ProtokollRows {
       // Der Token kommt vom Gerät (Abschluss). public_aktiv/-widerrufen_at setzt nur das Büro, nie der Sync.
       public_token: doc.publicToken ?? null,
       public_erstellt_at: doc.publicErstelltAt ?? null,
+      abnehmer_name: nn((doc.abnehmerName ?? "").trim()),
+      pflegeanleitung: doc.pflegeanleitung === true,
+      folge_von: doc.folgeVon ?? null,
+      // pdf_mail_path setzt nur der Abschluss-Sync (siehe sync-Route), nie ein Dokument-Upsert.
     },
     raeume: doc.raeume.map((r) => ({
       id: r.id, protokoll_id: pid, sort: r.sort, name: r.name, etage: nn(r.etage),
@@ -67,6 +72,7 @@ export function docToRows(doc: ProtokollDoc): ProtokollRows {
     maengel: doc.maengel.map((m) => ({
       id: m.id, protokoll_id: pid, raum_id: m.raumId, position_id: m.positionId,
       pruefpunkt_id: m.pruefpunktId, sort: m.sort, text: m.text, frist: nn(m.frist), erledigt_at: m.erledigtAt,
+      verantwortlich: m.verantwortlich ?? null, verantwortlich_firma: nn((m.verantwortlichFirma ?? "").trim()),
     })),
     fotos: doc.fotos
       .filter((f) => f.path)
@@ -80,6 +86,11 @@ export function docToRows(doc: ProtokollDoc): ProtokollRows {
         id: f.id, protokoll_id: pid, position_id: f.positionId, path: f.path, path_original: f.pathOriginal ?? null, path_thumb: f.pathThumb ?? null, breite: f.breite,
         hoehe: f.hoehe, aufgenommen_at: f.aufgenommenAt,
       })),
+    kundenwuensche: (doc.kundenwuensche ?? []).map((w, i) => ({
+      id: w.id, protokoll_id: pid, sort: i, text: w.text.trim(), raum_id: w.raumId, position_text: nn(w.position.trim()),
+      foto_id: w.foto?.id ?? null, foto_path: w.foto?.path ?? null, foto_path_thumb: w.foto?.pathThumb ?? null,
+      foto_breite: w.foto?.breite ?? null, foto_hoehe: w.foto?.hoehe ?? null, foto_aufgenommen_at: w.foto?.aufgenommenAt ?? null,
+    })),
     unterschriften: doc.unterschriften
       .filter((u) => u.bildPath)
       .map((u) => ({
@@ -124,9 +135,11 @@ export function rowsToDoc(rows: ProtokollRows): ProtokollDoc {
     }))
     .sort((a, b) => a.sort - b.sort);
   const maengel: Mangel[] = rows.maengel
-    .map((r) => ({
+    .map((r): Mangel => ({
       id: s(r.id), raumId: sn(r.raum_id), positionId: sn(r.position_id), pruefpunktId: sn(r.pruefpunkt_id),
       sort: Number(r.sort ?? 0), text: s(r.text), frist: s(r.frist), erledigtAt: sn(r.erledigt_at),
+      verantwortlich: r.verantwortlich === "intern" ? "intern" : r.verantwortlich === "extern" ? "extern" : null,
+      verantwortlichFirma: s(r.verantwortlich_firma),
     }))
     .sort((a, b) => a.sort - b.sort);
   const fotos: Foto[] = rows.fotos.map((r) => ({
@@ -141,6 +154,14 @@ export function rowsToDoc(rows: ProtokollRows): ProtokollDoc {
     id: s(r.id), bezug: r.bezug as Unterschrift["bezug"], bezugId: sn(r.bezug_id), name: s(r.name),
     rolle: s(r.rolle), bildPath: sn(r.bild_path), zeitpunkt: s(r.zeitpunkt),
   }));
+  const kundenwuensche: Kundenwunsch[] = (rows.kundenwuensche ?? [])
+    .map((r) => ({
+      id: s(r.id), sort: Number(r.sort ?? 0), text: s(r.text), raumId: sn(r.raum_id), position: s(r.position_text),
+      foto: r.foto_id
+        ? { id: s(r.foto_id), path: sn(r.foto_path), pathThumb: sn(r.foto_path_thumb), breite: Number(r.foto_breite ?? 0), hoehe: Number(r.foto_hoehe ?? 0), aufgenommenAt: s(r.foto_aufgenommen_at) }
+        : null,
+    }))
+    .sort((a, b) => a.sort - b.sort);
   const teilnehmer: Teilnehmer[] = Array.isArray(p.teilnehmer)
     ? (p.teilnehmer as Row[]).map((t) => ({
         name: s(t.name), rolle: s(t.rolle) || undefined, employeeId: s(t.employee_id) || undefined,
@@ -155,7 +176,8 @@ export function rowsToDoc(rows: ProtokollRows): ProtokollDoc {
     beginnAt: sn(p.beginn_at), abgeschlossenAt: sn(p.abgeschlossen_at), originalPath: sn(p.original_path),
     pdfPath: sn(p.pdf_path),
     publicToken: sn(p.public_token), publicAktiv: p.public_aktiv !== false, publicErstelltAt: sn(p.public_erstellt_at), publicWiderrufenAt: sn(p.public_widerrufen_at),
-    rev: Number(p.rev ?? 0), raeume, positionen, maengel, fotos, objektFotos, unterschriften,
+    rev: Number(p.rev ?? 0), raeume, positionen, maengel, fotos, objektFotos, unterschriften, kundenwuensche,
+    abnehmerName: s(p.abnehmer_name), pflegeanleitung: p.pflegeanleitung === true, folgeVon: sn(p.folge_von), pdfMailPath: sn(p.pdf_mail_path),
   };
 }
 

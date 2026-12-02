@@ -215,7 +215,7 @@ export function ProtokollEditor({
           </label>
           <label className="aus-field">
             <span className="aus-label">Kunden-E-Mail (optional, für automatischen Versand)</span>
-            <input className="aus-input" type="email" inputMode="email" value={doc.kundeEmail} onChange={(e) => aendereDoc((d) => ({ ...d, kundeEmail: e.target.value }))} />
+            <input className="aus-input" type="email" multiple inputMode="email" placeholder="mehrere Adressen mit Komma" value={doc.kundeEmail} onChange={(e) => aendereDoc((d) => ({ ...d, kundeEmail: e.target.value }))} />
           </label>
           <div className="aus-field">
             <span className="aus-label">Durchführender Mitarbeiter</span>

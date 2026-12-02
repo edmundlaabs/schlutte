@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { BlobImg } from "./BlobImg";
 import type { MangelArt } from "@/lib/abnahme/logic";
-import type { Foto, Mangel } from "@/lib/abnahme/types";
+import type { Foto, Mangel, Verantwortlich } from "@/lib/abnahme/types";
 
 export type NeuesFoto = { id: string; blob: Blob; breite: number; hoehe: number; url: string; thumb?: Blob; original?: Blob };
 
@@ -22,13 +22,15 @@ export function MangelDialog({
   art?: MangelArt;
   mangel: Mangel | null;
   fotos: Foto[];
-  onSave: (r: { text: string; frist: string; neueFotos: NeuesFoto[]; entfernteFotoIds: string[] }) => void;
+  onSave: (r: { text: string; frist: string; verantwortlich: Verantwortlich | null; verantwortlichFirma: string; neueFotos: NeuesFoto[]; entfernteFotoIds: string[] }) => void;
   onCancel: () => void;
   komprimiere: (file: File) => Promise<{ blob: Blob; breite: number; hoehe: number; thumb?: Blob; original?: Blob }>;
 }) {
   const fehlt = art === "fehlt";
   const [text, setText] = useState(mangel?.text ?? "");
   const [frist, setFrist] = useState(mangel?.frist ?? "");
+  const [verantwortlich, setVerantwortlich] = useState<Verantwortlich | "">(mangel?.verantwortlich ?? "");
+  const [firma, setFirma] = useState(mangel?.verantwortlichFirma ?? "");
   const [neue, setNeue] = useState<NeuesFoto[]>([]);
   const [entfernt, setEntfernt] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -103,6 +105,22 @@ export function MangelDialog({
           <span className="abn-caps">Frist zur Behebung (optional)</span>
           <input className="aus-input" type="date" value={frist} onChange={(e) => setFrist(e.target.value)} />
         </label>
+        <div className="abn-verantwortlich">
+          <label className="aus-field">
+            <span className="abn-caps">Verantwortlich</span>
+            <select className="aus-select" value={verantwortlich} onChange={(e) => setVerantwortlich(e.target.value as Verantwortlich | "")}>
+              <option value="">noch nicht festgelegt</option>
+              <option value="intern">intern (wir)</option>
+              <option value="extern">extern</option>
+            </select>
+          </label>
+          {verantwortlich === "extern" && (
+            <label className="aus-field">
+              <span className="abn-caps">Firma / Gewerk (optional)</span>
+              <input className="aus-input" value={firma} onChange={(e) => setFirma(e.target.value)} />
+            </label>
+          )}
+        </div>
         {fehler && <p className="aus-field-error" role="alert">{fehler}</p>}
         <div className="aus-actions abn-modal-actions">
           <button type="button" className="aus-btn aus-btn-secondary" onClick={onCancel}>Abbrechen</button>
@@ -110,7 +128,7 @@ export function MangelDialog({
             type="button"
             className="aus-btn aus-btn-primary"
             disabled={(!fehlt && !text.trim()) || busy}
-            onClick={() => onSave({ text: text.trim(), frist, neueFotos: neue, entfernteFotoIds: entfernt })}
+            onClick={() => onSave({ text: text.trim(), frist, verantwortlich: verantwortlich || null, verantwortlichFirma: firma.trim(), neueFotos: neue, entfernteFotoIds: entfernt })}
           >
             {fehlt ? "Speichern" : "Mangel speichern"}
           </button>

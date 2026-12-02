@@ -10,17 +10,19 @@ import { neuerRaum } from "@/lib/abnahme/edit";
 import {
   fortschritt, findeMangel, mangelArt, positionStatus, raeumeNachEtage, raumReihenfolge,
   raumAlleIo, relevantePositionen, setzeMangel, setzeMehrere, setzeStatus, setzeUnterschrift, type ItemRef, type MangelArt,
-  entfernePosition, entfernePruefpunkt, entferneRaum, entferneObjektFoto, fuegeObjektFotoHinzu, fuegePositionHinzu, fuegePruefpunktHinzu, aenderePositionDaten, verschiebePositionInRaum, objektFotosVon,
+  loescheMangel, offenePunkte, entfernePosition, entfernePruefpunkt, entferneRaum, entferneObjektFoto, fuegeObjektFotoHinzu, fuegePositionHinzu, fuegePruefpunktHinzu, aenderePositionDaten, verschiebePositionInRaum, objektFotosVon,
 } from "@/lib/abnahme/logic";
 import { STATUS_LABEL } from "@/lib/abnahme/logic";
 import { hashFuer, nachbarView, viewAusHash, wischRichtung, type View } from "@/lib/abnahme/ansicht";
 import type { Position, ProtokollDoc, Raum } from "@/lib/abnahme/types";
 import { SignaturePad } from "../SignaturePad";
 import { BlobImg } from "./BlobImg";
-import { MangelDialog, type NeuesFoto } from "./MangelDialog";
+import { MangelDialog } from "./MangelDialog";
+import { EntprelltInput, EntprelltTextarea } from "../EntprelltFeld";
 import { SpeicherHinweis } from "./SpeicherHinweis";
 import { SyncBadge, useAutoSync } from "./SyncBadge";
 import { AbschlussView } from "./AbschlussView";
+import { WunschListe } from "./WunschListe";
 import { PositionDialog } from "./PositionDialog";
 
 type MangelCtx = { ref: ItemRef; titel: string; art: MangelArt };
@@ -98,14 +100,14 @@ export function Protokollansicht({ id }: { id: string }) {
     [doc, aendere]
   );
 
-  async function mangelSpeichern(ctx: MangelCtx, r: { text: string; frist: string; neueFotos: NeuesFoto[]; entfernteFotoIds: string[] }) {
+  async function mangelSpeichern(ctx: MangelCtx, r: Parameters<React.ComponentProps<typeof MangelDialog>["onSave"]>[0]) {
     if (!doc) return;
     for (const f of r.neueFotos) {
       await speichereFotoBlobs(doc.id, f.id, f);
     }
     r.entfernteFotoIds.forEach((f) => void loescheBlob(f));
     aendere((d) => {
-      const n = setzeMangel(d, ctx.ref, { text: r.text, frist: r.frist }, ctx.art);
+      const n = setzeMangel(d, ctx.ref, { text: r.text, frist: r.frist, verantwortlich: r.verantwortlich, verantwortlichFirma: r.verantwortlichFirma }, ctx.art);
       const m = findeMangel(n, ctx.ref)!;
       return {
         ...n,
@@ -116,6 +118,22 @@ export function Protokollansicht({ id }: { id: string }) {
       };
     });
     setMangelCtx(null);
+  }
+
+  /** Mangel (oder „fehlt“) löschen, nach Rückfrage. Die Position geht auf „offen“; alle Zähler und das PDF folgen aus den Daten. */
+  function mangelLoeschen(mangelId: string) {
+    if (!doc) return;
+    const m = doc.maengel.find((x) => x.id === mangelId);
+    if (!m) return;
+    const art = mangelArt(doc, m) === "fehlt" ? "Eintrag „fehlt“" : "Mangel";
+    if (!window.confirm(`${art} „${m.text}“ wirklich löschen? Die Position wird wieder auf „offen“ gesetzt, Fotos des Eintrags werden gelöscht.`)) return;
+    try {
+      const r = loescheMangel(doc, mangelId);
+      r.entfernteFotos.forEach((f) => void loescheBlob(f));
+      aendere(() => r.doc);
+    } catch (e) {
+      setHinweis(e instanceof Error ? e.message : "Nicht möglich.");
+    }
   }
 
   /** Raum samt Positionen, Mängeln, Fotos und Unterschriften löschen (nach Rückfrage). */
@@ -270,6 +288,7 @@ export function Protokollansicht({ id }: { id: string }) {
   const gruppen = raeumeNachEtage(doc);
   const reihenfolge = raumReihenfolge(doc);
   const aktuellerRaum = view.art === "raum" ? doc.raeume.find((r) => r.id === view.raumId) : undefined;
+  const offeneAnzahl = offenePunkte(doc).length;
   const dialogOffen = Boolean(mangelCtx || posRaum || posBearbeiten || sigCtx);
 
   const navigation = (
@@ -285,6 +304,10 @@ export function Protokollansicht({ id }: { id: string }) {
           ))}
         </span>
       ))}
+      <button type="button" className={`abn-nav-btn${view.art === "wuensche" ? " is-active" : ""}`} onClick={() => setView({ art: "wuensche" })}>Kundenwünsche ({doc.kundenwuensche?.length ?? 0})</button>
+      {offeneAnzahl > 0 && (
+        <button type="button" className={`abn-nav-btn${view.art === "offen" ? " is-active" : ""}`} onClick={() => setView({ art: "offen" })}>Offen ({offeneAnzahl})</button>
+      )}
       <button type="button" className={`abn-nav-btn${view.art === "abschluss" ? " is-active" : ""}`} onClick={() => setView({ art: "abschluss" })}>
         {gesperrt ? "Dokument" : "Abschluss"}
       </button>
@@ -302,7 +325,15 @@ export function Protokollansicht({ id }: { id: string }) {
       {navigation}
 
       <SpeicherHinweis docId={doc.id} />
-      {view.art === "uebersicht" && <Uebersicht doc={doc} gesperrt={gesperrt} onRaum={(raumId) => setView({ art: "raum", raumId })} onAbschluss={() => setView({ art: "abschluss" })} onRaumAendern={raumAendern} onRaumLoeschen={(id) => raumLoeschen(id)} onRaumNeu={raumNeu} />}
+      {view.art === "uebersicht" && <Uebersicht doc={doc} gesperrt={gesperrt} onRaum={(raumId) => setView({ art: "raum", raumId })} onAbschluss={() => setView({ art: "abschluss" })} onOffen={() => setView({ art: "offen" })} onRaumAendern={raumAendern} onRaumLoeschen={(id) => raumLoeschen(id)} onRaumNeu={raumNeu} />}
+
+      {view.art === "offen" && (
+        <OffenListe doc={doc} gesperrt={gesperrt} onItem={setzeItem} onMangel={(ref, titel, art) => setMangelCtx({ ref, titel, art })} onZurueck={() => setView({ art: "uebersicht" })} />
+      )}
+
+      {view.art === "wuensche" && (
+        <WunschListe doc={doc} gesperrt={gesperrt} onAendere={aendere} onZurueck={() => setView({ art: "uebersicht" })} />
+      )}
 
       {aktuellerRaum && (
         <RaumSeite
@@ -338,6 +369,7 @@ export function Protokollansicht({ id }: { id: string }) {
           onPositionBearbeiten={(pid) => setPosBearbeiten(pid)}
           onPositionVerschieben={(pid, richtung) => aendere((d) => verschiebePositionInRaum(d, pid, richtung))}
           onMangel={(ref, titel, art) => setMangelCtx({ ref, titel, art })}
+          onMangelWeg={mangelLoeschen}
           onAlleIo={() => aendere((d) => raumAlleIo(d, aktuellerRaum.id))}
           onMehrere={(status) => {
             aendere((d) => setzeMehrere(d, Array.from(auswahl), status));
@@ -369,13 +401,63 @@ export function Protokollansicht({ id }: { id: string }) {
   );
 }
 
+/** Alle noch nicht geprüften Punkte, nach Raum gruppiert; direkt abhakbar. Erledigte Punkte fallen aus der Liste. */
+function OffenListe({
+  doc, gesperrt, onItem, onMangel, onZurueck,
+}: {
+  doc: ProtokollDoc;
+  gesperrt: boolean;
+  onItem: (ref: ItemRef, status: "io" | "nicht_pruefbar" | "offen") => void;
+  onMangel: (ref: ItemRef, titel: string, art: MangelArt) => void;
+  onZurueck: () => void;
+}) {
+  const punkte = offenePunkte(doc);
+  const raumIds = Array.from(new Set(punkte.map((p) => p.position.raumId)));
+  return (
+    <section className="abn-offenliste">
+      <h2 className="aus-h2">Offene Punkte ({punkte.length})</h2>
+      {punkte.length === 0 && <p className="aus-muted">Alles geprüft. Es gibt keine offenen Punkte mehr.</p>}
+      {raumIds.map((rid) => {
+        const raum = doc.raeume.find((r) => r.id === rid);
+        return (
+          <div className="aus-card" key={rid ?? "ohne"}>
+            <h3 className="aus-card-title">{raum ? `${raum.etage ? `${raum.etage} · ` : ""}${raum.name}` : "Ohne Raum"}</h3>
+            <ul className="abn-pruef">
+              {punkte.filter((p) => p.position.raumId === rid).map((p) => {
+                const titel = p.pruefpunkt ? `${p.position.titel} – ${p.pruefpunkt.textDe}` : p.position.titel;
+                return (
+                  <li key={`${p.ref.positionId}|${p.ref.pruefpunktId}`}>
+                    <span className="abn-pruef-text"><span className="aus-mono">{p.position.nr}</span> {titel}</span>
+                    <StatusKnoepfe
+                      status="offen"
+                      gesperrt={gesperrt}
+                      onIo={() => onItem(p.ref, "io")}
+                      onMangel={() => onMangel(p.ref, titel, "mangel")}
+                      onFehlt={() => onMangel(p.ref, titel, "fehlt")}
+                      onNicht={() => onItem(p.ref, "nicht_pruefbar")}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+      <div className="aus-actions">
+        <button type="button" className="aus-btn aus-btn-secondary aus-btn-lg" onClick={onZurueck}>← Übersicht</button>
+      </div>
+    </section>
+  );
+}
+
 function Uebersicht({
-  doc, gesperrt, onRaum, onAbschluss, onRaumAendern, onRaumLoeschen, onRaumNeu,
+  doc, gesperrt, onRaum, onAbschluss, onOffen, onRaumAendern, onRaumLoeschen, onRaumNeu,
 }: {
   doc: ProtokollDoc;
   gesperrt: boolean;
   onRaum: (raumId: string) => void;
   onAbschluss: () => void;
+  onOffen: () => void;
   onRaumAendern: (raumId: string, patch: Partial<Raum>) => void;
   onRaumLoeschen: (raumId: string) => void;
   onRaumNeu: () => string;
@@ -393,7 +475,7 @@ function Uebersicht({
           {doc.ort && (<><dt>Ort</dt><dd>{doc.ort}</dd></>)}
           <dt>Mitarbeiter</dt><dd>{doc.mitarbeiterName}</dd>
         </dl>
-        <FortschrittZeile f={gesamt} />
+        <FortschrittZeile f={gesamt} onOffen={onOffen} />
       </div>
       {gruppen.map((g) => {
         const fg = fortschritt(g.raeume.flatMap((r) => relevantePositionen(doc, r.id)));
@@ -418,11 +500,11 @@ function Uebersicht({
                         <div className="abn-raum-menue-body abn-raum-inline">
                           <label className="aus-field">
                             <span className="aus-label">Raumname</span>
-                            <input className="aus-input" autoFocus value={r.name} onChange={(e) => onRaumAendern(r.id, { name: e.target.value })} />
+                            <EntprelltInput className="aus-input" autoFocus wert={r.name} onWert={(v) => onRaumAendern(r.id, { name: v })} />
                           </label>
                           <label className="aus-field">
                             <span className="aus-label">Etage</span>
-                            <input className="aus-input" value={r.etage} placeholder="EG, OG …" onChange={(e) => onRaumAendern(r.id, { etage: e.target.value })} />
+                            <EntprelltInput className="aus-input" wert={r.etage} placeholder="EG, OG …" onWert={(v) => onRaumAendern(r.id, { etage: v })} />
                           </label>
                           <span className="abn-vorlage-zeile">
                             <button type="button" className="aus-btn aus-btn-primary aus-btn-sm" onClick={() => setOffenId(null)}>Fertig</button>
@@ -448,10 +530,14 @@ function Uebersicht({
   );
 }
 
-function FortschrittZeile({ f, kompakt }: { f: ReturnType<typeof fortschritt>; kompakt?: boolean }) {
+function FortschrittZeile({ f, kompakt, onOffen }: { f: ReturnType<typeof fortschritt>; kompakt?: boolean; onOffen?: () => void }) {
   return (
     <div className={kompakt ? "abn-fort is-compact" : "abn-fort"}>
-      <span className="abn-chip">offen {f.offen}</span>
+      {onOffen && f.offen > 0 ? (
+        <button type="button" className="abn-chip abn-chip-knopf" onClick={onOffen} aria-label={`${f.offen} offene Punkte anzeigen`}>offen {f.offen} ›</button>
+      ) : (
+        <span className="abn-chip">offen {f.offen}</span>
+      )}
       <span className="abn-chip is-ok">i. O. {f.io}</span>
       <span className={f.mangel ? "abn-chip is-bad" : "abn-chip"}>Mangel {f.mangel}</span>
       {f.fehlt > 0 && <span className="abn-chip is-fehlt">fehlt {f.fehlt}</span>}
@@ -495,7 +581,7 @@ function StatusKnoepfe({
 }
 
 function RaumSeite({
-  doc, raum, gesperrt, dialogOffen, erster, letzter, auswahl, setAuswahl, onItem, onMangel, onAlleIo, onMehrere, onBemerkung, onNavigiere,
+  doc, raum, gesperrt, dialogOffen, erster, letzter, auswahl, setAuswahl, onItem, onMangel, onMangelWeg, onAlleIo, onMehrere, onBemerkung, onNavigiere,
   onObjektFotos, onObjektFotoWeg, onRaumAendern, onRaumLoeschen, onNeuePosition, onNeuerPunkt, onPunktWeg, onPositionWeg, onPositionBearbeiten, onPositionVerschieben,
 }: {
   onObjektFotos: (positionId: string, dateien: File[]) => void;
@@ -519,6 +605,7 @@ function RaumSeite({
   setAuswahl: (s: Set<string>) => void;
   onItem: (ref: ItemRef, status: "io" | "nicht_pruefbar" | "offen") => void;
   onMangel: (ref: ItemRef, titel: string, art: MangelArt) => void;
+  onMangelWeg: (mangelId: string) => void;
   onAlleIo: () => void;
   onMehrere: (status: "io" | "nicht_pruefbar") => void;
   onBemerkung: (text: string) => void;
@@ -565,11 +652,11 @@ function RaumSeite({
           <div className="abn-raum-menue-body">
             <label className="aus-field">
               <span className="aus-label">Raumname</span>
-              <input className="aus-input" value={raum.name} onChange={(e) => onRaumAendern({ name: e.target.value })} />
+              <EntprelltInput className="aus-input" wert={raum.name} onWert={(v) => onRaumAendern({ name: v })} />
             </label>
             <label className="aus-field">
               <span className="aus-label">Etage</span>
-              <input className="aus-input" value={raum.etage} placeholder="EG, OG …" onChange={(e) => onRaumAendern({ etage: e.target.value })} />
+              <EntprelltInput className="aus-input" wert={raum.etage} placeholder="EG, OG …" onWert={(v) => onRaumAendern({ etage: v })} />
             </label>
             <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm abn-raum-loeschen" onClick={onRaumLoeschen}>Raum löschen</button>
           </div>
@@ -613,6 +700,7 @@ function RaumSeite({
             onToggle={() => toggle(p.id)}
             onItem={onItem}
             onMangel={onMangel}
+            onMangelWeg={onMangelWeg}
             onNeuerPunkt={(text) => onNeuerPunkt(p.id, text)}
             onPunktWeg={(kid) => onPunktWeg(p.id, kid)}
             onPositionWeg={() => onPositionWeg(p.id)}
@@ -629,7 +717,7 @@ function RaumSeite({
 
       <label className="aus-field">
         <span className="aus-label">Bemerkung zum Raum</span>
-        <textarea className="aus-textarea" rows={3} disabled={gesperrt} value={raum.bemerkung} onChange={(e) => onBemerkung(e.target.value)} />
+        <EntprelltTextarea className="aus-textarea" rows={3} disabled={gesperrt} wert={raum.bemerkung} onWert={onBemerkung} />
       </label>
 
       <div className="abn-pager">
@@ -643,7 +731,7 @@ function RaumSeite({
 }
 
 function PositionKarte({
-  doc, pos, gesperrt, gewaehlt, onToggle, onItem, onMangel, onNeuerPunkt, onPunktWeg, onPositionWeg, onObjektFotos, onObjektFotoWeg, ersteImRaum, letzteImRaum, onBearbeiten, onVerschieben,
+  doc, pos, gesperrt, gewaehlt, onToggle, onItem, onMangel, onMangelWeg, onNeuerPunkt, onPunktWeg, onPositionWeg, onObjektFotos, onObjektFotoWeg, ersteImRaum, letzteImRaum, onBearbeiten, onVerschieben,
 }: {
   onObjektFotos: (dateien: File[]) => void;
   onObjektFotoWeg: (fotoId: string) => void;
@@ -661,6 +749,7 @@ function PositionKarte({
   onToggle: () => void;
   onItem: (ref: ItemRef, status: "io" | "nicht_pruefbar" | "offen") => void;
   onMangel: (ref: ItemRef, titel: string, art: MangelArt) => void;
+  onMangelWeg: (mangelId: string) => void;
 }) {
   const status = positionStatus(pos);
   const ganz: ItemRef = { positionId: pos.id, pruefpunktId: null };
@@ -792,6 +881,11 @@ function PositionKarte({
               onClick={() => onMangel({ positionId: m.positionId!, pruefpunktId: m.pruefpunktId }, pos.titel, mangelArt(doc, m))}
             >
               {mangelArt(doc, m) === "fehlt" ? "Eintrag bearbeiten" : "Mangel bearbeiten"}
+            </button>
+          )}
+          {!gesperrt && (
+            <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm abn-pos-loeschen" onClick={() => onMangelWeg(m.id)}>
+              {mangelArt(doc, m) === "fehlt" ? "Eintrag löschen" : "Mangel löschen"}
             </button>
           )}
         </div>

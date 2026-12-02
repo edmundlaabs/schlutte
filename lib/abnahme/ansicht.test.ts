@@ -11,6 +11,10 @@ test("Hash-Auflösung: Raum-ID, alter Index, unbekannt → Übersicht", () => {
   assert.deepEqual(viewAusHash("#raum-gibtsnicht", raeume), { art: "uebersicht" });
   assert.deepEqual(viewAusHash("#abschluss", raeume), { art: "abschluss" });
   assert.deepEqual(viewAusHash("", raeume), { art: "uebersicht" });
+  assert.deepEqual(viewAusHash("#offen", raeume), { art: "offen" });
+  assert.equal(hashFuer({ art: "offen" }), "#offen");
+  assert.deepEqual(viewAusHash("#wuensche", raeume), { art: "wuensche" });
+  assert.equal(hashFuer({ art: "wuensche" }), "#wuensche");
 });
 
 test("Dieselbe ID zeigt auch nach Umsortieren auf denselben Raum", () => {

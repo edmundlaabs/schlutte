@@ -3,6 +3,7 @@ import { interneKopie, istEmail, mailKonfiguriert, sendeMail } from "@/lib/mail/
 import { abnahmeDateiname, regieDateiname } from "@/lib/abnahme/filename";
 import { formatDatum } from "@/lib/abnahme/i18n";
 import { baueMailHtml, hinweisKeineAntwort, mailKontakt } from "@/lib/mail/layout";
+import { MAIL_MAX_BYTES } from "@/lib/abnahme/mail-pdf";
 import { publicUrl, istPublicToken, STANDARD_BASIS_URL } from "@/lib/abnahme/public-token";
 
 export type VersandErgebnis = { ok: true; schonGesendet?: boolean } | { ok: false; error: string; nichtKonfiguriert?: boolean; verworfen?: boolean };
@@ -29,6 +30,9 @@ export async function versendeDokument(args: {
   const { data: d, error } = await supabase.from(tabelle).select("*").eq("id", args.id).maybeSingle();
   if (error || !d) return { ok: false, error: "Dokument nicht gefunden." };
   if (!d.pdf_path) return { ok: false, error: "Das PDF ist noch nicht synchronisiert." };
+  // Abnahmeprotokolle gehen nur in der komprimierten Fassung raus (nie das unkomprimierte Fotos-PDF). Regieberichte haben keine Fotos.
+  const mailPfad: string | null = args.typ === "abnahme" ? (d.pdf_mail_path ?? null) : d.pdf_path;
+  if (!mailPfad) return { ok: false, error: "Das Mail-PDF fehlt noch (wird beim Abschluss erzeugt). Bitte im Protokoll „PDF neu erzeugen“ ausführen und synchronisieren." };
 
   if (args.schluessel) {
     const vorhanden = await supabase.from("abnahme_versand").select("id,status,fehler").eq("schluessel", args.schluessel).maybeSingle();
@@ -69,7 +73,7 @@ export async function versendeDokument(args: {
     return { ok: false, error: msg, nichtKonfiguriert: true };
   }
 
-  const dl = await supabase.storage.from("abnahme").download(d.pdf_path);
+  const dl = await supabase.storage.from("abnahme").download(mailPfad);
   if (dl.error || !dl.data) {
     await abschluss("fehler", "PDF konnte nicht gelesen werden.");
     return { ok: false, error: "PDF konnte nicht gelesen werden." };
@@ -108,11 +112,17 @@ export async function versendeDokument(args: {
   ].join("\n");
   const html = baueMailHtml({ sprache, anrede, absaetze, link, kontakt, basisUrl: process.env.NEXT_PUBLIC_PUBLIC_BASE_URL?.trim() || STANDARD_BASIS_URL });
 
-  const res = await sendeMail({ to: an, bcc, subject, text, html, attachments: [{ filename: dateiname, content: bytes }] });
+  // Über 10 MB (auch nach allen Verkleinerungsstufen): ohne Anhang, nur mit Online-Link; im Versandprotokoll vermerkt.
+  const zuGross = bytes.length > MAIL_MAX_BYTES;
+  if (zuGross && !link) {
+    await abschluss("fehler", "Mail-PDF über 10 MB und kein Online-Link aktiv.");
+    return { ok: false, error: "Das Mail-PDF ist größer als 10 MB und es gibt keinen aktiven Online-Link." };
+  }
+  const res = await sendeMail({ to: an, bcc, subject, text, html, attachments: zuGross ? [] : [{ filename: dateiname, content: bytes }] });
   if (!res.ok) {
     await abschluss("fehler", res.error);
     return { ok: false, error: res.error };
   }
-  await abschluss("gesendet", res.umgeleitetAn ? `umgeleitet an ${res.umgeleitetAn}` : undefined);
+  await abschluss("gesendet", [res.umgeleitetAn ? `umgeleitet an ${res.umgeleitetAn}` : "", zuGross ? "ohne Anhang (PDF über 10 MB), nur Online-Link" : ""].filter(Boolean).join("; ") || undefined);
   return { ok: true };
 }
