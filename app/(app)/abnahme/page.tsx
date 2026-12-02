@@ -4,6 +4,7 @@ import { formatDatum } from "@/lib/abnahme/i18n";
 import { kommissionAnzeige } from "@/lib/abnahme/kommission";
 import { requireAppAccess } from "@/lib/auth/app-access";
 import { AblageLoeschen } from "@/components/abnahme/AblageLoeschen";
+import { AblageStand } from "@/components/abnahme/AblageStand";
 
 export const metadata = { title: "Ablage" };
 
@@ -29,6 +30,7 @@ export default async function AblagePage({ searchParams }: { searchParams: Promi
 
   return (
     <>
+      <AblageStand ids={eintraege.map((e) => e.id)} />
       <header className="abn-doc-head">
         <div>
           <h1 className="abn-doc-h1">Ablage</h1>

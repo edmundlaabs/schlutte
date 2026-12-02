@@ -118,3 +118,7 @@ Stand: Resend-Account und API-Key vorhanden, Domain noch nicht verifiziert. **So
 - **Mail-PDF:** komprimierte Fassung beim Abschluss (`pdfmail:<id>` → `pdf_mail_path`); Versand nutzt nur diese.
 - Nicht enthalten: Online-Ansicht (/p/…) und Protokollabgleich kennen Kundenwünsche noch nicht (Folgeaufgabe).
 - Migration: `supabase/migrations/20261201_abnahme_190.sql` (Rollback unter `Backup/abnahme-190-2026-12-02/`).
+
+## „Aktualisieren“ (1.9.1)
+
+Knopf unter der Abnahme-Navigation (`AktualisierenKnopf`): Ablage = `router.refresh()` (Server-Komponente, Filter in der URL bleiben), Begehung = Event `abnahme-sync`. Erreichbarkeitsprüfung über `/api/abnahme/liste` (liefert jetzt `rev`; bei geöffnetem Protokoll mit neuerer Server-Revision nur ein Hinweis, nie Überschreiben). Automatisch bei `visibilitychange`/`focus`, höchstens einmal pro Minute und nicht während der Eingabe. „Neue Protokolle“ über `lib/abnahme/ablage-stand.ts` (Ablage meldet ihre IDs per `AblageStand`).

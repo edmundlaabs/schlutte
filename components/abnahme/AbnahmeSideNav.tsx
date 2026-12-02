@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { APPS, isNavItemActive } from "@/lib/apps";
+import { AktualisierenKnopf } from "./AktualisierenKnopf";
 
 /**
  * Seitenleiste der Abnahme (Design „Dokument“): g-Signet, nummerierte Unternavigation.
@@ -71,6 +72,7 @@ export function AbnahmeSideNav({ finance }: { finance: boolean }) {
           );
         })}
       </nav>
+      <AktualisierenKnopf />
     </aside>
     </>
   );
