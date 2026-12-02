@@ -19,6 +19,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.11.2",
+    date: "03.12.2026",
+    changes: [
+      "Abnahme: Auf der Protokollseite heißt der Knopf jetzt „Begehung starten / anpassen“ (statt „Bearbeiten (Räume, Positionen, Prüfung)“). Er öffnet wie bisher die Begehung mit der neuen kompakten Raum-Ansicht, auch für Protokolle ohne Kommission",
+    ],
+  },
+  {
     version: "1.11.1",
     date: "03.12.2026",
     changes: [

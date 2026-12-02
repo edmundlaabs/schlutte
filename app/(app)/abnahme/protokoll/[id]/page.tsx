@@ -63,7 +63,7 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
             </>
           )}
           {doc.originalPath && <a className="aus-btn aus-btn-quiet" href={`/api/abnahme/pdf?typ=abnahme&id=${id}&art=original`}>Original-Positionsliste</a>}
-          {doc.status !== "abgeschlossen" && <BearbeitenButton typ="abnahme" id={id} label="Bearbeiten (Räume, Positionen, Prüfung)" />}
+          {doc.status !== "abgeschlossen" && <BearbeitenButton typ="abnahme" id={id} label="Begehung starten / anpassen" />}
           {doc.status !== "abgeschlossen" && (
             <KopfBearbeiten
               typ="abnahme"
