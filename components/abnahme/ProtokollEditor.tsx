@@ -156,6 +156,15 @@ export function ProtokollEditor({
     }
   }
 
+  /** Erneut für die Baustelle laden; erst bei Erfolg geht es in die Begehung (sonst wäre sie offline leer). */
+  async function nochmalLaden(dokId: string) {
+    setOffline("laeuft");
+    await registriereAbnahmeSw();
+    const l = await ladeFuerBaustelle("abnahme", dokId);
+    setOffline(l.ok ? "ok" : l.error);
+    if (l.ok) window.location.href = `/abnahme/begehung?id=${dokId}`;
+  }
+
   if (fertig) {
     return (
       <div className="aus-card abn-done">
@@ -168,7 +177,13 @@ export function ProtokollEditor({
         )}
         {offline === "" && <p className="aus-muted">Auf dem Tablet unter „Begehung“ mit „Für Baustelle laden“ holen.</p>}
         <div className="aus-actions">
-          <Link className="aus-btn aus-btn-primary" href={`/abnahme/begehung?id=${fertig.id}`}>Zur Begehung</Link>
+          {offline === "ok" ? (
+            <Link className="aus-btn aus-btn-primary" href={`/abnahme/begehung?id=${fertig.id}`}>Zur Begehung</Link>
+          ) : (
+            <button type="button" className="aus-btn aus-btn-primary" disabled={offline === "laeuft"} onClick={() => void nochmalLaden(fertig.id)}>
+              {offline === "laeuft" ? "Wird geladen …" : "Für Baustelle laden"}
+            </button>
+          )}
           <Link className="aus-btn aus-btn-secondary" href="/abnahme">Zur Ablage</Link>
           <button type="button" className="aus-btn aus-btn-quiet" onClick={() => verwerfen(false)}>Weiteres Protokoll anlegen</button>
         </div>

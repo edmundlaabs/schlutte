@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { APPS, isNavItemActive } from "@/lib/apps";
 import { AktualisierenKnopf } from "./AktualisierenKnopf";
+import { useSuchString } from "@/components/shell/useSuchString";
 
 /**
  * Seitenleiste der Abnahme (Design „Dokument“): g-Signet, nummerierte Unternavigation.
@@ -13,6 +14,7 @@ import { AktualisierenKnopf } from "./AktualisierenKnopf";
  */
 export function AbnahmeSideNav({ finance }: { finance: boolean }) {
   const pathname = usePathname() ?? "/abnahme";
+  const suche = useSuchString();
   const app = APPS.find((a) => a.key === "abnahme");
   const items = (app?.nav ?? []).filter((i) => !i.finance || finance);
   const schmal = pathname.startsWith("/abnahme/begehung");
@@ -57,7 +59,7 @@ export function AbnahmeSideNav({ finance }: { finance: boolean }) {
       </Link>
       <nav className="abn-side-nav">
         {items.map((item, i) => {
-          const active = isNavItemActive(item, pathname);
+          const active = isNavItemActive(item, pathname, suche);
           return (
             <Link
               key={item.href}
