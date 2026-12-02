@@ -8,6 +8,8 @@ import { useShell } from "@/components/shell/ShellProvider";
 import { markReleaseSeenAction } from "@/app/(app)/release-actions";
 import type { ReleasePopupData } from "@/lib/data/release-notes";
 import { InstallInfo } from "@/components/install/InstallInfo";
+import { PraesentationViewer } from "@/components/news/PraesentationViewer";
+import { findePraesentation } from "@/lib/news/praesentationen";
 import "@/styles/release.css";
 import "@/styles/install-info.css";
 
@@ -22,6 +24,8 @@ export function ReleasePopup({ data, isAdmin }: { data: ReleasePopupData; isAdmi
   const pathname = usePathname() ?? "/";
   const { setReleaseOpen } = useShell();
   const [dismissed, setDismissed] = useState(false);
+  const [praesOffen, setPraesOffen] = useState(false);
+  const praesentation = findePraesentation(data.praesentation);
   const dialogRef = useRef<HTMLDivElement>(null);
   const visible = !dismissed && !isExcluded(pathname);
 
@@ -29,6 +33,12 @@ export function ReleasePopup({ data, isAdmin }: { data: ReleasePopupData; isAdmi
     setDismissed(true); // optimistisch
     void markReleaseSeenAction();
   }, []);
+
+  const oeffnePraesentation = useCallback(() => {
+    close();
+    setPraesOffen(true);
+  }, [close]);
+  const schliessePraesentation = useCallback(() => setPraesOffen(false), []);
 
   useEffect(() => {
     setReleaseOpen(visible);
@@ -69,6 +79,9 @@ export function ReleasePopup({ data, isAdmin }: { data: ReleasePopupData; isAdmi
     };
   }, [visible, close]);
 
+  if (praesOffen && praesentation) {
+    return <PraesentationViewer praesentation={praesentation} onClose={schliessePraesentation} />;
+  }
   if (!visible) return null;
 
   return createPortal(
@@ -98,6 +111,11 @@ export function ReleasePopup({ data, isAdmin }: { data: ReleasePopupData; isAdmi
               </li>
             ))}
           </ul>
+          {praesentation && (
+            <button type="button" className="release-praes" onClick={oeffnePraesentation}>
+              Präsentation ansehen ({praesentation.folien.length} Folien) →
+            </button>
+          )}
           <InstallInfo />
           {isAdmin && data.adminHighlights && (
             <section className="release-admin" aria-label="Für Admin/CEO">

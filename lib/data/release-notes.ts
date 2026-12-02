@@ -5,7 +5,7 @@ import { CHANGELOG, type ChangelogEntry } from "@/lib/changelog";
 import { APP_VERSION } from "@/lib/version";
 import { compareSemver } from "@/lib/utils";
 
-export type ReleasePopupData = Pick<ChangelogEntry, "version" | "popupTitle" | "popupIntro" | "adminHighlights"> & {
+export type ReleasePopupData = Pick<ChangelogEntry, "version" | "popupTitle" | "popupIntro" | "adminHighlights" | "praesentation"> & {
   highlights: NonNullable<ChangelogEntry["highlights"]>;
 };
 
@@ -30,6 +30,7 @@ export async function getReleasePopup(userId: string): Promise<ReleasePopupData 
       popupTitle: entry.popupTitle,
       popupIntro: entry.popupIntro,
       adminHighlights: entry.adminHighlights,
+      praesentation: entry.praesentation,
       highlights: entry.highlights,
     };
   } catch (error) {
