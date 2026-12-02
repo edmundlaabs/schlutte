@@ -124,6 +124,29 @@ export function offenePunkte(doc: ProtokollDoc): OffenerPunkt[] {
   return out;
 }
 
+/**
+ * Nächste noch nicht geprüfte Position (Status „offen“) in Anzeigereihenfolge (Etagen → Räume → Positionen).
+ * Ohne `positionId` beginnt die Suche am Anfang von `raumId`, mit `positionId` hinter dieser Position. Danach folgen die
+ * übrigen Räume, zuletzt – umlaufend – die Positionen davor. Liefert null, wenn nichts mehr offen ist. Rein lesend.
+ */
+export function naechsterOffenerPunkt(doc: ProtokollDoc, raumId: string, positionId?: string): { raumId: string; positionId: string } | null {
+  const raeume = raumReihenfolge(doc);
+  const start = Math.max(0, raeume.findIndex((r) => r.id === raumId));
+  const reihe: { raumId: string; pos: Position }[] = [];
+  for (const r of raeume) {
+    for (const p of relevantePositionen(doc, r.id).sort((a, b) => a.sort - b.sort)) reihe.push({ raumId: r.id, pos: p });
+  }
+  let von = reihe.findIndex((e) => e.raumId === (raeume[start]?.id ?? raumId));
+  if (positionId) {
+    const i = reihe.findIndex((e) => e.pos.id === positionId);
+    if (i >= 0) von = i + 1;
+  }
+  if (von < 0) von = 0;
+  const geordnet = [...reihe.slice(von), ...reihe.slice(0, von)];
+  const treffer = geordnet.find((e) => e.pos.id !== positionId && positionStatus(e.pos) === "offen");
+  return treffer ? { raumId: treffer.raumId, positionId: treffer.pos.id } : null;
+}
+
 /** Art eines Mangel-Eintrags: aus dem Status seiner Position bzw. seines Prüfpunkts. */
 export function mangelArt(doc: ProtokollDoc, m: Mangel): MangelArt {
   const pos = doc.positionen.find((p) => p.id === m.positionId);

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   fortschritt, kannAbschliessen, mangelArt, maengelPositionen, raeumeNachEtage, raumReihenfolge, positionStatus, raumAlleIo, relevantePositionen,
-  setzeMangel, setzeMehrere, setzeStatus, setzeUnterschrift, entferneRaum, fuegeObjektFotoHinzu, objektFotosVon, entferneObjektFoto,
+  setzeMangel, setzeMehrere, setzeStatus, setzeUnterschrift, entferneRaum, fuegeObjektFotoHinzu, objektFotosVon, entferneObjektFoto, naechsterOffenerPunkt,
 } from "./logic.ts";
 import type { Position, ProtokollDoc } from "./types.ts";
 
@@ -258,4 +258,23 @@ test("Nachtrag: „fehlt“ lässt sich als erledigt wählen (Position wird i. O
   assert.equal(neu.positionen.find((p) => p.nr === "b")!.status, "io");
   assert.equal(neu.maengel[0].erledigtAt, "2026-12-02T10:00:00Z");
   assert.equal(alt0.positionen.find((p) => p.nr === "b")!.status, "fehlt");
+});
+
+test("naechsterOffenerPunkt: springt zur nächsten offenen Position, umlaufend, rein lesend", () => {
+  const d = doc();
+  const mit: ProtokollDoc = {
+    ...d,
+    positionen: [
+      { ...pos("a", "r1", 0), sort: 0, status: "io" },
+      { ...pos("b", "r1", 0), sort: 1 },
+      { ...pos("c", "r2", 0), sort: 0 },
+    ],
+  };
+  const vorher = JSON.stringify(mit);
+  assert.deepEqual(naechsterOffenerPunkt(mit, "r1"), { raumId: "r1", positionId: "b" });
+  assert.deepEqual(naechsterOffenerPunkt(mit, "r1", "b"), { raumId: "r2", positionId: "c" });
+  assert.deepEqual(naechsterOffenerPunkt(mit, "r2", "c"), { raumId: "r1", positionId: "b" });
+  const fertig: ProtokollDoc = { ...mit, positionen: mit.positionen.map((p) => ({ ...p, status: "io" as const })) };
+  assert.equal(naechsterOffenerPunkt(fertig, "r1"), null);
+  assert.equal(JSON.stringify(mit), vorher);
 });

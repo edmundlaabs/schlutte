@@ -455,3 +455,39 @@
 .abn-datei-hinweis { grid-column: 1 / -1; font-size: 13px; color: var(--abn-rot, #8c3a2e); }
 .abn-dateien-aelter > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 @media (max-width: 720px) { .abn-datei { grid-template-columns: 1fr auto; } .abn-datei > .abn-muted:nth-child(2) { display: none; } .abn-datei-aktionen { grid-column: 1 / -1; } }
+
+/* ─── Begehung UX (1.10.3): Fortschrittsbalken, ⋯-Menü, Pager, Touch ─── */
+.abn-begehung { --abn-touch: 52px; }
+.abn-fort { display: grid; gap: 6px; margin: 8px 0; }
+.abn-fort.is-compact { margin: 4px 0 0; }
+.abn-balken { height: 6px; background: var(--bg-alt, #e9e6df); border-radius: 3px; overflow: hidden; }
+.abn-balken-fuell { display: block; height: 100%; background: var(--gd-success); }
+.abn-fort-text { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 13px; color: var(--fg-muted, #6b665c); }
+.abn-fort-rot { color: var(--gd-danger, #8C3A2E); font-weight: 600; }
+.abn-haken { color: var(--gd-success); }
+.abn-menue { position: relative; display: inline-block; flex: none; }
+.abn-menue-btn { min-width: var(--abn-touch); min-height: var(--abn-touch); border: 0; background: transparent; color: var(--fg-muted, #6b665c); font-size: 24px; line-height: 1; cursor: pointer; }
+.abn-menue-btn:hover, .abn-menue-btn[aria-expanded="true"] { color: var(--fg); }
+.abn-menue-liste { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 220px; margin: 0; padding: 4px 0; list-style: none; background: var(--bg-raised, #fff); border: 1px solid var(--border-strong, #bbb5a8); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.abn-menue-liste button { display: block; width: 100%; min-height: var(--abn-touch); padding: 0 16px; text-align: left; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 16px; cursor: pointer; }
+.abn-menue-liste button:hover:not(:disabled) { background: var(--bg-alt, #f1eee6); }
+.abn-menue-liste button:disabled { opacity: .45; cursor: default; }
+.abn-menue-liste .is-gefahr { color: var(--abn-rot, #8C3A2E); }
+.abn-raumkarte-wrap { position: relative; }
+.abn-raumkarte-wrap .abn-menue { position: absolute; top: 2px; right: 2px; }
+.abn-raumkarte-wrap .abn-raumname { padding-right: var(--abn-touch); }
+.abn-raum-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.abn-raum-kopf .aus-h2 { margin: 0; }
+.abn-link-btn { justify-self: start; min-height: var(--abn-touch); padding: 0 4px; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 16px; text-decoration: underline; cursor: pointer; }
+.abn-rueck { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 12px; padding: 4px 12px; background: var(--bg-alt, #f1eee6); border: 1px solid var(--border, #d8d2c6); }
+.abn-raumtoast { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); z-index: 30; padding: 10px 20px; background: var(--fg, #1a1a17); color: var(--bg, #fff); font-size: 18px; font-weight: 600; pointer-events: none; }
+.abn-pager { flex-wrap: wrap; align-items: stretch; }
+.abn-pager-haupt { flex: 1 1 100%; }
+.abn-pager-neben { flex: 1 1 100%; display: flex; gap: 12px; justify-content: space-between; }
+.abn-pager-neben .aus-btn { flex: 1; }
+/* Statusknöpfe: groß, Raster 4 Spalten, unter 600 px 2×2 */
+.abn-begehung .abn-status { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.abn-begehung .abn-pruef li { grid-template-columns: 1fr; }
+.abn-begehung .abn-st { min-height: 56px; min-width: 0; padding: 0 8px; }
+@media (max-width: 600px) { .abn-begehung .abn-status { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.abn-begehung .abn-pos-karte { padding: 10px 12px; gap: 6px; }
