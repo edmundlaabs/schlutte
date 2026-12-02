@@ -104,7 +104,7 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
         <KommissionZuordnen id={id} />
       )}
 
-      <DateienUebersicht daten={dateien} />
+      <DateienUebersicht daten={dateien} darfLoeschen={ctx.isFinance} />
 
       {staende.length > 0 && (
         <section className="aus-card">

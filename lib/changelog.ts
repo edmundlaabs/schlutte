@@ -19,6 +19,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.11.0",
+    date: "03.12.2026",
+    changes: [
+      "Abnahme/Ablage: Gesamtpaket je Kommission als ZIP herunterladen (alle PDFs, Fotos und Originalbilder, nach Abnahme geordnet). Wer wann heruntergeladen hat, steht unter der Kommission",
+      "Abnahme/Ablage: Nach dem ZIP lassen sich die Originalbilder löschen (nur Büro/Admin, nur bei abgeschlossenen Abnahmen, mit Rückfrage und Protokoll). Fotos in 1600 px, PDFs und der Online-Link für den Kunden bleiben erhalten. Einmalig die Migration 20261204_abnahme_archiv.sql ausführen",
+    ],
+  },
+  {
     version: "1.10.4",
     date: "03.12.2026",
     changes: [
