@@ -12,6 +12,8 @@ import { KopfBearbeiten } from "@/components/abnahme/KopfBearbeiten";
 import { MitarbeiterAendern } from "@/components/abnahme/MitarbeiterAendern";
 import { getActiveEmployees } from "@/lib/data/employees";
 import { hatKommission, kommissionAnzeige } from "@/lib/abnahme/kommission";
+import { dokumenteFuerDateien, ladeKommissionsDateien } from "@/lib/data/abnahme-dateien";
+import { DateienUebersicht } from "@/components/abnahme/DateienUebersicht";
 
 export const metadata = { title: "Protokoll" };
 
@@ -20,7 +22,13 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
   const { id } = await params;
   const doc = await ladeProtokollDoc(id);
   if (!doc) notFound();
-  const [versand, versionen, staende, pdfHistorie] = await Promise.all([listVersand("abnahme", id), listVersionen(id), listStaende(id), listPdfHistorie(id)]);
+  const [versand, versionen, staende, pdfHistorie, dateien] = await Promise.all([
+    listVersand("abnahme", id), listVersionen(id), listStaende(id), listPdfHistorie(id),
+    dokumenteFuerDateien(doc.kommissionNr.trim() || null, id).then(ladeKommissionsDateien).catch((e) => {
+      console.error("Dateiübersicht:", e);
+      return [];
+    }),
+  ]);
   const f = fortschritt(relevantePositionen(doc));
   const offene = doc.maengel.filter((m) => !m.erledigtAt);
   const istAdmin = ctx.isFinance;
@@ -95,6 +103,8 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
       {!hatKommission(doc) && doc.status !== "abgeschlossen" && (
         <KommissionZuordnen id={id} />
       )}
+
+      <DateienUebersicht daten={dateien} />
 
       {staende.length > 0 && (
         <section className="aus-card">

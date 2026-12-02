@@ -130,3 +130,7 @@ Seite `/abnahme/protokoll/[id]/nachtraege` (Knopf „Nachträge öffnen“ bei d
 ## Sync-Pfade (1.10.1)
 
 `lib/abnahme/pfade.ts`: deterministische Pfade (`pfadFuer`), Ableitung fehlender Pfade bei jedem Sync (`leitePfadeAb`), Warnung (`pfadWarnungen`, auch in der Sync-Antwort als `warnungen`), Meldung bei 413 (`uploadFehlerText`). Reparaturskript (nur lesend): `scripts/abnahme-reparatur-pfade.sql`.
+
+## Dateiübersicht (1.10.2)
+
+`DateienUebersicht` (Ablage unter der Liste, Protokollseite): je Kommission zugeklappt „Dateien (n · xx MB)“, darin je Abnahme die aktuelle Fassung (intern, Mail-Fassung `?art=mail`, Profacto-Original, Nachtragsliste, Regiebericht), „Ältere Fassungen (n)“ aus `abnahme_pdf_historie`, Fotos nur als Summe. Größen aus `abnahme_dateigroessen` (rein lesend, eine Abfrage je Seite). Logik: `lib/abnahme/dateien.ts`. Kein Löschen.

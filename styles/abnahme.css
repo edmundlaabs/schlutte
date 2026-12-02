@@ -441,3 +441,17 @@
 .abn-nachtrag-std { font-variant-numeric: tabular-nums; font-weight: 600; }
 .abn-nachtrag-summe { text-align: right; font-weight: 600; margin: 8px 0 0; }
 .abn-zeitform { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 14px; align-items: center; }
+
+/* Dateiübersicht je Kommission */
+.abn-dateien { margin-top: 32px; display: grid; gap: 10px; }
+.abn-dateien-kommission { border: 1px solid var(--abn-linie, #ddd); padding: 0 14px; }
+.abn-dateien-kommission > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.abn-dateien-gruppe { padding: 10px 0 14px; border-top: 1px solid var(--abn-linie, #ddd); }
+.abn-dateien-kopf { display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; margin-bottom: 6px; }
+.abn-dateien-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+.abn-datei { display: grid; grid-template-columns: 1fr auto 84px auto; gap: 12px; align-items: center; min-height: 44px; }
+.abn-datei-size { text-align: right; font-variant-numeric: tabular-nums; }
+.abn-datei-aktionen { display: inline-flex; gap: 14px; }
+.abn-datei-hinweis { grid-column: 1 / -1; font-size: 13px; color: var(--abn-rot, #8c3a2e); }
+.abn-dateien-aelter > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+@media (max-width: 720px) { .abn-datei { grid-template-columns: 1fr auto; } .abn-datei > .abn-muted:nth-child(2) { display: none; } .abn-datei-aktionen { grid-column: 1 / -1; } }
