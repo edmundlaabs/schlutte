@@ -19,6 +19,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.11.1",
+    date: "03.12.2026",
+    changes: [
+      "Begehung: Die Raum-Seite ist jetzt eine kompakte Liste – eine Zeile je Position mit Kamera, vier Status-Symbolen und ⋯-Menü. Fünf Positionen passen im Hochformat ohne Scrollen auf den Bildschirm",
+      "Begehung: Fußleiste mit „Rest i. O. (n)“ und „Nächster offener Punkt →“, bei Mehrfachauswahl mit den Sammel-Aktionen. „+ Prüfpunkt“ steckt im ⋯-Menü der Position",
+      "Begehung: Kopf mit Kunde groß, Sync-Status als Punkt, Reiter als Text mit Unterstrich. Rein optisch, Daten und Abgleich unverändert",
+    ],
+  },
+  {
     version: "1.11.0",
     date: "03.12.2026",
     changes: [

@@ -507,3 +507,157 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
 .abn-archiv-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
 .abn-archiv-loeschen { color: var(--abn-rot, #8C3A2E); }
 .abn-archiv-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 14px; }
+
+/* ═════════════════════════════════════════════════════════════════════
+   Begehung kompakt (1.11.1): Raum-Seite als Liste, eine Zeile je Position.
+   Design: Canvas „Begehung – 5 Layout-Vorschläge“, Artboard „1 · Kompakte Liste“.
+   Nur Tokens (--abn-*, --gd-*, --bg/--fg …); Light und Dark ziehen über die Rollen-Tokens mit.
+   ═════════════════════════════════════════════════════════════════════ */
+.abn {
+  --abn-messing: var(--gd-brass, #A6824A);
+  --abn-messing-text: #7A5C2E;      /* Text/Rahmen auf Paper: 5,5:1 (Messing selbst nur 3,3:1) */
+  --abn-solid-on: #FFFFFF;          /* Schrift auf i. O. (#55613F 6,6:1) und Mangel (#8C3A2E 7,6:1) */
+  --abn-fuss-h: 88px;
+}
+:root[data-theme="dark"] .abn { --abn-messing-text: var(--gd-brass-light, #C9A86A); --abn-solid-on: var(--gd-ink, #0E0E0D); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .abn { --abn-messing-text: var(--gd-brass-light, #C9A86A); --abn-solid-on: var(--gd-ink, #0E0E0D); }
+}
+.abn-messing { color: var(--abn-messing-text); font-weight: 500; }
+
+/* Kopf: oben klein „Kommission · Titel“, darunter der Kunde; Sync als Punkt + Text */
+.abn-bar { align-items: flex-start; gap: 4px 16px; }
+.abn-bar-sub { font-size: 13px; color: var(--fg-muted); }
+.abn-bar-kunde { font-size: 22px; font-weight: 500; line-height: 1.2; }
+.abn .abn-bar .abn-badge { border: 0; background: transparent; padding: 0; min-height: 0; gap: 8px; font-size: 14px; color: var(--fg-muted); }
+.abn .abn-bar .abn-badge::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: none; }
+.abn .abn-bar .abn-badge.is-ok { color: var(--abn-ok); }
+.abn .abn-bar .abn-badge.is-local { color: var(--abn-messing-text); }
+.abn .abn-bar .abn-badge.is-local::before { background: var(--abn-messing); }
+.abn .abn-bar .abn-badge.is-error,
+:root[data-theme="dark"] .abn .abn-bar .abn-badge.is-error { color: var(--abn-rot); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .abn .abn-bar .abn-badge.is-error { color: var(--abn-rot); } }
+
+/* Reiter: Text mit Unterstrich, eine Linie darunter, horizontal scrollbar */
+.abn .abn-nav { flex-wrap: nowrap; gap: 2px; padding-bottom: 0; box-shadow: inset 0 -1px 0 var(--abn-linie); }
+.abn .abn-nav .abn-nav-btn { flex: none; min-height: 52px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--fg-muted); }
+.abn .abn-nav .abn-nav-btn:hover { color: var(--fg); }
+.abn .abn-nav .abn-nav-btn.is-active { background: transparent; color: var(--fg); border-bottom-color: var(--abn-messing); font-weight: 500; }
+.abn .abn-nav-gruppe { border-left: 1px solid var(--abn-linie); }
+.abn-nav-btn:focus-visible { outline: 2px solid var(--abn-messing-text); outline-offset: -2px; }
+
+/* Raum-Seite */
+.abn-begehung:has(.abn-fuss) { padding-bottom: 0; }
+.abn-raum-seite > * + * { margin-top: 12px; }
+.abn-raum-seite > .abn-fort { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; margin-bottom: 0; }
+.abn-raum-seite > .abn-fort .abn-balken { flex: 1; min-width: 60px; }
+.abn-raum-seite > .abn-fort .abn-fort-text { flex: none; flex-wrap: nowrap; white-space: nowrap; }
+
+/* Positionszeile */
+.abn-zeilen { list-style: none; margin: 0; padding: 0; }
+.abn-zeile {
+  --abn-einzug: 96px;                /* Checkbox 44 + Nr. 36 + 2 × 8 */
+  padding: 12px 0; border-bottom: 1px solid var(--abn-linie);
+  scroll-margin-bottom: calc(var(--abn-fuss-h) + 72px + env(safe-area-inset-bottom, 0px));
+}
+.abn-zeile.is-gesperrt { --abn-einzug: 44px; }
+.abn-zeile-haupt {
+  display: grid; align-items: center; column-gap: 8px; row-gap: 8px;
+  grid-template-columns: 44px 36px minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "check nr text cam status menu";
+}
+.abn-zeile.is-gesperrt .abn-zeile-haupt { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: "nr text status"; }
+.abn-zeile-check { grid-area: check; }
+.abn-zeile-nr { grid-area: nr; font-size: 14px; color: var(--fg-muted); }
+.abn-zeile-text { grid-area: text; min-width: 0; }
+.abn-zeile-haupt > .abn-cam { grid-area: cam; }
+.abn-zeile-status { grid-area: status; justify-self: end; }
+.abn-zeile-menue { grid-area: menu; }
+.abn-zeile-titel { font-size: 18px; font-weight: 500; line-height: 1.25; }
+.abn-zeile-titel.is-knopf { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 18px; font-weight: 500; line-height: 1.25; text-align: left; cursor: pointer; }
+.abn-chevron { flex: none; color: var(--fg-muted); transition: transform .15s; }
+.abn-chevron.is-offen { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .abn-chevron { transition: none; } }
+.abn-zeile-unter { font-size: 13px; color: var(--fg-muted); }
+.abn-zeile-einzug { margin-left: var(--abn-einzug); }
+.abn-zeile-lang { margin-top: 8px; margin-bottom: 0; }
+.abn-zeile-menue .abn-menue-btn { display: block; }
+.abn-zeile :is(button, input):focus-visible,
+.abn-fuss button:focus-visible, .abn-menue-btn:focus-visible, .abn-link-btn:focus-visible, .abn-text-link:focus-visible,
+.abn-cam:focus-within { outline: 2px solid var(--abn-messing-text); outline-offset: 2px; }
+
+/* Kamera-Knopf 52 × 52 (der Datei-Input liegt unsichtbar darüber und bleibt per Tab erreichbar) */
+.abn-cam { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 1px solid var(--border-strong); background: transparent; color: var(--fg-muted); cursor: pointer; }
+.abn-cam.is-ok { color: var(--abn-ok); border-color: var(--abn-ok); }
+.abn-cam.is-pflicht { color: var(--abn-messing-text); border: 2px solid var(--abn-messing-text); }
+.abn-cam-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+
+/* Status-Gruppe kompakt: 4 Knöpfe, verbunden, nur Symbol */
+.abn-begehung .abn-status.is-kompakt { display: inline-grid; grid-template-columns: repeat(4, 56px); gap: 0; width: auto; border: 1px solid var(--border-strong); }
+.abn-begehung .abn-status.is-kompakt .abn-st { width: 56px; height: 56px; min-height: 56px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-left: 1px solid var(--border-strong); background: transparent; color: var(--fg); }
+.abn-begehung .abn-status.is-kompakt .abn-st:first-child { border-left: 0; }
+.abn-begehung .abn-status.is-kompakt .abn-st:hover:not(:disabled):not(.on) { background: var(--bg-alt); }
+.abn-begehung .abn-status.is-kompakt .abn-st .abn-st-icon { width: 24px; height: 24px; margin: 0; vertical-align: 0; }
+.abn-begehung .abn-status.is-kompakt .abn-st:focus-visible { outline: 2px solid var(--abn-messing-text); outline-offset: -3px; }
+.abn-begehung .abn-status.is-kompakt .abn-st.is-io.on { background: var(--abn-ok); color: var(--abn-solid-on); }
+.abn-begehung .abn-status.is-kompakt .abn-st.is-mangel.on { background: var(--abn-rot); color: var(--abn-solid-on); }
+.abn-begehung .abn-status.is-kompakt .abn-st.is-fehlt.on { background: var(--abn-fehlt-solid); color: var(--abn-fehlt-on); }
+.abn-begehung .abn-status.is-kompakt .abn-st.is-nicht.on { background: var(--fg-muted); color: var(--bg); }
+.abn-begehung .abn-status.is-kompakt.is-klein { grid-template-columns: repeat(4, 48px); }
+.abn-begehung .abn-status.is-kompakt.is-klein .abn-st { width: 48px; height: 48px; min-height: 48px; }
+.abn-begehung .abn-status.is-kompakt.is-klein .abn-st .abn-st-icon { width: 20px; height: 20px; }
+
+/* Prüfpunkte: schmale Zeilen, eingerückt */
+.abn-pp-liste { list-style: none; padding: 0; margin-top: 8px; margin-bottom: 0; }
+.abn-pp { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--abn-linie); }
+.abn-pp.is-fehlt { background: var(--abn-fehlt-bg); box-shadow: inset 4px 0 0 var(--abn-fehlt-solid); padding-left: 12px; }
+.abn-pp-text { flex: 1; min-width: 0; display: flex; align-items: center; font-size: 16px; }
+.abn-pp-weg { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--fg-muted); font-size: 18px; cursor: pointer; }
+.abn-pp-weg:hover { color: var(--fg); }
+.abn-zeile .abn-punkt-neu { margin-top: 8px; }
+
+/* Objektfotos und Mangel-Block: Miniaturen 56 × 56 */
+.abn-zeile-fotos, .abn-zeile-mangel-fotos { display: flex; flex-wrap: wrap; gap: 14px; }
+.abn-zeile-fotos { margin-top: 8px; }
+.abn-zeile .abn-foto.abn-mini, .abn-zeile .abn-img-ph { width: 56px; height: 56px; object-fit: cover; }
+.abn-zeile .abn-objektfoto-weg { top: -14px; right: -14px; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; background: transparent; font-size: 0; }
+.abn-zeile .abn-objektfoto-weg::before { content: "×"; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(14, 14, 13, 0.8); color: #fff; font-size: 16px; line-height: 1; }
+.abn-zeile-mangel { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; padding: 10px 12px; background: var(--surface-cream); color: var(--fg); border-left: 3px solid var(--abn-rot); }
+.abn-zeile-mangel.is-fehlt { background: var(--abn-fehlt-bg); border-left-color: var(--abn-fehlt-solid); }
+.abn-zeile-mangel-text { flex: 1 1 200px; min-width: 0; font-size: 15px; }
+.abn-zeile-mangel-text p { margin: 0; }
+.abn-zeile-frist { font-size: 13px; color: var(--fg-muted); }
+.abn-zeile-mangel-aktion { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-left: auto; }
+.abn-text-link { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; }
+.abn-text-link.is-dezent { color: var(--fg-muted); }
+
+/* Ende der Liste */
+.abn-listenende { display: grid; gap: 4px; }
+.abn-listenende-links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.abn-listenende-nav { display: flex; justify-content: space-between; gap: 16px; }
+.abn-listenende-nav .abn-link-btn { color: var(--fg-muted); font-size: 14px; text-decoration: none; }
+.abn-listenende-nav .abn-link-btn:hover { color: var(--fg); text-decoration: underline; }
+
+/* Fußleiste (sticky) */
+.abn-fuss { position: sticky; bottom: 0; z-index: 15; background: var(--bg); }
+.abn-fuss .abn-rueck { margin: 0; border-width: 1px 0 0; }
+.abn-fuss-leiste { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border-strong); }
+.abn-fuss-leiste .aus-btn { min-height: 52px; }
+.abn-fuss-haupt { flex: 1; }
+.abn-fuss-info { font-weight: 500; }
+
+/* Unter 600 px: Status-Gruppe in eine zweite Zeile, volle Breite, 4 Spalten; Kamera und ⋯ bleiben oben rechts */
+@media (max-width: 600px) {
+  .abn-zeile-haupt { grid-template-columns: 44px 36px minmax(0, 1fr) 52px 52px; grid-template-areas: "check nr text cam menu" "status status status status status"; }
+  .abn-zeile.is-gesperrt .abn-zeile-haupt { grid-template-columns: 36px minmax(0, 1fr); grid-template-areas: "nr text" "status status"; }
+  .abn-zeile-status { justify-self: stretch; }
+  .abn-zeile-status .abn-chip { justify-self: start; }
+  .abn-begehung .abn-zeile-status .abn-status.is-kompakt { display: grid; width: 100%; grid-template-columns: repeat(4, 1fr); }
+  .abn-begehung .abn-zeile-status .abn-status.is-kompakt .abn-st { width: auto; }
+}
+.abn-begehung { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 600px) {
+  .abn-raum-seite > .abn-fort { flex-wrap: wrap; row-gap: 4px; }
+  .abn-raum-seite > .abn-fort .abn-balken { flex: 1 1 100%; }
+  .abn-raum-seite > .abn-fort .abn-fort-text { flex-wrap: wrap; white-space: normal; }
+}

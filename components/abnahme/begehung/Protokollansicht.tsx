@@ -283,8 +283,8 @@ export function Protokollansicht({ id }: { id: string }) {
   const kopf = (
     <header className="abn-bar">
       <div className="abn-bar-title">
-        <span className="aus-mono">{kommissionAnzeige(doc.kommissionNr, "de")}</span> · {doc.kunde}
-        {doc.titel && <span className="aus-muted"> · {doc.titel}</span>}
+        <div className="abn-bar-sub"><span className="aus-mono">{kommissionAnzeige(doc.kommissionNr, "de")}</span>{doc.titel ? ` · ${doc.titel}` : ""}</div>
+        <div className="abn-bar-kunde">{doc.kunde}</div>
       </div>
       <SyncBadge eintrag={eintrag} online={online} />
     </header>
@@ -635,9 +635,35 @@ function StatusIcon({ art }: { art: "io" | "mangel" | "fehlt" | "nicht" }) {
   );
 }
 
+const STATUS_TEXT = { io: "i. O.", mangel: "Mangel", fehlt: "fehlt", nicht: "nicht prüfbar" } as const;
+
 function StatusKnoepfe({
-  status, gesperrt, onIo, onMangel, onFehlt, onNicht,
-}: { status: string; gesperrt: boolean; onIo: () => void; onMangel: () => void; onFehlt: () => void; onNicht: () => void }) {
+  status, gesperrt, onIo, onMangel, onFehlt, onNicht, kompakt, klein,
+}: { status: string; gesperrt: boolean; onIo: () => void; onMangel: () => void; onFehlt: () => void; onNicht: () => void; kompakt?: boolean; klein?: boolean }) {
+  if (kompakt) {
+    // Nur Symbole, verbunden in einem Rahmen; Text steckt in aria-label/title, der aktive Knopf trägt aria-pressed.
+    const knopf = (art: keyof typeof STATUS_TEXT, aktiv: boolean, klick: () => void) => (
+      <button
+        type="button"
+        disabled={gesperrt}
+        className={`abn-st is-${art === "nicht" ? "nicht" : art}${aktiv ? " on" : ""}`}
+        aria-label={STATUS_TEXT[art]}
+        title={STATUS_TEXT[art]}
+        aria-pressed={aktiv}
+        onClick={klick}
+      >
+        <StatusIcon art={art} />
+      </button>
+    );
+    return (
+      <div className={`abn-status is-kompakt${klein ? " is-klein" : ""}`} role="group" aria-label="Status">
+        {knopf("io", status === "io", onIo)}
+        {knopf("mangel", status === "mangel", onMangel)}
+        {knopf("fehlt", status === "fehlt", onFehlt)}
+        {knopf("nicht", status === "nicht_pruefbar", onNicht)}
+      </div>
+    );
+  }
   return (
     <div className="abn-status" role="group" aria-label="Status">
       <button type="button" disabled={gesperrt} className={`abn-st is-io${status === "io" ? " on" : ""}`} onClick={onIo}><StatusIcon art="io" />i. O.</button>
@@ -688,10 +714,11 @@ function RaumSeite({
   const f = fortschritt(positionen);
   // Wisch-Start. Wird bei jedem pointerdown zuerst zurückgesetzt und bei pointercancel/-leave verworfen: Beim Scrollen per
   // Touch feuert der Browser pointercancel statt pointerup – ein stehengebliebener Startpunkt ließ den nächsten Tipp
-  // (z. B. „+ Eigene Position hinzufügen“) als Wischer zählen und sprang in einen anderen Raum.
+  // (z. B. „+ Position“) als Wischer zählen und sprang in einen anderen Raum.
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const [bearbeiten, setBearbeiten] = useState(false);
   const [raumName, setRaumName] = useState(true);
+  const [bemerkungOffen, setBemerkungOffen] = useState(false);
   const [rueck, setRueck] = useState<{ anzahl: number; refs: ItemRef[] } | null>(null);
   // Raumname kurz einblenden (Orientierung nach dem Raumwechsel); Rückgängig-Hinweis 6 s.
   useEffect(() => {
@@ -705,12 +732,25 @@ function RaumSeite({
   }, [rueck]);
   const weiter = naechsterOffenerPunkt(doc, raum.id);
 
+  // Offene Punkte der Positionen dieses Raums (Grundlage für „Rest i. O. (n)“, n = offene Positionen).
+  const offeneRefs = useMemo(() => {
+    const refs: ItemRef[] = [];
+    for (const p of positionen) {
+      if (p.pruefpunkte.length === 0) { if (p.status === "offen") refs.push({ positionId: p.id, pruefpunktId: null }); }
+      else for (const k of p.pruefpunkte) if (k.status === "offen") refs.push({ positionId: p.id, pruefpunktId: k.id });
+    }
+    return refs;
+  }, [positionen]);
+  const offenePositionen = new Set(offeneRefs.map((r) => r.positionId)).size;
+
   function toggle(id: string) {
     const n = new Set(auswahl);
     if (n.has(id)) n.delete(id);
     else n.add(id);
     setAuswahl(n);
   }
+
+  const zeigeBemerkung = gesperrt ? Boolean(raum.bemerkung) : Boolean(raum.bemerkung) || bemerkungOffen;
 
   return (
     <section
@@ -762,44 +802,10 @@ function RaumSeite({
         </details>
       )}
 
-      {!gesperrt && (
-        <div className="abn-bulk">
-          <button
-            type="button"
-            className="aus-btn aus-btn-secondary"
-            disabled={f.offen === 0}
-            onClick={() => {
-              const refs: ItemRef[] = [];
-              for (const p of positionen) {
-                if (p.pruefpunkte.length === 0) { if (p.status === "offen") refs.push({ positionId: p.id, pruefpunktId: null }); }
-                else for (const k of p.pruefpunkte) if (k.status === "offen") refs.push({ positionId: p.id, pruefpunktId: k.id });
-              }
-              const anzahl = new Set(refs.map((r) => r.positionId)).size;
-              onAlleIo();
-              setRueck({ anzahl, refs });
-            }}
-          >Alle Positionen im Raum i. O.</button>
-          {auswahl.size > 0 && (
-            <>
-              <span>{auswahl.size} gewählt:</span>
-              <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onMehrere("io")}>i. O.</button>
-              <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onMehrere("nicht_pruefbar")}>nicht prüfbar</button>
-              <button type="button" className="aus-btn aus-btn-quiet" onClick={() => setAuswahl(new Set())}>Auswahl aufheben</button>
-            </>
-          )}
-        </div>
-      )}
-      {rueck && (
-        <p className="abn-rueck" role="status">
-          {rueck.anzahl} Position{rueck.anzahl === 1 ? "" : "en"} auf i. O. gesetzt
-          <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm" onClick={() => { onAlleIoZurueck(rueck.refs); setRueck(null); }}>Rückgängig</button>
-        </p>
-      )}
-
       {positionen.length === 0 && <p className="aus-muted">Keine abnahmerelevanten Positionen in diesem Raum.</p>}
-      <ul className="abn-pos-liste">
+      <ul className="abn-zeilen">
         {positionen.map((p, idx) => (
-          <PositionKarte
+          <PositionZeile
             key={p.id}
             ersteImRaum={idx === 0}
             letzteImRaum={idx === positionen.length - 1}
@@ -822,31 +828,92 @@ function RaumSeite({
           />
         ))}
       </ul>
-      {!gesperrt && (
-        <div className="aus-actions">
-          <button type="button" className="aus-btn aus-btn-secondary" onClick={onNeuePosition}>+ Position</button>
+
+      <div className="abn-listenende">
+        {!gesperrt && (
+          <div className="abn-listenende-links">
+            <button type="button" className="abn-link-btn" onClick={onNeuePosition}>+ Position</button>
+            {!zeigeBemerkung && <button type="button" className="abn-link-btn" onClick={() => setBemerkungOffen(true)}>+ Bemerkung zum Raum</button>}
+          </div>
+        )}
+        {zeigeBemerkung && (
+          <label className="aus-field">
+            <span className="aus-label">Bemerkung zum Raum</span>
+            <EntprelltTextarea className="aus-textarea" rows={3} autoFocus={bemerkungOffen && !raum.bemerkung} disabled={gesperrt} wert={raum.bemerkung} onWert={onBemerkung} />
+          </label>
+        )}
+        <div className="abn-listenende-nav">
+          <button type="button" className="abn-link-btn" onClick={() => onNavigiere(-1)}>← {erster ? "Übersicht" : "Zurück"}</button>
+          {!letzter && <button type="button" className="abn-link-btn" onClick={() => onNavigiere(1)}>Nächster Raum →</button>}
         </div>
-      )}
+      </div>
 
-      <label className="aus-field">
-        <span className="aus-label">Bemerkung zum Raum</span>
-        <EntprelltTextarea className="aus-textarea" rows={3} disabled={gesperrt} wert={raum.bemerkung} onWert={onBemerkung} />
-      </label>
-
-      <div className="abn-pager">
-        <button type="button" className="aus-btn aus-btn-primary aus-btn-lg abn-pager-haupt" onClick={() => (weiter ? onWeiter(weiter) : onAbschluss())}>
-          {weiter ? "Weiter zum nächsten offenen Punkt →" : "Zum Abschluss →"}
-        </button>
-        <div className="abn-pager-neben">
-          <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onNavigiere(-1)}>← {erster ? "Übersicht" : "Zurück"}</button>
-          {!letzter && <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onNavigiere(1)}>Nächster Raum →</button>}
+      <div className="abn-fuss">
+        {rueck && !gesperrt && (
+          <p className="abn-rueck" role="status">
+            {rueck.anzahl} Position{rueck.anzahl === 1 ? "" : "en"} auf i. O. gesetzt
+            <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm" onClick={() => { onAlleIoZurueck(rueck.refs); setRueck(null); }}>Rückgängig</button>
+          </p>
+        )}
+        <div className="abn-fuss-leiste">
+          {gesperrt ? (
+            <>
+              <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onNavigiere(-1)}>← {erster ? "Übersicht" : "Zurück"}</button>
+              <button type="button" className="aus-btn aus-btn-primary abn-fuss-haupt" onClick={() => onNavigiere(1)}>{letzter ? "Zum Dokument →" : "Nächster Raum →"}</button>
+            </>
+          ) : auswahl.size > 0 ? (
+            <>
+              <span className="abn-fuss-info">{auswahl.size} gewählt:</span>
+              <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onMehrere("io")}>i. O.</button>
+              <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onMehrere("nicht_pruefbar")}>nicht prüfbar</button>
+              <button type="button" className="aus-btn aus-btn-quiet" onClick={() => setAuswahl(new Set())}>Auswahl aufheben</button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="aus-btn aus-btn-secondary"
+                disabled={offenePositionen === 0}
+                onClick={() => {
+                  const refs = offeneRefs;
+                  onAlleIo();
+                  setRueck({ anzahl: offenePositionen, refs });
+                }}
+              >Rest i. O. ({offenePositionen})</button>
+              <button type="button" className="aus-btn aus-btn-primary abn-fuss-haupt" onClick={() => (weiter ? onWeiter(weiter) : onAbschluss())}>
+                {weiter ? "Nächster offener Punkt →" : "Zum Abschluss →"}
+              </button>
+            </>
+          )}
         </div>
       </div>
     </section>
   );
 }
 
-function PositionKarte({
+function FotoKnopf({ farbe, onDateien }: { farbe: "ok" | "pflicht" | "neutral"; onDateien: (d: File[]) => void }) {
+  return (
+    <span className={`abn-cam is-${farbe}`}>
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></svg>
+      <input
+        type="file"
+        accept="image/*"
+        capture="environment"
+        multiple
+        aria-label="Foto aufnehmen"
+        title="Foto aufnehmen"
+        className="abn-cam-input"
+        onChange={(e) => {
+          const dateien = Array.from(e.target.files ?? []);
+          e.target.value = "";
+          if (dateien.length) onDateien(dateien);
+        }}
+      />
+    </span>
+  );
+}
+
+function PositionZeile({
   doc, vorschlaege, pos, gesperrt, gewaehlt, onToggle, onItem, onMangel, onMangelWeg, onNeuerPunkt, onPunktWeg, onPositionWeg, onObjektFotos, onObjektFotoWeg, ersteImRaum, letzteImRaum, onBearbeiten, onVerschieben,
 }: {
   vorschlaege: string[];
@@ -873,57 +940,85 @@ function PositionKarte({
   const mangelListe = doc.maengel.filter((m) => m.positionId === pos.id);
   const [neuerPunkt, setNeuerPunkt] = useState("");
   const [punktOffen, setPunktOffen] = useState(false);
+  const [langOffen, setLangOffen] = useState(false);
   const objektFotos = objektFotosVon(doc, pos.id);
   const tags = vorschlaege.filter((t) => !pos.pruefpunkte.some((k) => k.textDe.trim().toLocaleLowerCase("de") === t.toLocaleLowerCase("de"))).slice(0, 16);
+  const mitPunkten = pos.pruefpunkte.length > 0;
+  const fotoFehlt = status === "io" && objektFotos.length === 0;
+  const fotoText = objektFotos.length === 1 ? "Foto vorhanden" : objektFotos.length > 1 ? `${objektFotos.length} Fotos` : "";
+  const unterzeile: React.ReactNode[] = [];
+  if (pos.menge || pos.einheit) unterzeile.push(<span key="menge">{`${pos.menge ?? ""} ${pos.einheit ?? ""}`.trim()}</span>);
+  if (fotoText) unterzeile.push(<span key="foto">{fotoText}</span>);
+  else if (fotoFehlt) unterzeile.push(<span key="foto" className="abn-messing">Foto fehlt</span>);
+  if (mitPunkten) unterzeile.push(<span key="pp">{pos.pruefpunkte.length} Prüfpunkt{pos.pruefpunkte.length === 1 ? "" : "e"}</span>);
+
+  const menuEintraege = [
+    { text: "Position bearbeiten", onClick: onBearbeiten },
+    { text: "Prüfpunkt hinzufügen", onClick: () => setPunktOffen(true) },
+    { text: "Nach oben", onClick: () => onVerschieben(-1), disabled: ersteImRaum },
+    { text: "Nach unten", onClick: () => onVerschieben(1), disabled: letzteImRaum },
+    { text: "Position löschen", gefahr: true, onClick: onPositionWeg },
+  ];
 
   return (
-    <li id={`pos-${pos.id}`} className={`abn-pos-karte s-${status}`}>
-      <div className="abn-pos-kopf">
+    <li id={`pos-${pos.id}`} className={`abn-zeile s-${status}${gesperrt ? " is-gesperrt" : ""}`}>
+      <div className="abn-zeile-haupt">
         {!gesperrt && (
-          <label className="abn-check" aria-label={`Position ${pos.nr} auswählen`}>
+          <label className="abn-check abn-zeile-check" aria-label={`Position ${pos.nr} auswählen`}>
             <input type="checkbox" checked={gewaehlt} onChange={onToggle} />
           </label>
         )}
-        <div className="abn-pos-text">
-          <div className="abn-pos-titel"><span className="aus-mono">{pos.nr}</span> {pos.titel}</div>
-          {(pos.menge || pos.einheit) && <div className="aus-muted">{pos.menge} {pos.einheit}</div>}
+        <span className="abn-zeile-nr aus-mono">{pos.nr}</span>
+        <div className="abn-zeile-text">
+          {pos.langtext ? (
+            <button type="button" className="abn-zeile-titel is-knopf" aria-expanded={langOffen} onClick={() => setLangOffen((o) => !o)}>
+              <span>{pos.titel}</span>
+              <svg className={`abn-chevron${langOffen ? " is-offen" : ""}`} viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+          ) : (
+            <div className="abn-zeile-titel">{pos.titel}</div>
+          )}
+          {unterzeile.length > 0 && (
+            <div className="abn-zeile-unter">
+              {unterzeile.map((u, i) => <span key={i}>{i > 0 && <span aria-hidden="true"> · </span>}{u}</span>)}
+            </div>
+          )}
         </div>
-        {pos.pruefpunkte.length > 0 && <span className={`abn-chip s-${status}`}>{STATUS_LABEL.de[status]}</span>}
+        {!gesperrt && <FotoKnopf farbe={objektFotos.length > 0 ? "ok" : fotoFehlt ? "pflicht" : "neutral"} onDateien={onObjektFotos} />}
+        <div className="abn-zeile-status">
+          {mitPunkten ? (
+            <span className={`abn-chip s-${status}`}>{STATUS_LABEL.de[status]}</span>
+          ) : (
+            <StatusKnoepfe
+              kompakt
+              status={pos.status}
+              gesperrt={gesperrt}
+              onIo={() => onItem(ganz, "io")}
+              onMangel={() => onMangel(ganz, pos.titel, "mangel")}
+              onFehlt={() => onMangel(ganz, pos.titel, "fehlt")}
+              onNicht={() => onItem(ganz, "nicht_pruefbar")}
+            />
+          )}
+        </div>
         {!gesperrt && (
-          <KartenMenue label={`Position ${pos.nr} verwalten`} eintraege={[
-            { text: "Position bearbeiten", onClick: onBearbeiten },
-            { text: "Nach oben", onClick: () => onVerschieben(-1), disabled: ersteImRaum },
-            { text: "Nach unten", onClick: () => onVerschieben(1), disabled: letzteImRaum },
-            { text: "Position löschen", gefahr: true, onClick: onPositionWeg },
-          ]} />
+          <div className="abn-zeile-menue">
+            <KartenMenue label={`Position ${pos.nr} verwalten`} eintraege={menuEintraege} />
+          </div>
         )}
       </div>
-      {pos.langtext && (
-        <details className="abn-langtext">
-          <summary>Langtext</summary>
-          <pre className="abn-pre">{pos.langtext}</pre>
-        </details>
-      )}
 
-      {pos.pruefpunkte.length === 0 ? (
-        <StatusKnoepfe
-          status={pos.status}
-          gesperrt={gesperrt}
-          onIo={() => onItem(ganz, "io")}
-          onMangel={() => onMangel(ganz, pos.titel, "mangel")}
-          onFehlt={() => onMangel(ganz, pos.titel, "fehlt")}
-          onNicht={() => onItem(ganz, "nicht_pruefbar")}
-        />
-      ) : (
-        <ul className="abn-pruef">
+      {pos.langtext && langOffen && <pre className="abn-pre abn-zeile-einzug abn-zeile-lang">{pos.langtext}</pre>}
+
+      {mitPunkten && (
+        <ul className="abn-pp-liste abn-zeile-einzug">
           {pos.pruefpunkte.map((k) => {
             const ref: ItemRef = { positionId: pos.id, pruefpunktId: k.id };
             return (
-              <li key={k.id} className={k.status === "fehlt" ? "is-fehlt" : undefined}>
-                <span className="abn-pruef-text">
+              <li key={k.id} className={`abn-pp${k.status === "fehlt" ? " is-fehlt" : ""}`}>
+                <span className="abn-pp-text">
                   {k.textDe}
                   {!gesperrt && (
-                    <button type="button" className="abn-weg" aria-label={`Prüfpunkt „${k.textDe}“ entfernen`} title="Prüfpunkt entfernen" onClick={() => {
+                    <button type="button" className="abn-pp-weg" aria-label={`Prüfpunkt „${k.textDe}“ entfernen`} title="Prüfpunkt entfernen" onClick={() => {
                       // Nur nachfragen, wenn schon etwas erfasst wurde (Status gesetzt oder Mangel/Fotos vorhanden).
                       const belegt = k.status !== "offen" || mangelListe.some((m) => m.pruefpunktId === k.id);
                       if (belegt && !window.confirm(`Prüfpunkt „${k.textDe}“ samt Status, Mangel und Fotos entfernen?`)) return;
@@ -932,6 +1027,8 @@ function PositionKarte({
                   )}
                 </span>
                 <StatusKnoepfe
+                  kompakt
+                  klein
                   status={k.status}
                   gesperrt={gesperrt}
                   onIo={() => onItem(ref, "io")}
@@ -945,95 +1042,65 @@ function PositionKarte({
         </ul>
       )}
 
-      {(!gesperrt || objektFotos.length > 0) && (
-        <div className="abn-objektfoto">
-          <div className="abn-objektfoto-kopf">
-            <span className="abn-objektfoto-titel">Foto vom Objekt</span>
-            {!gesperrt && (
-              <label className="aus-btn aus-btn-secondary aus-btn-sm abn-objektfoto-btn">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></svg>
-                Foto aufnehmen
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  multiple
-                  className="abn-objektfoto-input"
-                  onChange={(e) => {
-                    const dateien = Array.from(e.target.files ?? []);
-                    e.target.value = "";
-                    if (dateien.length) onObjektFotos(dateien);
-                  }}
-                />
-              </label>
-            )}
-            {!gesperrt && status === "io" && objektFotos.length === 0 && <span className="abn-muted">i. O.: bitte das Objekt fotografieren</span>}
-          </div>
-          {objektFotos.length > 0 && (
-            <div className="abn-fotos">
-              {objektFotos.map((f) => (
-                <span className="abn-objektfoto-item" key={f.id}>
-                  <BlobImg id={f.id} alt={`Foto ${pos.titel}`} className="abn-foto" />
-                  {!gesperrt && (
-                    <button type="button" className="abn-objektfoto-weg" aria-label="Foto entfernen" title="Foto entfernen" onClick={() => onObjektFotoWeg(f.id)}>×</button>
-                  )}
-                </span>
-              ))}
+      {!gesperrt && punktOffen && (
+        <div className="abn-punkt-neu abn-zeile-einzug">
+          <input
+            className="aus-input"
+            autoFocus
+            placeholder="Neuer Prüfpunkt …"
+            value={neuerPunkt}
+            onChange={(e) => setNeuerPunkt(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && neuerPunkt.trim()) { onNeuerPunkt(neuerPunkt); setNeuerPunkt(""); setPunktOffen(false); }
+              if (e.key === "Escape") { setNeuerPunkt(""); setPunktOffen(false); }
+            }}
+          />
+          <button type="button" className="aus-btn aus-btn-secondary" disabled={!neuerPunkt.trim()} onClick={() => { onNeuerPunkt(neuerPunkt); setNeuerPunkt(""); setPunktOffen(false); }}>Hinzufügen</button>
+          <button type="button" className="aus-btn aus-btn-quiet" onClick={() => { setNeuerPunkt(""); setPunktOffen(false); }}>Fertig</button>
+          {tags.length > 0 && (
+            <div className="abn-tags">
+              {tags.map((t) => <button key={t} type="button" className="abn-tag" onClick={() => onNeuerPunkt(t)}>+ {t}</button>)}
             </div>
           )}
         </div>
       )}
 
-      {!gesperrt && (
-        punktOffen ? (
-          <div className="abn-punkt-neu">
-            <input
-              className="aus-input"
-              autoFocus
-              placeholder="Neuer Prüfpunkt …"
-              value={neuerPunkt}
-              onChange={(e) => setNeuerPunkt(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && neuerPunkt.trim()) { onNeuerPunkt(neuerPunkt); setNeuerPunkt(""); setPunktOffen(false); }
-                if (e.key === "Escape") { setNeuerPunkt(""); setPunktOffen(false); }
-              }}
-            />
-            <button type="button" className="aus-btn aus-btn-secondary" disabled={!neuerPunkt.trim()} onClick={() => { onNeuerPunkt(neuerPunkt); setNeuerPunkt(""); setPunktOffen(false); }}>Hinzufügen</button>
-            <button type="button" className="aus-btn aus-btn-quiet" onClick={() => { setNeuerPunkt(""); setPunktOffen(false); }}>Fertig</button>
-            {tags.length > 0 && (
-              <div className="abn-tags">
-                {tags.map((t) => <button key={t} type="button" className="abn-tag" onClick={() => onNeuerPunkt(t)}>+ {t}</button>)}
+      {objektFotos.length > 0 && (
+        <div className="abn-zeile-fotos abn-zeile-einzug">
+          {objektFotos.map((f) => (
+            <span className="abn-objektfoto-item" key={f.id}>
+              <BlobImg id={f.id} alt={`Foto ${pos.titel}`} className="abn-foto abn-mini" />
+              {!gesperrt && (
+                <button type="button" className="abn-objektfoto-weg" aria-label="Foto entfernen" title="Foto entfernen" onClick={() => onObjektFotoWeg(f.id)}>×</button>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {mangelListe.map((m) => {
+        const art = mangelArt(doc, m);
+        const fotos = doc.fotos.filter((f) => f.mangelId === m.id);
+        return (
+          <div className={`abn-zeile-mangel abn-zeile-einzug${art === "fehlt" ? " is-fehlt" : ""}`} key={m.id}>
+            {fotos.length > 0 && (
+              <div className="abn-zeile-mangel-fotos">
+                {fotos.map((f) => <BlobImg key={f.id} id={f.id} alt="Foto zum Mangel" className="abn-foto abn-mini" />)}
+              </div>
+            )}
+            <div className="abn-zeile-mangel-text">
+              <p><strong>{art === "fehlt" ? "Fehlt" : "Mangel:"}</strong>{art === "fehlt" && /^(fehlt|missing)$/i.test(m.text.trim()) ? "" : <> {m.text}</>}</p>
+              {m.frist && <p className="abn-zeile-frist">Frist {m.frist}</p>}
+            </div>
+            {!gesperrt && (
+              <div className="abn-zeile-mangel-aktion">
+                <button type="button" className="abn-text-link" onClick={() => onMangel({ positionId: m.positionId!, pruefpunktId: m.pruefpunktId }, pos.titel, art)}>Bearbeiten</button>
+                <button type="button" className="abn-text-link is-dezent" onClick={() => onMangelWeg(m.id)}>{art === "fehlt" ? "Eintrag löschen" : "Mangel löschen"}</button>
               </div>
             )}
           </div>
-        ) : (
-          <button type="button" className="abn-link-btn" onClick={() => setPunktOffen(true)}>+ Prüfpunkt</button>
-        )
-      )}
-
-      {mangelListe.map((m) => (
-        <div className={`abn-mangel${mangelArt(doc, m) === "fehlt" ? " is-fehlt" : ""}`} key={m.id}>
-          <p><strong>{mangelArt(doc, m) === "fehlt" ? "Fehlt" : "Mangel:"}</strong>{mangelArt(doc, m) === "fehlt" && /^(fehlt|missing)$/i.test(m.text.trim()) ? "" : <> {m.text}</>}{m.frist && <span className="aus-muted"> · Frist {m.frist}</span>}</p>
-          <div className="abn-fotos">
-            {doc.fotos.filter((f) => f.mangelId === m.id).map((f) => <BlobImg key={f.id} id={f.id} alt="Foto zum Mangel" className="abn-foto" />)}
-          </div>
-          {!gesperrt && (
-            <button
-              type="button"
-              className="aus-btn aus-btn-quiet aus-btn-sm"
-              onClick={() => onMangel({ positionId: m.positionId!, pruefpunktId: m.pruefpunktId }, pos.titel, mangelArt(doc, m))}
-            >
-              {mangelArt(doc, m) === "fehlt" ? "Eintrag bearbeiten" : "Mangel bearbeiten"}
-            </button>
-          )}
-          {!gesperrt && (
-            <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm abn-pos-loeschen" onClick={() => onMangelWeg(m.id)}>
-              {mangelArt(doc, m) === "fehlt" ? "Eintrag löschen" : "Mangel löschen"}
-            </button>
-          )}
-        </div>
-      ))}
-
+        );
+      })}
     </li>
   );
 }
