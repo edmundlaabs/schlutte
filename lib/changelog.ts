@@ -19,6 +19,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.10.3",
+    date: "03.12.2026",
+    changes: [
+      "Abnahme/Begehung: schlankere Positionskarten (⋯-Menü statt Werkzeugzeile, „+ Prüfpunkt“ inline, dezenteres ×), Raumseite mit Fortschrittsbalken, eingeklapptem Material und „Alle i. O.“ mit Rückgängig (6 s), Raumkarten mit Balken und Menü",
+      "Abnahme/Begehung: Hauptknopf „Weiter zum nächsten offenen Punkt“ (sonst „Zum Abschluss“), Raumname kurz eingeblendet, größere Statusknöpfe (56 px, 4 Spalten bzw. 2×2) und Touch-Ziele (52 px)",
+      "Abnahme/Abschluss: Karte „Mängel und offene Punkte“ vor den Unterschriften (nach Raum, mit Fotos, Tipp springt zur Position) und die Abschlussgründe kompakt oben",
+      "Abnahme: Menüpunkt „Regiebericht“ öffnet direkt das Formular; „Zur Begehung“ nach dem Anlegen erst, wenn das Protokoll auf dem Gerät offline liegt (sonst „Für Baustelle laden“); Ablage mit einem Knopf „Neues Protokoll“",
+      "Nur Darstellung und Navigation: keine Änderung an Datenmodell, Sync, PDFs oder bestehenden Protokollen",
+    ],
+  },
+  {
     version: "1.10.2",
     date: "03.12.2026",
     changes: [

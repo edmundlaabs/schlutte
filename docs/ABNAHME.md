@@ -131,6 +131,16 @@ Seite `/abnahme/protokoll/[id]/nachtraege` (Knopf „Nachträge öffnen“ bei d
 
 `lib/abnahme/pfade.ts`: deterministische Pfade (`pfadFuer`), Ableitung fehlender Pfade bei jedem Sync (`leitePfadeAb`), Warnung (`pfadWarnungen`, auch in der Sync-Antwort als `warnungen`), Meldung bei 413 (`uploadFehlerText`). Reparaturskript (nur lesend): `scripts/abnahme-reparatur-pfade.sql`.
 
+## Begehung UX (1.10.3)
+
+Reine Oberflächenänderung, keine Migration, keine Änderung an `ProtokollDoc`, `db.ts`, Sync, Abgleich, Mapping oder PDF.
+
+- **Karte:** `KartenMenue` („⋯“: bearbeiten, hoch, runter, löschen), `+ Prüfpunkt` inline (Enter/Escape), × fragt nur nach, wenn der Prüfpunkt schon Status/Mangel hat. Status-Chip nur bei Positionen mit Prüfpunkten.
+- **Raum:** Raum-⋯, Balken „x von y geprüft“ (`FortschrittZeile`, Mangel/fehlt nur > 0, rot), Material zugeklappt, „Alle Positionen i. O.“ mit „Rückgängig“ (6 s, nur Punkte, die jetzt noch i. O. sind).
+- **Pager:** `naechsterOffenerPunkt(doc, raumId, positionId?)` in `lib/abnahme/logic.ts` (rein lesend, umlaufend); „Weiter zum nächsten offenen Punkt →“ nutzt `scrollZiel`.
+- **Abschluss:** Karte „Mängel und offene Punkte“ aus `doc.maengel` (gleiche Quelle wie die PDF-Mängelliste), Abschlussgründe oben.
+- **Navigation:** Menüpunkt Regiebericht → `/abnahme/begehung?neu=regie` (`isNavItemActive` kennt Query und `nichtBei`); „Zur Begehung“ nur bei `offline === "ok"`; Ablage mit „Neues Protokoll“ (`/abnahme/neu`).
+
 ## Dateiübersicht (1.10.2)
 
 `DateienUebersicht` (Ablage unter der Liste, Protokollseite): je Kommission zugeklappt „Dateien (n · xx MB)“, darin je Abnahme die aktuelle Fassung (intern, Mail-Fassung `?art=mail`, Profacto-Original, Nachtragsliste, Regiebericht), „Ältere Fassungen (n)“ aus `abnahme_pdf_historie`, Fotos nur als Summe. Größen aus `abnahme_dateigroessen` (rein lesend, eine Abfrage je Seite). Logik: `lib/abnahme/dateien.ts`. Kein Löschen.
