@@ -131,6 +131,18 @@ Seite `/abnahme/protokoll/[id]/nachtraege` (Knopf „Nachträge öffnen“ bei d
 
 `lib/abnahme/pfade.ts`: deterministische Pfade (`pfadFuer`), Ableitung fehlender Pfade bei jedem Sync (`leitePfadeAb`), Warnung (`pfadWarnungen`, auch in der Sync-Antwort als `warnungen`), Meldung bei 413 (`uploadFehlerText`). Reparaturskript (nur lesend): `scripts/abnahme-reparatur-pfade.sql`.
 
+## Begehung kompakt (1.11.1)
+
+Reine Oberflächenänderung der Raum-Seite (Design-Variante „1 · Kompakte Liste“). Keine Migration, kein Eingriff in `ProtokollDoc`, `lib/abnahme/offline/*`, Abgleich, Mapping, Sync, `abschluss.ts`; geändert sind nur `components/abnahme/begehung/Protokollansicht.tsx` und `styles/abnahme.css`.
+
+- **Zeile statt Karte:** `PositionZeile` (ersetzt `PositionKarte`): Checkbox · Nr. · Titel mit Unterzeile (Menge · Foto-Hinweis · „n Prüfpunkte“) · Kamera 52 px · `StatusKnoepfe kompakt` (4 × 56 px, nur Symbol, `aria-label`/`title`/`aria-pressed`) · ⋯. Tipp auf den Titel klappt den Langtext auf. Prüfpunkte, Objektfotos und Mangel-/fehlt-Block stehen eingerückt darunter, Miniaturen 56 px.
+- **⋯-Menü der Position:** bearbeiten · Prüfpunkt hinzufügen (öffnet das Inline-Feld mit Tag-Vorschlägen) · nach oben/unten · löschen. Der Dauer-Link „+ Prüfpunkt“ und der Block „Foto vom Objekt“ entfallen.
+- **Fußleiste (sticky):** „Rest i. O. (n)“ (= bisherige Aktion „Alle Positionen im Raum i. O.“, mit Rückgängig 6 s direkt darüber) und „Nächster offener Punkt →“/„Zum Abschluss →“ (`naechsterOffenerPunkt`, unverändert). Bei Mehrfachauswahl „n gewählt: i. O. · nicht prüfbar · Auswahl aufheben“, bei gesperrten Protokollen nur Navigation. `abn-pager` ist entfernt; `scroll-margin-bottom` an der Zeile berücksichtigt die Fußleiste.
+- **Listenende:** „+ Position“ und „+ Bemerkung zum Raum“ (Textfeld erscheint bei vorhandener Bemerkung oder nach Tipp), darunter „← Zurück/Übersicht“ und „Nächster Raum →“.
+- **Kopf/Reiter:** Kunde 22 px, darüber „Kommission · Titel“; `SyncBadge` als Punkt + Text (Logik unverändert); Reiter als Text mit 2-px-Messing-Unterstrich, horizontal scrollbar. Gilt für alle Reiter; Übersicht, Offen-Liste, Kundenwünsche und Abschluss sind inhaltlich unverändert.
+- **Unter 600 px:** Status-Gruppe in einer zweiten Zeile (4 Spalten), Kamera und ⋯ bleiben oben rechts.
+- **Prüfung (Playwright, Testprotokoll `a0000000-0000-4000-8000-000000000001`, lokale Testdaten):** 820×1180 und 834×1194, Rail und ohne Seitenleiste, Light und Dark: fünf Positionen ohne Mängel ohne Scrollen (vorher 2306 px Seitenhöhe); Kontraste der aktiven Status-Knöpfe 6,6–10,1:1; Tab-Reihenfolge Checkbox → (Titel) → Kamera → Status → ⋯. Screenshots: `Claude outputs/begehung-kompakt/`.
+
 ## Archiv: ZIP und Originalbilder (1.11.0)
 
 - **ZIP:** je Kommission in der Dateiübersicht „Gesamtpaket als ZIP“. `GET /api/abnahme/archiv?nr=|id=` liefert die Dateiliste mit kurzlebigen Links (ohne Vorschaubilder, mit Originalen, max. 1 GB); der Browser packt mit fflate (nur ablegen, keine Neukompression) und lädt herunter. Erst danach schreibt `POST /api/abnahme/archiv` das Protokoll (`abnahme_archiv_log`: Nutzer, Zeit, Dateianzahl, Bytes); die Dateianzahl muss zur Liste passen.

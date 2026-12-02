@@ -309,3 +309,15 @@ Die Tabellen wurden verifiziert und die Data-Schicht auf das reale Schema angepa
 - **Headless-Chromium:** `--blink-settings=preferredColorScheme=1` greift nicht; System-Dunkel nur mit der Emulation des Browser-Panes prüfen. Screenshots einer Seite mit asynchroner IndexedDB-Befüllung waren beim ersten Lauf leer (Wiederholung nötig).
 - **zsh:** `grep --include=*.ts` ohne Anführungszeichen scheitert an der Glob-Expansion.
 - **Wegwerf-Testgerüst** für Ansichten hinter dem Login nur unter einem Pfad, der den Auth-Proxy umgeht (`/p/…`), und danach wieder löschen.
+
+## Begehung kompakt (1.11.1)
+
+- **Version:** Der Auftrag nannte 1.10.5; `origin/main` stand beim Start schon auf 1.11.0, daher 1.11.1 (Reihenfolge im Changelog bleibt lückenlos).
+- **Prüfpunkt-Zeilen 48 px statt 56 px:** Die Status-Gruppe in den schmalen Prüfpunkt-Zeilen (`is-klein`) ist 48 × 48 px (Touchfläche ≥ 44 px), die Position-Zeile hat die geforderten 56 px.
+- **„nicht prüfbar“ aktiv:** gedämpfte Fläche (`--fg-muted`) statt reinem Sand, damit der Kontrast in Light und Dark ≥ 4,5:1 bleibt. Messing als Text nutzt `--abn-messing-text` (Light #7A5C2E, 5,5:1), da `--gd-brass` auf Paper nur ~3,3:1 hat.
+- **Mangel-Block-Fläche:** `--surface-cream` (Light: Creme, Dark: `--gd-charcoal`) statt fest `--gd-charcoal`, damit Light gleichwertig bleibt.
+- **Fußleiste:** In einem Grid-Container funktioniert `position: sticky` nicht (Grid-Bereich = Element), deshalb ist `.abn-raum-seite` ein Block mit Abständen statt Grid. `.abn-begehung` bekommt `minmax(0, 1fr)`, sonst weitete der nowrap-Fortschritt die Seite auf Handys auf 428 px.
+- **Alte CSS-Klassen** (`abn-pos-karte`, `abn-pager`, `abn-bulk`, …) bleiben vorerst im Stylesheet stehen (ungenutzt); Aufräumen als eigener Schritt.
+- **Nicht umgesetzt/offen:** Der Screenshot der Design-Vorlage fehlt, weil der Browser nicht bei claude.ai angemeldet war; Umsetzung nach den Maßen des Auftrags. Die Prüfung lief gegen einen temporären, nicht eingecheckten Prüfstand (Seite mit Testdaten in IndexedDB), nicht gegen die echte Begehung hinter dem Login.
+- **Lernpunkt:** Turbopack lehnt ein per Symlink eingebundenes `node_modules` ab (zweiter Dev-Server für den „Vorher“-Stand brauchte eine echte Kopie `cp -cR`). Port 3031 war bereits belegt, deshalb 3041.
+
