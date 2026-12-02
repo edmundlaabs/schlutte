@@ -19,6 +19,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.9.1",
+    date: "02.12.2026",
+    changes: [
+      "Abnahme: Knopf „Aktualisieren“ in der linken Navigation lädt nur die Protokolle und Regieberichte neu (Filter, Suche und Scrollposition bleiben; ungespeicherte Eingaben werden nie überschrieben). Läuft auch automatisch beim Zurückkehren in die App, höchstens einmal pro Minute",
+      "Abnahme: Bei Darstellungsfehlern erscheint statt einer weißen Seite die Fehlermeldung mit der Option, den Offline-Cache zu leeren",
+    ],
+  },
+  {
     version: "1.9.0",
     date: "02.12.2026",
     changes: [

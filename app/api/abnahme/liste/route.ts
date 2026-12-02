@@ -11,13 +11,13 @@ export async function GET() {
   const [p, r] = await Promise.all([
     supabase
       .from("abnahme_protokolle")
-      .select("id,kommission_nr,kunde,projekt,titel,status,version,checkout_device,checkout_at,mitarbeiter_name")
+      .select("id,kommission_nr,kunde,projekt,titel,status,version,rev,checkout_device,checkout_at,mitarbeiter_name")
       .neq("status", "abgeschlossen")
       .order("created_at", { ascending: false })
       .limit(100),
     supabase
       .from("abnahme_regieberichte")
-      .select("id,kommission_nr,kunde,datum,status,checkout_device,checkout_at,mitarbeiter_name")
+      .select("id,kommission_nr,kunde,datum,status,rev,checkout_device,checkout_at,mitarbeiter_name")
       .neq("status", "abgeschlossen")
       .order("created_at", { ascending: false })
       .limit(100),

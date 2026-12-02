@@ -399,3 +399,28 @@
 .abn-abschluss-optionen { display: grid; gap: 12px; margin-top: 12px; }
 .abn-checkzeile { display: flex; align-items: center; gap: 12px; min-height: var(--abn-touch, 44px); }
 .abn-checkzeile input { width: 24px; height: 24px; }
+
+/* ── „Aktualisieren“ unter der Navigation (Aktion, keine Seite) ── */
+.abn-side-aktion { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--abn-linie); display: flex; flex-direction: column; gap: 4px; }
+.abn-side-aktualisieren {
+  display: flex; align-items: center; gap: 12px; min-height: 48px; min-width: 44px; width: 100%;
+  background: transparent; border: 0; padding: 0; font: inherit; font-size: 15px; color: var(--fg-muted); cursor: pointer; text-align: left;
+}
+.abn-side-aktualisieren:hover:not(:disabled) { color: var(--fg); }
+.abn-side-aktualisieren:disabled { opacity: 0.6; cursor: default; }
+.abn-side-icon { flex: none; min-width: 18px; }
+.abn-side-icon.is-dreht { animation: abn-dreh 0.9s linear infinite; }
+@keyframes abn-dreh { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .abn-side-icon.is-dreht { animation-duration: 2.4s; } }
+.abn-side-stand { font-size: 12px; color: var(--fg-muted); }
+.abn-side-meldung { font-size: 12px; color: var(--fg); min-height: 1.2em; }
+.abn-side.is-rail .abn-side-aktualisieren, .abn-side .abn-side-aktualisieren { justify-content: flex-start; }
+.abn-side.is-rail .abn-side-aktion { width: 100%; align-items: center; }
+.abn-side.is-rail .abn-side-aktualisieren { justify-content: center; }
+.abn-side.is-rail .abn-side-meldung { display: none; }
+@media (min-width: 768px) and (max-width: 1099.98px) {
+  .abn-side-aktion { width: 100%; align-items: center; }
+  .abn-side .abn-side-aktualisieren { justify-content: center; }
+  .abn-side .abn-side-meldung { display: none; }
+}
+@media print { .abn-side-aktion { display: none !important; } }
