@@ -82,11 +82,14 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
         <div className="aus-card">
           <h2 className="aus-h2">Mängelliste nach Abschluss</h2>
           <p className="aus-muted">Alle Punkte im Status Mangel, fehlt und nicht prüfbar: zuordnen (intern / extern), abhaken, 2. Abnahme anlegen.</p>
-          <div className="aus-actions"><Link className="aus-btn aus-btn-primary" href={`/abnahme/protokoll/${id}/behebung`}>Mängelliste öffnen</Link></div>
+          <div className="aus-actions">
+            <Link className="aus-btn aus-btn-primary" href={`/abnahme/protokoll/${id}/behebung`}>Mängelliste öffnen</Link>
+            <Link className="aus-btn aus-btn-secondary" href={`/abnahme/protokoll/${id}/nachtraege`}>Nachträge öffnen{(doc.kundenwuensche?.length ?? 0) > 0 ? ` (${doc.kundenwuensche!.length})` : ""}</Link>
+          </div>
         </div>
       )}
       {doc.folgeVon && (
-        <div className="aus-card"><p>2. Abnahme zu <Link href={`/abnahme/protokoll/${doc.folgeVon}`}>diesem Protokoll</Link>.</p></div>
+        <div className="aus-card"><p>2. Abnahme zu <Link href={`/abnahme/protokoll/${doc.folgeVon}`}>diesem Protokoll</Link>. <Link href={`/abnahme/protokoll/${doc.folgeVon}/nachtraege`}>Nachträge der vorherigen Abnahme öffnen</Link></p></div>
       )}
 
       {!hatKommission(doc) && doc.status !== "abgeschlossen" && (

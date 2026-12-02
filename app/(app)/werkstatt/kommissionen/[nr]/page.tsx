@@ -7,6 +7,7 @@ import { getDocumentsByCommissionNumber } from "@/lib/data/documents";
 import type { LaufzettelFormData } from "@/lib/types";
 import { DeleteDocumentButton } from "./DeleteDocumentButton";
 import { DeleteCommissionButton } from "./DeleteCommissionButton";
+import { KommissionAbnahme } from "@/components/abnahme/KommissionAbnahme";
 
 function SectionHeader({
   eyebrow,
@@ -215,6 +216,8 @@ export default async function CommissionDetailPage({
           />
         </div>
       </header>
+
+      <KommissionAbnahme nr={commission.no} />
 
       {/* ---------- Laufzettel ---------- */}
       <section>

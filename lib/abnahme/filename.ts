@@ -24,6 +24,11 @@ export function abnahmeDateiname(kommission: string | null | undefined, kunde: s
   return `Abnahme_${(kommission ?? "").trim() || "ohne-Kommission"}_${kundeKurz(kunde)}_${d}.pdf`;
 }
 
+export function nachtragslisteDateiname(kommission: string | null | undefined, kunde: string, datum: Date | string = new Date()): string {
+  const d = typeof datum === "string" ? datum.slice(0, 10) : datumISO(datum);
+  return `Nachtragsliste_${(kommission ?? "").trim() || "ohne-Kommission"}_${kundeKurz(kunde)}_${d}.pdf`;
+}
+
 export function regieDateiname(kommission: string, kunde: string, datum: Date | string = new Date()): string {
   const d = typeof datum === "string" ? datum.slice(0, 10) : datumISO(datum);
   return `Regiebericht_${kommission.trim()}_${kundeKurz(kunde)}_${d}.pdf`;

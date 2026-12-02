@@ -19,6 +19,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.10.0",
+    date: "03.12.2026",
+    changes: [
+      "Abnahme: „Nachträge öffnen“ bei der Mängelliste nach Abschluss – Nachträge (Kundenwünsche) der Abnahme mit einem oder mehreren Mitarbeitern und je Mitarbeiter Arbeitsstunden, Erledigt-Haken und Summen (nur intern, zur Abrechnung)",
+      "Abnahme: Nachtragsliste als PDF, bei der Kommission abgelegt und dort wieder anwählbar; die Kommissionsseite zeigt jetzt auch die Abnahme-Dokumente",
+      "Abnahme: Nachträge lassen sich in eine offene 2. Abnahme übernehmen. Einmalig die Migration 20261203_abnahme_nachtragsliste.sql ausführen",
+    ],
+  },
+  {
     version: "1.9.3",
     date: "03.12.2026",
     changes: ["Performance: Server-Funktionen laufen jetzt in Stockholm (arn1) direkt bei der Datenbank statt in den USA; Ladeanzeige bei der Navigation in der Abnahme"],
