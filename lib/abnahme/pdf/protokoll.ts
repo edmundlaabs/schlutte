@@ -192,8 +192,8 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     const unten = u ? `${u.name} · ${formatDatumZeit(u.zeitpunkt, doc.sprache)}` : L.nein;
     s.page.drawText(kuerzen(unten, f.regular, 8, w), { x, y: s.y - 62, font: f.regular, size: 8, color: u ? muted : red });
   }
-  /** Fotos zu einem Mangel. `gross`: erstes Foto groß (2/3), zwei daneben gestapelt, Rest in Dreierreihen. */
-  async function fotos(m: Mangel, x: number, w: number, gross: boolean) {
+  /** Fotos zu einem Mangel in kompakten Dreierreihen (im Raumteil unter dem Mangel). */
+  async function fotos(m: Mangel, x: number, w: number) {
     const liste = doc.fotos.filter((ff) => ff.mangelId === m.id);
     if (!liste.length) return;
     const nr = mangelNr(m);
@@ -210,23 +210,9 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
       }
       s.page.drawText(label, { x: bx, y: byOben - bh - 9, font: f.mono, size: 6.8, color: muted });
     };
-    let i = 0;
-    if (gross && liste.length >= 2) {
-      const wGross = ((w - gap) * 2) / 3;
-      const wKlein = w - gap - wGross;
-      const hGross = wGross * 0.75;
-      s.platz(hGross + 16);
-      const yOben = s.y;
-      await bildIn(liste[0].id, x, yOben, wGross, hGross, `${nr}.1`);
-      const hKlein = (hGross - gap - 10) / 2;
-      if (liste[1]) await bildIn(liste[1].id, x + wGross + gap, yOben, wKlein, hKlein, `${nr}.2`);
-      if (liste[2]) await bildIn(liste[2].id, x + wGross + gap, yOben - hKlein - gap - 10, wKlein, hKlein, `${nr}.3`);
-      s.nachUnten(hGross + 16);
-      i = 3;
-    }
     const zelle = (w - 2 * gap) / 3;
     const h = zelle * 0.75;
-    for (; i < liste.length; i += 3) {
+    for (let i = 0; i < liste.length; i += 3) {
       s.platz(h + 16);
       const yOben = s.y;
       for (let k = 0; k < 3 && i + k < liste.length; k++) {
@@ -240,6 +226,8 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     const kt = k ? (doc.sprache === "en" && k.textEn ? k.textEn : k.textDe) : "";
     return kt || p?.titel || L.mangel;
   };
+  /** Raumname mit Etage davor („UG · Flur“), damit gleichnamige Räume auf verschiedenen Etagen unterscheidbar sind. */
+  const raumMitEtage = (r?: Raum) => (r ? `${r.etage?.trim() ? `${r.etage.trim()} · ` : ""}${r.name}` : "");
 
   // ── 1. Kunde / Abnahme ──
   {
@@ -312,12 +300,23 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
       if (m.frist) textRechts(R, `${L.frist} ${formatDatum(m.frist, doc.sprache)}`, f.mono, 8, ink, 9);
       const fehltM = mangelArt(doc, m) === "fehlt";
       zeilen(`${mangelNr(m)} · ${fehltM ? `${L.status.fehlt} · ` : ""}${p ? `${p.nr} ` : ""}${mangelTitel(m, p)}`, f.medium, 9, fehltM ? red : ink, RX, RW - 100);
-      if (raum) zeilen(raum.name, f.regular, 8.5, muted, RX, RW - 100);
+      if (raum) zeilen(raumMitEtage(raum), f.regular, 8.5, muted, RX, RW - 100);
       const kurz = umbrechen(m.text, f.regular, 8.5, RW - 100);
       zeilen(kurz.slice(0, 2).join(" ") + (kurz.length > 2 ? " …" : ""), f.regular, 8.5, ink, RX, RW - 100);
       const nF = doc.fotos.filter((x) => x.mangelId === m.id).length;
-      if (nF) zeilen(doc.sprache === "en" ? `${nF} photo(s), see list of defects` : `${nF} Foto${nF > 1 ? "s" : ""}, Details in der Mängelliste`, f.regular, 8, muted, RX, RW - 100);
+      if (nF) zeilen(doc.sprache === "en" ? `${nF} photo(s), details in the room section` : `${nF} Foto${nF > 1 ? "s" : ""}, Details beim Raum`, f.regular, 8, muted, RX, RW - 100);
       s.nachUnten(6);
+    }
+    if (onlineLink) {
+      // Hinweis auf die Fotos in voller Auflösung (klickbar), unter der Kurzliste.
+      s.nachUnten(4);
+      zeilen(L.fotosVoll, f.regular, 8.5, muted, RX, RW);
+      for (const z of umbrechen(onlineLink, f.mono, 7.5, RW)) {
+        s.platz(11);
+        text(RX, z, f.mono, 7.5, ink);
+        linkFlaeche(s.page, onlineLink, RX, s.y - 10, breite(z, f.mono, 7.5), 11);
+        s.nachUnten(11);
+      }
     }
   });
 
@@ -412,9 +411,13 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
         if (m.frist) textRechts(R, `${L.frist} ${formatDatum(m.frist, doc.sprache)}`, f.mono, 8, ink, 9);
         zeilen(`${mangelNr(m)} · ${L.status[mangelArt(doc, m)]} · ${mangelTitel(m, p)}`, f.medium, 9, red, xi, wi - 100);
         zeilen(m.text, f.regular, 9, ink, xi, wi);
+        if (m.verantwortlich) {
+          const wer = `${m.verantwortlich === "extern" ? L.extern : L.intern}${m.verantwortlich === "extern" && m.verantwortlichFirma ? ` (${m.verantwortlichFirma})` : ""}`;
+          zeilen(`${L.verantwortlich}: ${wer}`, f.regular, 8.5, muted, xi, wi);
+        }
         if (m.erledigtAt) zeilen(`${L.erledigt}: ${formatDatum(m.erledigtAt, doc.sprache)}`, f.regular, 8.5, green, xi, wi);
         s.nachUnten(4);
-        await fotos(m, xi, wi, false);
+        await fotos(m, xi, wi);
         const yTop = s.page === page ? yOben : A4.h - 86;
         s.page.drawLine({ start: { x: RX + 0.75, y: yTop }, end: { x: RX + 0.75, y: s.y + 4 }, thickness: 1.5, color: red });
       }
@@ -424,55 +427,6 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
 
   const raeumeMit = doc.raeume.filter((r) => doc.positionen.some((p) => p.raumId === r.id && p.relevant));
   for (const [i, r] of raeumeMit.entries()) await raumBlock(r, i + 1, raeumeMit.length);
-
-  // ── 5. Mängelliste mit Fotos ──
-  s.neu();
-  zeilen(L.maengelliste, f.light, 18, ink, M, A4.w - 2 * M, 1.2);
-  s.nachUnten(6);
-  hairline(M, R, ink, 0.75);
-  s.nachUnten(18);
-  if (!maengelSortiert.length) zeilen(L.keineMaengel, f.regular, 9.5, muted, M, A4.w - 2 * M);
-  if (onlineLink && maengelSortiert.length) {
-    // Hinweis auf die Fotos in voller Auflösung (klickbar).
-    s.platz(22);
-    const label = `${L.fotosVoll} `;
-    text(M, label, f.regular, 8.5, muted);
-    const lx = M + breite(label, f.regular, 8.5);
-    text(lx, onlineLink, f.mono, 7.5, ink);
-    linkFlaeche(s.page, onlineLink, lx, s.y - 10, breite(onlineLink, f.mono, 7.5), 11);
-    s.nachUnten(22);
-  }
-  for (const m of maengelSortiert) {
-    const p = doc.positionen.find((x) => x.id === m.positionId);
-    const raum = doc.raeume.find((x) => x.id === m.raumId);
-    await zweispaltig(120, (y) => {
-      let h = linkerTitel(`${mangelNr(m)} · ${mangelTitel(m, p)}`, m.erledigtAt ? brass : red, y, 9);
-      const kv: [string, string, RGB][] = [
-        [L.raum, raum?.name ?? "", ink],
-        [L.pos ?? "Pos.", p ? `${p.nr} ${p.titel}` : "", ink],
-        ...(mangelArt(doc, m) === "fehlt" ? [[doc.sprache === "en" ? "Type" : "Art", L.status.fehlt, red] as [string, string, RGB]] : []),
-        [L.frist, m.frist ? formatDatum(m.frist, doc.sprache) : "–", ink],
-        ...(m.verantwortlich ? [[L.verantwortlich, `${m.verantwortlich === "extern" ? L.extern : L.intern}${m.verantwortlich === "extern" && m.verantwortlichFirma ? `: ${m.verantwortlichFirma}` : ""}`, ink] as [string, string, RGB]] : []),
-        [doc.sprache === "en" ? "Status" : "Status", m.erledigtAt ? `${L.erledigt} ${formatDatum(m.erledigtAt, doc.sprache)}` : L.offen, m.erledigtAt ? green : red],
-      ];
-      h += 4;
-      for (const [k, v, c] of kv) {
-        if (!v) continue;
-        const zl = umbrechen(v, f.regular, 8, LW - 40).slice(0, 3);
-        s.page.drawText(k, { x: M, y: y - h - 8, font: f.regular, size: 8, color: muted });
-        zl.forEach((z, i) => s.page.drawText(z, { x: M + 40, y: y - h - 8 - i * 10.5, font: f.regular, size: 8, color: c }));
-        h += zl.length * 10.5 + 2;
-      }
-      return h;
-    }, async () => {
-      zeilen(m.text, f.regular, 9.5, ink, RX, RW);
-      s.nachUnten(6);
-      await fotos(m, RX, RW, true);
-    });
-    s.nachUnten(16);
-    hairline(M, R);
-    s.nachUnten(16);
-  }
 
   // ── 5b. Nachtrag kundenseitig (Zusatzwünsche, keine Mängel) ──
   const wuensche = [...(doc.kundenwuensche ?? [])].sort((a, b) => a.sort - b.sort);

@@ -29,10 +29,11 @@ test("Position: Nr fortlaufend, Titel Pflicht, Löschen mit Raum", () => {
   d = neuePosition(d, rid, { titel: "Regal" }).doc;
   d = neuePosition(d, rid, { titel: "Handlauf", nr: "7" }).doc;
   d = neuePosition(d, rid, { titel: "Bank" }).doc;
-  assert.deepEqual(d.positionen.map((p) => p.nr), ["1", "2", "7", "8"]);
+  assert.deepEqual(d.positionen.map((p) => p.nr), ["N1", "N2", "7", "N3"]);
   assert.equal(d.positionen[0].pruefpunkte.length, 1);
   assert.equal(d.positionen[0].pruefpunkte[0].textEn, "Oberfläche");
-  assert.equal(naechsteNr({ positionen: [] }), "1");
+  assert.equal(naechsteNr({ positionen: [] }), "N1");
+  assert.equal(naechsteNr({ positionen: [{ nr: "1" }, { nr: "N1" }, { nr: "N3" }] } as never), "N4");
   const geloescht = loescheRaum(d, rid, "loesen");
   assert.ok(geloescht.positionen.every((p) => p.raumId === null));
   assert.equal(loescheRaum(d, rid, "entfernen").positionen.length, 0);

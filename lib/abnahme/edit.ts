@@ -40,10 +40,15 @@ export function verschiebeRaum(doc: ProtokollDoc, id: string, richtung: -1 | 1):
   return { ...doc, raeume: nummeriert(liste) };
 }
 
-/** Nächste laufende Positionsnummer: höchste rein numerische Nr + 1 (sonst Anzahl + 1). */
+/**
+ * Nächste Nummer für eine selbst angelegte Position: „N“ + (höchste vorhandene N-Nummer + 1).
+ * Gilt für Struktur-Editor und Baustelle gleich, damit es nicht „1“ und „N1“ nebeneinander gibt.
+ * Nummern ohne N (z. B. Profacto-Positionen aus dem Auftrag) zählen nicht mit. Über das Maximum statt
+ * die Anzahl, damit nach dem Löschen einer Position keine Nummer doppelt vergeben wird.
+ */
 export function naechsteNr(doc: Pick<ProtokollDoc, "positionen">): string {
-  const nums = doc.positionen.map((p) => (/^\d+$/.test(p.nr.trim()) ? Number(p.nr.trim()) : 0));
-  return String(Math.max(0, ...nums) + 1);
+  const nums = doc.positionen.map((p) => Number(/^N(\d+)$/i.exec(p.nr.trim())?.[1] ?? 0));
+  return `N${Math.max(0, ...nums) + 1}`;
 }
 
 export type PositionEingabe = {

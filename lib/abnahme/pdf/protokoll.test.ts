@@ -69,19 +69,20 @@ test("PDF Abnahmeprotokoll: Seitenzahl, Fuß, alle Positionen (auch Anhang) und 
   }
   assert.ok(alles.includes("Anhang: nicht Gegenstand der Abnahme"));
   assert.ok(alles.includes("Gestalterische Projektierung"));
-  assert.ok(alles.includes("Mängelliste") && alles.includes("Kratzer an der Front"));
+  assert.ok(alles.includes("Offene Mängel") && alles.includes("Kratzer an der Front"));
+  assert.ok(!alles.includes("Mängelliste"), "keine separate Mängelliste am Ende mehr");
   assert.ok(alles.includes("Schlussunterschriften"));
   assert.ok(!alles.includes("Unterschrift Raum") && !alles.includes("Unterschrift zum Mangel"), "keine Raum-/Mangel-Unterschriften mehr");
 });
 
-test("PDF: „fehlt“ erscheint rot markiert in Übersicht, Position und Mängelliste (DE und EN)", { skip }, async () => {
+test("PDF: „fehlt“ erscheint rot markiert in Übersicht, Kurzliste und Position (DE und EN)", { skip }, async () => {
   const doc = await fertigesDoc();
   const rel = doc.positionen.filter((p) => p.relevant);
   const ziel = rel[2];
   const mit = setzeMangel(doc, { positionId: ziel.id, pruefpunktId: ziel.pruefpunkte[0]?.id ?? null }, { text: "Griff liegt nicht vor", frist: "2026-12-20" }, "fehlt");
   const de = (await textDerSeiten(await erzeugeProtokollPdf(mit, { fonts: loader, bilder: new Map() }))).join(" ").replace(/\s+/g, " ");
   assert.ok(de.includes("fehlt") && de.includes("Griff liegt nicht vor"));
-  assert.ok(/M\d · fehlt/.test(de), "Eintrag „M<n> · fehlt“ in der Mängelliste");
+  assert.ok(/M\d · fehlt/.test(de), "Eintrag „M<n> · fehlt“ in der Kurzliste bzw. an der Position");
   const en = (await textDerSeiten(await erzeugeProtokollPdf({ ...mit, sprache: "en" }, { fonts: loader, bilder: new Map() }))).join(" ").replace(/\s+/g, " ");
   assert.ok(/M\d · missing/.test(en));
 });
@@ -91,7 +92,8 @@ test("PDF Englisch + Dateiname", { skip }, async () => {
   const bytes = await erzeugeProtokollPdf(doc, { fonts: loader, bilder: new Map() });
   const alles = (await textDerSeiten(bytes)).join(" ");
   assert.ok(alles.includes("Acceptance record"));
-  assert.ok(alles.includes("List of defects"));
+  assert.ok(alles.includes("Open defects"));
+  assert.ok(!alles.includes("List of defects"));
   assert.ok(alles.includes("Page 1 of"));
 });
 

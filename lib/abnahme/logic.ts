@@ -1,3 +1,4 @@
+import { naechsteNr } from "./edit.ts";
 import type { Bezug, Mangel, Verantwortlich, Position, ProtokollDoc, Pruefpunkt, PruefStatus, Raum, Unterschrift } from "./types.ts";
 
 /** Fachlogik der Begehung – rein, ohne Browser; die UI ruft nur diese Funktionen auf. */
@@ -281,7 +282,7 @@ export function fuegePositionHinzu(
   const titel = eingabe.titel.trim();
   if (!titel) throw new Error("Bitte einen Titel eingeben.");
   if (!doc.raeume.some((r) => r.id === raumId)) throw new Error("Raum nicht gefunden.");
-  const nr = `N${doc.positionen.filter(istManuell).length + 1}`;
+  const nr = naechsteNr(doc);
   const pos: Position = {
     id: crypto.randomUUID(), raumId, sort: doc.positionen.reduce((n, p) => Math.max(n, p.sort), -1) + 1, nr,
     menge: (eingabe.menge ?? "").trim(), einheit: (eingabe.einheit ?? "").trim(), artikel: MANUELL, titel,
