@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import {
-  aendereRaum, aenderePosition, aenderePruefpunkt, EINHEITEN, loeschePosition, loeschePruefpunktEntwurf, loescheRaum,
+  aendereRaum, aenderePosition, aenderePruefpunkt, loeschePosition, loeschePruefpunktEntwurf, loescheRaum,
   neuePosition, neuerRaum, verschiebePositionen, verschiebeRaum,
 } from "@/lib/abnahme/edit";
 import { fuegePruefpunktHinzu } from "@/lib/abnahme/logic";
@@ -147,7 +147,7 @@ export function StrukturEditor({
                     const titel = (neuTitel[raum.id] ?? "").trim();
                     versuche(() => {
                       setDoc((d) =>
-                        neuePosition(d, raum.id, { titel, menge: "1", einheit: "Stk" }).doc
+                        neuePosition(d, raum.id, { titel, menge: "", einheit: "" }).doc
                       );
                       setNeuTitel({ ...neuTitel, [raum.id]: "" });
                     });
@@ -168,20 +168,10 @@ export function StrukturEditor({
                       <div className="abn-pos-felder">
                         <input className="aus-input abn-pos-nr" aria-label="Nr." value={p.nr} onChange={(e) => setDoc((d) => aenderePosition(d, p.id, { nr: e.target.value }))} />
                         <input className="aus-input abn-pos-titel" aria-label="Titel" placeholder="Titel *" value={p.titel} onChange={(e) => setDoc((d) => aenderePosition(d, p.id, { titel: e.target.value }))} />
-                        <input className="aus-input abn-pos-menge" aria-label="Menge" inputMode="decimal" placeholder="Menge" value={p.menge} onChange={(e) => setDoc((d) => aenderePosition(d, p.id, { menge: e.target.value }))} />
-                        <input
-                          className="aus-input abn-pos-einheit"
-                          aria-label="Einheit"
-                          placeholder="Einheit"
-                          list="abn-einheiten"
-                          value={p.einheit}
-                          onChange={(e) => setDoc((d) => aenderePosition(d, p.id, { einheit: e.target.value }))}
-                        />
                       </div>
                     ) : (
                       <div className="abn-pos-title">
                         <span className="aus-mono">{p.nr}</span> {p.titel}
-                        {(p.menge || p.einheit) && <span className="aus-muted"> · {p.menge} {p.einheit}</span>}
                       </div>
                     )}
                     {p.relevant && (
@@ -258,9 +248,6 @@ export function StrukturEditor({
           </div>
         );
       })}
-      <datalist id="abn-einheiten">
-        {EINHEITEN.map((e) => <option key={e} value={e} />)}
-      </datalist>
     </section>
   );
 }

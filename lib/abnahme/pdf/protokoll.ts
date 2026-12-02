@@ -382,10 +382,6 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     await zweispaltig(70, (y) => {
       const h = linkerTitel(`${p.nr}. ${p.titel}`, st === "mangel" || st === "fehlt" ? red : brass, y, 9);
       let yy = y - h - 4;
-      if (p.menge || p.einheit) {
-        s.page.drawText(`${L.menge} ${p.menge} ${p.einheit}`.trim(), { x: M, y: yy - 8.5, font: f.regular, size: 8.5, color: muted });
-        yy -= 14;
-      }
       yy -= chip(M, yy, st) + 2;
       return y - yy;
     }, async () => {
@@ -552,7 +548,7 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
         zl.forEach((z, i) => s.page.drawText(z, { x: M, y: y - 8.5 - i * 11, font: f.medium, size: 8.5, color: ink }));
         return zl.length * 11 + 4;
       }, () => {
-        const meta = [raum?.name, p.menge && p.einheit ? `${p.menge} ${p.einheit}` : p.menge || p.einheit, p.artikel].filter(Boolean).join(" · ");
+        const meta = [raum?.name, p.artikel].filter(Boolean).join(" · ");
         if (meta) zeilen(meta, f.regular, 8, muted, RX, RW);
         if (p.langtext.trim()) zeilen(p.langtext, f.regular, 8, ink, RX, RW, 1.35);
       });

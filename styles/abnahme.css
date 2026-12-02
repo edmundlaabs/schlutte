@@ -590,7 +590,7 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
 .abn-cam { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 1px solid var(--border-strong); background: transparent; color: var(--fg-muted); cursor: pointer; }
 .abn-cam.is-ok { color: var(--abn-ok); border-color: var(--abn-ok); }
 .abn-cam.is-pflicht { color: var(--abn-messing-text); border: 2px solid var(--abn-messing-text); }
-.abn-cam-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+
 
 /* Status-Gruppe kompakt: 4 Knöpfe, verbunden, nur Symbol */
 .abn-begehung .abn-status.is-kompakt { display: inline-grid; grid-template-columns: repeat(4, 56px); gap: 0; width: auto; border: 1px solid var(--border-strong); }
@@ -661,3 +661,52 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
   .abn-raum-seite > .abn-fort .abn-balken { flex: 1 1 100%; }
   .abn-raum-seite > .abn-fort .abn-fort-text { flex-wrap: wrap; white-space: normal; }
 }
+
+/* ── Begehung: Navigation nach Etage und Raum (vertikal gegliedert statt einer horizontalen Leiste) ── */
+.abn .abn-nav { display: grid; gap: 12px; overflow: visible; padding: 12px 14px; border: 1px solid var(--abn-linie); box-shadow: none; }
+.abn .abn-nav-kopf { display: flex; gap: 8px; flex-wrap: wrap; }
+.abn .abn-nav-etagen { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; align-items: start; }
+.abn .abn-nav .abn-nav-gruppe { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 0; margin: 0; border-left: 0; }
+.abn .abn-nav .abn-nav-etage { padding-bottom: 6px; border-bottom: 2px solid var(--gd-brass, #A6824A); }
+.abn .abn-nav .abn-nav-btn { flex: none; min-height: 48px; padding: 8px 14px; border: 1px solid var(--abn-linie); border-bottom: 2px solid transparent; text-align: left; white-space: normal; }
+.abn .abn-nav .abn-nav-kopf .abn-nav-btn { white-space: nowrap; }
+.abn .abn-nav .abn-nav-btn.is-active { border-color: var(--abn-linie); border-bottom-color: var(--abn-messing); }
+
+/* ── Übersicht: Abstand der Schlussaktionen zur letzten Kachel ── */
+.abn-uebersicht .aus-actions { margin-top: 32px; padding-bottom: 24px; }
+.abn-uebersicht .abn-etage:last-of-type .abn-raumliste { padding-bottom: 4px; }
+
+/* ── Ein-/Ausblenden-Knopf der Seitenleiste verdeckt das Logo nicht mehr: sitzt am unteren Rand ── */
+@media (min-width: 768px) {
+  .abn-side .abn-side-toggle { position: static; order: 99; margin-top: auto; align-self: flex-end; }
+  .abn-side.is-rail .abn-side-toggle { align-self: center; }
+  .abn-side.is-rail .abn-side-brand { justify-content: center; }
+  .abn-side-toggle.is-offen { top: auto; bottom: 16px; }
+}
+
+/* ── Mangel-Dialog: füllt den sichtbaren Bereich (bei Tastatur die obere Hälfte) komplett aus ── */
+.abn-mangel-modal { align-items: stretch; justify-content: center; padding: 0; overflow: hidden; }
+.abn-mangel-modal .abn-mangel-card { width: min(980px, 100%); height: 100%; max-height: none; box-sizing: border-box; display: flex; flex-direction: column; overflow-y: auto; gap: 12px; }
+.abn-mangel-modal .abn-mangel-text { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 120px; }
+.abn-mangel-modal .abn-mangel-text .aus-textarea { flex: 1 1 auto; min-height: 90px; resize: none; font-size: 18px; }
+.abn-mangel-modal .abn-fotos-block, .abn-mangel-modal .abn-frist, .abn-mangel-modal .abn-modal-actions { flex: none; }
+.abn-mangel-modal .abn-modal-actions { position: sticky; bottom: 0; background: var(--bg, #fbf9f4); padding-top: 8px; }
+.abn-mangel-modal.is-tastatur .abn-mangel-card { padding: 10px 16px; gap: 8px; }
+.abn-mangel-modal.is-tastatur .abn-fotos-kopf .abn-muted { display: none; }
+.abn-mangel-modal.is-tastatur .abn-fotos-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.abn-mangel-modal.is-tastatur .abn-foto-neu { min-height: 64px; font-size: 12px; }
+.abn-mangel-modal.is-tastatur .abn-frist { max-width: none; }
+
+/* ── Eigene Kameraansicht mit Abbrechen ── */
+.abn-kamera { position: fixed; inset: 0; z-index: 1200; background: #000; display: flex; flex-direction: column; }
+.abn-kamera-video { flex: 1 1 auto; min-height: 0; width: 100%; object-fit: contain; background: #000; }
+.abn-kamera-blitz { position: absolute; inset: 0; background: #fff; opacity: 0.7; pointer-events: none; }
+.abn-kamera-leiste { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px calc(16px + env(safe-area-inset-bottom)); background: rgba(0, 0, 0, 0.85); }
+.abn-kamera-btn { min-width: 120px; min-height: 52px; padding: 0 20px; border: 1px solid rgba(255, 255, 255, 0.5); background: transparent; color: #fff; font: inherit; font-size: 17px; cursor: pointer; }
+.abn-kamera-btn:disabled { opacity: 0.35; cursor: default; }
+.abn-kamera-ausloeser { position: relative; width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: #fff; box-shadow: inset 0 0 0 4px #000; cursor: pointer; }
+.abn-kamera-ausloeser:disabled { opacity: 0.4; }
+.abn-kamera-zahl { position: absolute; top: -8px; right: -8px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--abn-rot, #b3261e); color: #fff; font-size: 13px; line-height: 24px; text-align: center; }
+
+/* Foto-Knopf in der Positionszeile: Knopf statt unsichtbarem Dateifeld */
+.abn-cam-knopf { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0; }

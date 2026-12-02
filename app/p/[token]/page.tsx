@@ -174,7 +174,6 @@ function PositionBlock({ p, L, T }: { p: PublicPosition; L: L; T: P }) {
         <h4>{p.titel}</h4>
         <Chip status={p.status} L={L} />
       </header>
-      {(p.menge || p.einheit) && <p className="pub-meta">{L.menge}: {[p.menge, p.einheit].filter(Boolean).join(" ")}</p>}
       {p.langtext && <p className="pub-lang">{p.langtext}</p>}
       {p.pruefpunkte.length > 0 && (
         <ul className="pub-pp">
