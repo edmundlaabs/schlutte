@@ -10,6 +10,7 @@ import { useLokalesRegie } from "@/lib/abnahme/offline/store";
 import { syncDokument } from "@/lib/abnahme/offline/sync";
 import { fuehreVersandAus } from "@/lib/abnahme/offline/versand";
 import { teileOderLadeHerunter } from "@/lib/abnahme/offline/download";
+import { PdfVorschau } from "../PdfVorschau";
 import type { RegieDoc, RegieZeile } from "@/lib/abnahme/types";
 import { SignaturePad } from "../SignaturePad";
 import { BlobImg } from "./BlobImg";
@@ -40,6 +41,7 @@ export function RegieEditor({ id }: { id: string }) {
   const [fehler, setFehler] = useState("");
   const [info, setInfo] = useState("");
   const [an, setAn] = useState("");
+  const [vorschauPdf, setVorschauPdf] = useState<Blob | null>(null);
   const [geoeffnetAm] = useState(() => Date.now());
 
   if (laedt) return <p className="aus-muted">Wird geladen …</p>;
@@ -94,7 +96,7 @@ export function RegieEditor({ id }: { id: string }) {
       const { erzeugeRegiePdfLokal } = await ladeLokalPdf();
       const bytes = gesperrt ? null : await erzeugeRegiePdfLokal(d);
       const blob = bytes ? new Blob([bytes as BlobPart], { type: "application/pdf" }) : await pdfBlob();
-      window.open(URL.createObjectURL(blob), "_blank");
+      setVorschauPdf(blob);
     } catch (e) {
       setFehler(e instanceof Error ? e.message : "PDF konnte nicht erzeugt werden.");
     } finally {
@@ -238,6 +240,7 @@ export function RegieEditor({ id }: { id: string }) {
       )}
 
       {sig && <SignaturePad titel="Unterschrift Kunde (anerkannt)" rolle="Kunde" vorschlagName={d.unterschriftName || d.name || ""} onCancel={() => setSig(false)} onSave={unterschriftSpeichern} />}
+      {vorschauPdf && <PdfVorschau daten={vorschauPdf} dateiname={dateiname} onDownload={() => teileOderLadeHerunter(vorschauPdf, dateiname)} onClose={() => setVorschauPdf(null)} />}
     </div>
   );
 }

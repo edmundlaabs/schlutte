@@ -27,6 +27,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Abnahme-PDF: Jeder Mangel erscheint nur noch einmal mit Fotos (beim Raum). Die separate „Mängelliste mit Fotos“ am Ende entfällt; vorne bleibt die Kurzliste „Offene Mängel“ mit dem Link zu den Fotos in voller Auflösung",
       "Abnahme-PDF: Die Kurzliste zeigt die Etage vor dem Raum (z. B. „UG · Flur“), beim Mangel im Raumteil steht jetzt auch „Verantwortlich“",
       "Abnahme: Selbst angelegte Positionen heißen im Struktur-Editor und auf der Baustelle einheitlich N1, N2, N3 … und werden nach dem Löschen nicht doppelt vergeben. Bestehende Protokolle werden nicht umnummeriert",
+      "Abnahme: Jedes PDF (Protokoll, Regiebericht, Nachtragsliste, Positionsliste, frühere Fassungen, Dateien) öffnet jetzt in der eigenen PDF-Vorschau mit Schließen und Herunterladen/Teilen, nicht mehr im Browser-Viewer, aus dem man auf dem iPad nicht zurückkam",
     ],
   },
   {

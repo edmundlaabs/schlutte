@@ -2,6 +2,7 @@ import Link from "next/link";
 import { anzahlDateien, formatGroesse, summeBytes, type DateiEintrag } from "@/lib/abnahme/dateien";
 import type { KommissionsDateien } from "@/lib/data/abnahme-dateien";
 import { ArchivAktionen } from "./ArchivAktionen";
+import { PdfKnopf } from "./PdfKnopf";
 
 const statusText = (s: string) => (s === "abgeschlossen" ? "abgeschlossen" : s === "in_arbeit" ? "in Arbeit" : s === "entwurf" ? "Entwurf" : "bereit");
 
@@ -12,8 +13,7 @@ function Datei({ d }: { d: DateiEintrag }) {
       <span className="abn-muted">{d.datum}</span>
       <span className="abn-datei-size">{formatGroesse(d.size)}</span>
       <span className="abn-datei-aktionen">
-        <a href={d.ansehenHref} target="_blank" rel="noreferrer">Ansehen</a>
-        <a href={d.href}>Download</a>
+        <PdfKnopf href={d.href}>Ansehen / Download</PdfKnopf>
       </span>
       {d.hinweis && <span className="abn-datei-hinweis">{d.hinweis}</span>}
     </li>

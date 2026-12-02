@@ -14,6 +14,7 @@ import { getActiveEmployees } from "@/lib/data/employees";
 import { hatKommission, kommissionAnzeige } from "@/lib/abnahme/kommission";
 import { dokumenteFuerDateien, ladeKommissionsDateien } from "@/lib/data/abnahme-dateien";
 import { DateienUebersicht } from "@/components/abnahme/DateienUebersicht";
+import { PdfKnopf } from "@/components/abnahme/PdfKnopf";
 
 export const metadata = { title: "Protokoll" };
 
@@ -58,11 +59,10 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
         <div className="aus-actions">
           {doc.pdfPath && (
             <>
-              <a className="aus-btn aus-btn-primary" href={`/api/abnahme/pdf?typ=abnahme&id=${id}`}>PDF herunterladen</a>
-              <a className="aus-btn aus-btn-secondary" href={`/api/abnahme/pdf?typ=abnahme&id=${id}&inline=1`} target="_blank" rel="noreferrer">PDF ansehen</a>
+              <PdfKnopf className="aus-btn aus-btn-primary" href={`/api/abnahme/pdf?typ=abnahme&id=${id}`}>PDF ansehen / herunterladen</PdfKnopf>
             </>
           )}
-          {doc.originalPath && <a className="aus-btn aus-btn-quiet" href={`/api/abnahme/pdf?typ=abnahme&id=${id}&art=original`}>Original-Positionsliste</a>}
+          {doc.originalPath && <PdfKnopf className="aus-btn aus-btn-quiet" href={`/api/abnahme/pdf?typ=abnahme&id=${id}&art=original`}>Original-Positionsliste</PdfKnopf>}
           {doc.status !== "abgeschlossen" && <BearbeitenButton typ="abnahme" id={id} label="Begehung starten / anpassen" />}
           {doc.status !== "abgeschlossen" && (
             <KopfBearbeiten

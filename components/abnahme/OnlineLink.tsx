@@ -8,6 +8,7 @@ import { bereitePdfNeuAction, linkAktivSetzenAction, neuerLinkAction, pdfErsetzt
 import { publicUrl } from "@/lib/abnahme/public-token";
 import { createClient } from "@/lib/supabase/client";
 import { formatDatumZeit } from "@/lib/abnahme/i18n";
+import { PdfKnopf } from "./PdfKnopf";
 
 type Historie = { id: string; grund: string; ersetzt_at: string; von: string | null };
 
@@ -144,7 +145,7 @@ export function OnlineLink({
             {historie.map((h) => (
               <li key={h.id} className="aus-item">
                 <div className="aus-item-main">
-                  <a href={`/api/abnahme/pdf?typ=abnahme&id=${id}&art=historie&hid=${h.id}`}>PDF vom {formatDatumZeit(h.ersetzt_at, "de")} herunterladen</a>
+                  <PdfKnopf href={`/api/abnahme/pdf?typ=abnahme&id=${id}&art=historie&hid=${h.id}`}>PDF vom {formatDatumZeit(h.ersetzt_at, "de")} ansehen / herunterladen</PdfKnopf>
                   <div className="aus-item-meta">ersetzt: {h.grund}{h.von ? ` · ${h.von}` : ""}</div>
                 </div>
               </li>

@@ -31,3 +31,9 @@
 
 /* Schließen-X fest oben rechts, auch wenn die Leiste umbricht */
 .abn-pdf-schliessen { position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: inline-flex; align-items: center; justify-content: center; padding: 0; width: 44px; z-index: 2; }
+
+/* PdfKnopf als Textlink (Ablage, Dateien, Kommission): sieht aus wie ein Link, öffnet aber die Vorschau. */
+.abn-pdf-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.abn-pdf-link:hover:not(:disabled) { text-decoration-thickness: 2px; }
+.abn-pdf-link:disabled { opacity: 0.55; cursor: progress; }
+.abn-pdf-link:focus-visible { outline: 2px solid var(--accent, var(--fg)); outline-offset: 2px; }

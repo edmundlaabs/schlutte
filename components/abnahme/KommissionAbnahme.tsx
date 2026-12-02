@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatDatum } from "@/lib/abnahme/i18n";
+import { PdfKnopf } from "./PdfKnopf";
 
 const statusText = (s: string) => (s === "abgeschlossen" ? "abgeschlossen" : s === "in_arbeit" ? "in Arbeit" : s === "entwurf" ? "Entwurf" : "bereit");
 
@@ -47,7 +48,7 @@ export async function KommissionAbnahme({ nr }: { nr: string }) {
           <li key={x.id} style={zeile}>
             <Link href={`/abnahme/protokoll/${x.id}`}>{x.folge_von ? "2. Abnahme" : "Abnahmeprotokoll"}{x.version > 1 ? ` · Version ${x.version}` : ""}{x.titel ? ` · ${x.titel}` : ""}</Link>
             <span className="aus-muted">{statusText(x.status)} · {formatDatum(x.datum, "de")}</span>
-            {d.liste.has(x.id) && <a href={`/api/abnahme/nachtragsliste?id=${x.id}`}>Nachtragsliste (PDF)</a>}
+            {d.liste.has(x.id) && <PdfKnopf href={`/api/abnahme/nachtragsliste?id=${x.id}`}>Nachtragsliste (PDF)</PdfKnopf>}
             {x.status === "abgeschlossen" && <Link href={`/abnahme/protokoll/${x.id}/nachtraege`}>Nachträge</Link>}
           </li>
         ))}
