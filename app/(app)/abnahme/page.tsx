@@ -7,6 +7,7 @@ import { kommissionAnzeige } from "@/lib/abnahme/kommission";
 import { requireAppAccess } from "@/lib/auth/app-access";
 import { AblageLoeschen } from "@/components/abnahme/AblageLoeschen";
 import { AblageStand } from "@/components/abnahme/AblageStand";
+import { PdfKnopf } from "@/components/abnahme/PdfKnopf";
 
 export const metadata = { title: "Ablage" };
 
@@ -123,7 +124,7 @@ export default async function AblagePage({ searchParams }: { searchParams: Promi
                 </div>
                 <div className="abn-eintrag-links">
                   <Link href={href}>Öffnen</Link>
-                  {e.pdf_path && <a href={`/api/abnahme/pdf?typ=${e.typ}&id=${e.id}`}>PDF</a>}
+                  {e.pdf_path && <PdfKnopf href={`/api/abnahme/pdf?typ=${e.typ}&id=${e.id}`}>PDF</PdfKnopf>}
                   {(e.status !== "abgeschlossen" || ctx.isFinance) && (
                     <AblageLoeschen
                       typ={e.typ}

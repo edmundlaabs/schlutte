@@ -8,6 +8,7 @@ import { rowsToRegie, summen } from "@/lib/abnahme/regie-logic";
 import { BearbeitenButton } from "@/components/abnahme/BearbeitenButton";
 import { KopfBearbeiten } from "@/components/abnahme/KopfBearbeiten";
 import { DetailAktionen } from "@/components/abnahme/DetailAktionen";
+import { PdfKnopf } from "@/components/abnahme/PdfKnopf";
 
 export const metadata = { title: "Regiebericht" };
 
@@ -42,8 +43,7 @@ export default async function RegieAnsicht({ params }: { params: Promise<{ id: s
         </dl>
         {doc.pdfPath && (
           <div className="aus-actions">
-            <a className="aus-btn aus-btn-primary" href={`/api/abnahme/pdf?typ=regie&id=${id}`}>PDF herunterladen</a>
-            <a className="aus-btn aus-btn-secondary" href={`/api/abnahme/pdf?typ=regie&id=${id}&inline=1`} target="_blank" rel="noreferrer">PDF ansehen</a>
+            <PdfKnopf className="aus-btn aus-btn-primary" href={`/api/abnahme/pdf?typ=regie&id=${id}`}>PDF ansehen / herunterladen</PdfKnopf>
           </div>
         )}
         {doc.status !== "abgeschlossen" && (

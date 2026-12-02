@@ -7,6 +7,7 @@ import { formatStunden, parseStunden, summeJeMitarbeiter, summeStunden, zeitenZu
 import { nachtragslisteDateiname } from "@/lib/abnahme/filename";
 import { teileOderLadeHerunter } from "@/lib/abnahme/offline/download";
 import { PdfVorschau } from "./PdfVorschau";
+import { PdfKnopf } from "./PdfKnopf";
 import { EntprelltInput } from "./EntprelltFeld";
 
 export type NachtragAnzeige = { id: string; text: string; ort: string; fotoUrl: string | null };
@@ -175,7 +176,7 @@ export function NachtragListe(p: Props) {
           <button type="button" className="aus-btn aus-btn-primary aus-btn-lg" disabled={busy || p.nachtraege.length === 0} onClick={() => void pdfErzeugen()}>
             {busy ? "Bitte warten …" : "Nachtragsliste als PDF erzeugen"}
           </button>
-          {erzeugt && <a className="aus-btn aus-btn-secondary" href={`/api/abnahme/nachtragsliste?id=${p.protokollId}`}>Letzte PDF herunterladen</a>}
+          {erzeugt && <PdfKnopf className="aus-btn aus-btn-secondary" href={`/api/abnahme/nachtragsliste?id=${p.protokollId}`}>Letzte PDF ansehen / herunterladen</PdfKnopf>}
         </div>
         <p className="aus-muted">Nur intern (Stunden und Abrechnung). Die PDF liegt danach bei der Kommission.</p>
         {offeneFolge.map((f) => (
