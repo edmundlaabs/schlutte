@@ -8,7 +8,7 @@ import { parseProfactoPdf } from "@/lib/abnahme/parser/pdf-text";
 import { ladeFuerBaustelle } from "@/lib/abnahme/offline/sync";
 import { registriereAbnahmeSw } from "@/lib/abnahme/offline/sw-register";
 import type { ParsedList } from "@/lib/abnahme/parser/types";
-import type { ProtokollDoc, Vorlage } from "@/lib/abnahme/types";
+import type { ProtokollDoc } from "@/lib/abnahme/types";
 import { StrukturEditor } from "@/components/abnahme/StrukturEditor";
 import { findeKommissionAction, legeProtokollAn } from "@/app/(app)/abnahme/actions";
 import { KundeKommissionAuswahl } from "@/components/abnahme/KundeKommissionAuswahl";
@@ -16,10 +16,8 @@ import { LEERE_AUSWAHL, wendeAuswahlAn, type KundeKommission } from "@/lib/abnah
 import { validiereNeuesProtokoll } from "@/lib/abnahme/validate";
 
 export function ImportWizard({
-  vorlagen,
   mitarbeiter,
 }: {
-  vorlagen: Vorlage[];
   mitarbeiter: { id: string | null; name: string };
 }) {
   const [doc, setDoc] = useState<ProtokollDoc | null>(null);
@@ -52,7 +50,7 @@ export function ImportWizard({
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
       const data = new Uint8Array(await f.arrayBuffer());
       const result = await parseProfactoPdf(data, pdfjs as never);
-      const neu = buildDocFromParsed(result, vorlagen, {
+      const neu = buildDocFromParsed(result, [], {
         id: crypto.randomUUID(),
         mitarbeiterId: mitarbeiter.id,
         mitarbeiterName: mitarbeiter.name,
@@ -211,7 +209,7 @@ export function ImportWizard({
             </div>
           </section>
 
-          <StrukturEditor doc={doc} setDoc={(f) => setDoc((d) => (d ? f(d) : d))} vorlagen={vorlagen} modus="import" />
+          <StrukturEditor doc={doc} setDoc={(f) => setDoc((d) => (d ? f(d) : d))} modus="import" />
 
           <section className="aus-card">
             <h2 className="aus-h2">3 · Anlegen</h2>

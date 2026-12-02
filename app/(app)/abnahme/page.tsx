@@ -100,8 +100,14 @@ export default async function AblagePage({ searchParams }: { searchParams: Promi
                   <span className="abn-nr">{i + 1}.</span> {e.typ === "abnahme" ? "Abnahmeprotokoll" : "Regiebericht"} {kommissionAnzeige(e.kommission_nr, "de")}
                 </Link>
                 <div className="abn-eintrag-chips">
-                  <span className={e.status === "abgeschlossen" ? "abn-chip is-ok" : "abn-chip"}>{statusText(e.status)}</span>
-                  {e.offeneMaengel > 0 && <span className="abn-chip is-bad">{e.offeneMaengel} offene{e.offeneMaengel === 1 ? "r Mangel" : " Mängel"}</span>}
+                  <Link className={`abn-chip abn-chip-knopf${e.status === "abgeschlossen" ? " is-ok" : ""}`} href={href} title={e.typ === "abnahme" ? "Abnahmeprotokoll öffnen" : "Regiebericht öffnen"}>{statusText(e.status)}</Link>
+                  {e.offeneMaengel > 0 && (
+                    <Link
+                      className="abn-chip abn-chip-knopf is-bad"
+                      href={e.typ === "abnahme" && e.status === "abgeschlossen" ? `/abnahme/protokoll/${e.id}/behebung` : href}
+                      title="Mängelliste öffnen"
+                    >{e.offeneMaengel} offene{e.offeneMaengel === 1 ? "r Mangel" : " Mängel"}</Link>
+                  )}
                 </div>
               </div>
               <div className="abn-eintrag-body">

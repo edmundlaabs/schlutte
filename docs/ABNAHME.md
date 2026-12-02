@@ -131,6 +131,14 @@ Seite `/abnahme/protokoll/[id]/nachtraege` (Knopf „Nachträge öffnen“ bei d
 
 `lib/abnahme/pfade.ts`: deterministische Pfade (`pfadFuer`), Ableitung fehlender Pfade bei jedem Sync (`leitePfadeAb`), Warnung (`pfadWarnungen`, auch in der Sync-Antwort als `warnungen`), Meldung bei 413 (`uploadFehlerText`). Reparaturskript (nur lesend): `scripts/abnahme-reparatur-pfade.sql`.
 
+## Ablage-Knöpfe, ohne Vorlagen, TagCloud (1.10.4)
+
+- Ablage: Statuschip → Abnahmeprotokoll, „offene Mängel“ → Mängelliste (`/abnahme/protokoll/<id>/behebung`, erst nach Abschluss, sonst das Protokoll).
+- „Vorlagen“ (Menü, `/abnahme/vorlagen`, Editoren, Protokoll-Vorlagen einfügen/speichern, Möbeltyp-Auswahl) sind entfernt. Datenbanktabellen, `vorlageId` und die Auslieferung der Möbeltyp-Daten an Tablets bleiben unverändert (ältere Geräte, keine Migration); Profacto-Import schlägt keine Prüfpunkte mehr vor.
+- Manuell anlegen: nur Kunde/Kommission/Kopf (`validiereNeuesProtokoll(..., { struktur: false })` bei Quelle „manuell“), Struktur danach in der Begehung.
+- TagCloud: `pruefpunktVorschlaege` (häufige Prüfpunkte des Protokolls, danach lokale Möbeltyp-Texte) als Tags bei „+ Prüfpunkt“ und im Positionsdialog.
+- Mängelliste: Mangel/fehlt ohne Zuordnung gelten als „intern“ (nur Anzeige, bestehende Zeilen werden nicht verändert); extern mit Textfeld Gewerk/Firma.
+
 ## Begehung UX (1.10.3)
 
 Reine Oberflächenänderung, keine Migration, keine Änderung an `ProtokollDoc`, `db.ts`, Sync, Abgleich, Mapping oder PDF.

@@ -3,7 +3,7 @@
 import { kommissionAnzeige } from "@/lib/abnahme/kommission";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLokalesProtokoll } from "@/lib/abnahme/offline/store";
+import { ladeVorlagenLokal, useLokalesProtokoll } from "@/lib/abnahme/offline/store";
 import { loescheBlob, speichereBlob } from "@/lib/abnahme/offline/db";
 import { verarbeiteFoto, speichereFotoBlobs } from "@/lib/abnahme/offline/fotos";
 import { neuerRaum } from "@/lib/abnahme/edit";
@@ -14,7 +14,8 @@ import {
 } from "@/lib/abnahme/logic";
 import { STATUS_LABEL } from "@/lib/abnahme/logic";
 import { hashFuer, nachbarView, viewAusHash, wischRichtung, type View } from "@/lib/abnahme/ansicht";
-import type { Position, ProtokollDoc, Raum } from "@/lib/abnahme/types";
+import { pruefpunktVorschlaege } from "@/lib/abnahme/pruefpunkt-tags";
+import type { Position, ProtokollDoc, Raum, Vorlage } from "@/lib/abnahme/types";
 import { SignaturePad } from "../SignaturePad";
 import { BlobImg } from "./BlobImg";
 import { MangelDialog } from "./MangelDialog";
@@ -46,6 +47,9 @@ export function Protokollansicht({ id }: { id: string }) {
   const [auswahl, setAuswahl] = useState<Set<string>>(new Set());
   const [scrollZiel, setScrollZiel] = useState<string | null>(null);
   const gestartet = useRef(false);
+  const [vorlagen, setVorlagen] = useState<Vorlage[]>([]);
+  useEffect(() => { void ladeVorlagenLokal().then(setVorlagen); }, []);
+  const vorschlaege = useMemo(() => (doc ? pruefpunktVorschlaege(doc, vorlagen) : []), [doc, vorlagen]);
   // Schlüssel der Raum-IDs: die Ansicht wird neu aufgelöst, wenn sich die Räume ändern (nicht bei jeder Textänderung).
   const raumIds = doc?.raeume.map((r) => r.id).join("|") ?? "";
 
@@ -235,6 +239,7 @@ export function Protokollansicht({ id }: { id: string }) {
   const posDialog = posRaum && (
     <PositionDialog
       raumName={doc.raeume.find((r) => r.id === posRaum)?.name ?? ""}
+      vorschlaege={vorschlaege}
       onCancel={() => setPosRaum(null)}
       onSave={(p) => {
         const raumId = posRaum;
@@ -339,6 +344,7 @@ export function Protokollansicht({ id }: { id: string }) {
         <RaumSeite
           key={aktuellerRaum.id}
           doc={doc}
+          vorschlaege={vorschlaege}
           raum={aktuellerRaum}
           gesperrt={gesperrt}
           dialogOffen={dialogOffen}
@@ -493,6 +499,11 @@ function Uebersicht({
         </dl>
         <FortschrittZeile f={gesamt} onOffen={onOffen} />
       </div>
+      {gruppen.length === 0 && (
+        <div className="aus-card">
+          <p className="aus-muted">Dieses Protokoll hat noch keine Räume. {gesperrt ? "" : "Lege mit „+ Raum hinzufügen“ den ersten Raum an, danach Positionen und Prüfpunkte."}</p>
+        </div>
+      )}
       {gruppen.map((g) => {
         const fg = fortschritt(g.raeume.flatMap((r) => relevantePositionen(doc, r.id)));
         const titel = g.etage ?? "Ohne Etage";
@@ -638,7 +649,7 @@ function StatusKnoepfe({
 }
 
 function RaumSeite({
-  doc, raum, gesperrt, dialogOffen, erster, letzter, auswahl, setAuswahl, onItem, onMangel, onMangelWeg, onAlleIo, onAlleIoZurueck, onWeiter, onAbschluss, onMehrere, onBemerkung, onNavigiere,
+  doc, raum, gesperrt, dialogOffen, erster, letzter, auswahl, setAuswahl, onItem, onMangel, onMangelWeg, onAlleIo, onAlleIoZurueck, onWeiter, onAbschluss, onMehrere, onBemerkung, onNavigiere, vorschlaege,
   onObjektFotos, onObjektFotoWeg, onRaumAendern, onRaumLoeschen, onNeuePosition, onNeuerPunkt, onPunktWeg, onPositionWeg, onPositionBearbeiten, onPositionVerschieben,
 }: {
   onObjektFotos: (positionId: string, dateien: File[]) => void;
@@ -667,6 +678,7 @@ function RaumSeite({
   onAlleIoZurueck: (refs: ItemRef[]) => void;
   onWeiter: (ziel: { raumId: string; positionId: string }) => void;
   onAbschluss: () => void;
+  vorschlaege: string[];
   onMehrere: (status: "io" | "nicht_pruefbar") => void;
   onBemerkung: (text: string) => void;
   /** -1 = vorheriger Raum / Übersicht, 1 = nächster Raum / Abschluss (in der angezeigten Etagen-Reihenfolge). */
@@ -794,6 +806,7 @@ function RaumSeite({
             onBearbeiten={() => onPositionBearbeiten(p.id)}
             onVerschieben={(r) => onPositionVerschieben(p.id, r)}
             doc={doc}
+            vorschlaege={vorschlaege}
             pos={p}
             gesperrt={gesperrt}
             gewaehlt={auswahl.has(p.id)}
@@ -834,8 +847,9 @@ function RaumSeite({
 }
 
 function PositionKarte({
-  doc, pos, gesperrt, gewaehlt, onToggle, onItem, onMangel, onMangelWeg, onNeuerPunkt, onPunktWeg, onPositionWeg, onObjektFotos, onObjektFotoWeg, ersteImRaum, letzteImRaum, onBearbeiten, onVerschieben,
+  doc, vorschlaege, pos, gesperrt, gewaehlt, onToggle, onItem, onMangel, onMangelWeg, onNeuerPunkt, onPunktWeg, onPositionWeg, onObjektFotos, onObjektFotoWeg, ersteImRaum, letzteImRaum, onBearbeiten, onVerschieben,
 }: {
+  vorschlaege: string[];
   onObjektFotos: (dateien: File[]) => void;
   onObjektFotoWeg: (fotoId: string) => void;
   ersteImRaum: boolean;
@@ -860,6 +874,7 @@ function PositionKarte({
   const [neuerPunkt, setNeuerPunkt] = useState("");
   const [punktOffen, setPunktOffen] = useState(false);
   const objektFotos = objektFotosVon(doc, pos.id);
+  const tags = vorschlaege.filter((t) => !pos.pruefpunkte.some((k) => k.textDe.trim().toLocaleLowerCase("de") === t.toLocaleLowerCase("de"))).slice(0, 16);
 
   return (
     <li id={`pos-${pos.id}`} className={`abn-pos-karte s-${status}`}>
@@ -984,7 +999,12 @@ function PositionKarte({
               }}
             />
             <button type="button" className="aus-btn aus-btn-secondary" disabled={!neuerPunkt.trim()} onClick={() => { onNeuerPunkt(neuerPunkt); setNeuerPunkt(""); setPunktOffen(false); }}>Hinzufügen</button>
-            <button type="button" className="aus-btn aus-btn-quiet" onClick={() => { setNeuerPunkt(""); setPunktOffen(false); }}>Abbrechen</button>
+            <button type="button" className="aus-btn aus-btn-quiet" onClick={() => { setNeuerPunkt(""); setPunktOffen(false); }}>Fertig</button>
+            {tags.length > 0 && (
+              <div className="abn-tags">
+                {tags.map((t) => <button key={t} type="button" className="abn-tag" onClick={() => onNeuerPunkt(t)}>+ {t}</button>)}
+              </div>
+            )}
           </div>
         ) : (
           <button type="button" className="abn-link-btn" onClick={() => setPunktOffen(true)}>+ Prüfpunkt</button>

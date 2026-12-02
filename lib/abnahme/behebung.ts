@@ -40,7 +40,7 @@ export function baueBehebungsPunkte(doc: ProtokollDoc): BehebungPunkt[] {
       punktKey: punktKey(p.id, k?.id ?? null), positionId: p.id, pruefpunktId: k?.id ?? null, art: status as BehebungArt,
       raum: raumName.get(p.raumId ?? "") ?? "", titel: `${p.nr ? `${p.nr} ` : ""}${p.titel}${k ? ` – ${k.textDe}` : ""}`.trim(),
       bemerkung: standard ? "" : m?.text ?? (k?.bemerkung ?? p.bemerkung ?? ""), frist: m?.frist ?? "",
-      verantwortlich: m?.verantwortlich ?? null, firma: m?.verantwortlichFirma ?? "", behobenAt: null, sort: out.length,
+      verantwortlich: m?.verantwortlich ?? (status === "nicht_pruefbar" ? null : "intern"), firma: m?.verantwortlichFirma ?? "", behobenAt: null, sort: out.length,
     });
   };
   for (const p of pos) {
@@ -80,7 +80,8 @@ export function rowZuPunkt(r: Row): BehebungPunkt {
     punktKey: s(r.punkt_key), positionId, pruefpunktId: pruef || null,
     art: r.art === "fehlt" ? "fehlt" : r.art === "nicht_pruefbar" ? "nicht_pruefbar" : "mangel",
     raum: s(r.raum), titel: s(r.titel), bemerkung: s(r.bemerkung), frist: s(r.frist),
-    verantwortlich: r.verantwortlich === "intern" ? "intern" : r.verantwortlich === "extern" ? "extern" : null,
+    // Ohne Zuordnung gilt Mangel/fehlt als „intern“ (nur Anzeige, die Zeile wird nicht verändert); extern wird bewusst gesetzt.
+    verantwortlich: r.verantwortlich === "extern" ? "extern" : r.verantwortlich === "intern" || r.art !== "nicht_pruefbar" ? "intern" : null,
     firma: s(r.firma), behobenAt: typeof r.behoben_at === "string" ? r.behoben_at : null, sort: Number(r.sort ?? 0),
   };
 }
