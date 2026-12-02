@@ -19,6 +19,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.9.3",
+    date: "03.12.2026",
+    changes: ["Performance: Server-Funktionen laufen jetzt in Stockholm (arn1) direkt bei der Datenbank statt in den USA; Ladeanzeige bei der Navigation in der Abnahme"],
+  },
+  {
     version: "1.9.2",
     date: "03.12.2026",
     changes: ["Abnahme: PDF-Viewer hat oben rechts einen festen Schließen-Knopf (X), auch wenn die Leiste auf dem iPad umbricht"],
