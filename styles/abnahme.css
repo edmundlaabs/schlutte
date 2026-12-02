@@ -668,9 +668,10 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
 .abn .abn-nav-etagen { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; align-items: start; }
 .abn .abn-nav .abn-nav-gruppe { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 0; margin: 0; border-left: 0; }
 .abn .abn-nav .abn-nav-etage { padding-bottom: 6px; border-bottom: 2px solid var(--gd-brass, #A6824A); }
-.abn .abn-nav .abn-nav-btn { flex: none; min-height: 48px; padding: 8px 14px; border: 1px solid var(--abn-linie); border-bottom: 2px solid transparent; text-align: left; white-space: normal; }
+.abn .abn-nav .abn-nav-btn { flex: none; min-height: 48px; padding: 8px 14px; border: 1px solid var(--abn-linie); text-align: left; white-space: normal; }
 .abn .abn-nav .abn-nav-kopf .abn-nav-btn { white-space: nowrap; }
-.abn .abn-nav .abn-nav-btn.is-active { border-color: var(--abn-linie); border-bottom-color: var(--abn-messing); }
+.abn .abn-nav .abn-nav-btn:hover { border-color: var(--abn-messing-text); }
+.abn .abn-nav .abn-nav-btn.is-active { border-color: var(--abn-messing); box-shadow: inset 0 -2px 0 var(--abn-messing); }
 
 /* ── Übersicht: Abstand der Schlussaktionen zur letzten Kachel ── */
 .abn-uebersicht .aus-actions { margin-top: 32px; padding-bottom: 24px; }
