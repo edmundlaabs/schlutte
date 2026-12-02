@@ -1,9 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import type { AblageEintrag } from "@/lib/data/abnahme";
 import { formatDatum } from "@/lib/abnahme/i18n";
+import { archivStatus, istOriginalFoto, type ArchivDok, type ArchivLog, type ArchivStatus } from "@/lib/abnahme/archiv";
 import { fotoSumme, grossHinweis, sortiereGruppen, type DateiEintrag, type DateiGruppe } from "@/lib/abnahme/dateien";
 
-export type KommissionsDateien = { key: string; titel: string; gruppen: DateiGruppe[] };
+export type KommissionsArchiv = ArchivStatus & { nr: string | null; id: string | null; originale: { anzahl: number; bytes: number } };
+export type KommissionsDateien = { key: string; titel: string; gruppen: DateiGruppe[]; archiv: KommissionsArchiv };
 
 /** Alle Dokumente (Protokolle, Regieberichte) einer Kommission bzw. ein Protokoll ohne Kommission, in Ablage-Form. */
 export async function dokumenteFuerDateien(kommissionNr: string | null, protokollId: string): Promise<AblageEintrag[]> {
@@ -30,12 +32,14 @@ export async function ladeKommissionsDateien(eintraege: AblageEintrag[]): Promis
   const supabase = await createClient();
   const protIds = eintraege.filter((e) => e.typ === "abnahme").map((e) => e.id);
   const alleIds = eintraege.map((e) => e.id);
-  const [zusatz, historie, nl, groessen] = await Promise.all([
+  const [zusatz, historie, nl, groessen, logRes] = await Promise.all([
     protIds.length ? supabase.from("abnahme_protokolle").select("id,pdf_mail_path,original_path,folge_von").in("id", protIds) : Promise.resolve({ data: [] }),
     protIds.length ? supabase.from("abnahme_pdf_historie").select("id,protokoll_id,pdf_path,grund,ersetzt_at").in("protokoll_id", protIds).order("ersetzt_at", { ascending: false }) : Promise.resolve({ data: [] }),
     protIds.length ? supabase.from("abnahme_nachtragslisten").select("protokoll_id,pdf_path,erzeugt_at").in("protokoll_id", protIds) : Promise.resolve({ data: [] }),
     supabase.rpc("abnahme_dateigroessen", { p_ids: alleIds }),
+    supabase.from("abnahme_archiv_log").select("protokoll_ids,aktion,nutzer_name,created_at,dateien,bytes").overlaps("protokoll_ids", alleIds),
   ]);
+  const logs = ((logRes.error ? [] : logRes.data) ?? []) as (ArchivLog & { protokoll_ids: string[] })[];
   const groesse = new Map<string, number>();
   const jeDok = new Map<string, { name: string; size: number }[]>();
   for (const g of (groessen.data ?? []) as { dok_id: string; name: string; size: number | string }[]) {
@@ -82,5 +86,16 @@ export async function ladeKommissionsDateien(eintraege: AblageEintrag[]): Promis
     };
     (gruppen.get(key) ?? gruppen.set(key, { titel, gruppen: [] }).get(key)!).gruppen.push(g);
   }
-  return [...gruppen.entries()].map(([key, v]) => ({ key, titel: v.titel, gruppen: sortiereGruppen(v.gruppen) }));
+  return [...gruppen.entries()].map(([key, v]) => {
+    const meine = eintraege.filter((e) => (e.kommission_nr ?? `ohne-${e.id}`) === key);
+    const dokumente: ArchivDok[] = meine.map((e) => ({ id: e.id, typ: e.typ, datum: String(e.datum), status: e.status }));
+    const ids = new Set(dokumente.map((d) => d.id));
+    const orig = meine.flatMap((e) => (jeDok.get(e.id) ?? []).filter((o) => istOriginalFoto(o.name)));
+    const st = archivStatus(dokumente, logs.filter((l) => l.protokoll_ids.some((x) => ids.has(x))), orig.length);
+    const nr = meine[0]?.kommission_nr ?? null;
+    return {
+      key, titel: v.titel, gruppen: sortiereGruppen(v.gruppen),
+      archiv: { ...st, nr, id: nr ? null : meine[0]?.id ?? null, originale: { anzahl: orig.length, bytes: orig.reduce((n, o) => n + o.size, 0) } },
+    };
+  });
 }

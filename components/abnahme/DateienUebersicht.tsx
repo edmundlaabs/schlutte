@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { anzahlDateien, formatGroesse, summeBytes, type DateiEintrag } from "@/lib/abnahme/dateien";
 import type { KommissionsDateien } from "@/lib/data/abnahme-dateien";
+import { ArchivAktionen } from "./ArchivAktionen";
 
 const statusText = (s: string) => (s === "abgeschlossen" ? "abgeschlossen" : s === "in_arbeit" ? "in Arbeit" : s === "entwurf" ? "Entwurf" : "bereit");
 
@@ -21,9 +22,9 @@ function Datei({ d }: { d: DateiEintrag }) {
 
 /**
  * Dateien je Kommission (zugeklappt): je Abnahme nur die aktuelle Fassung, ältere Fassungen gesammelt darunter,
- * Fotos nur als Summe. Reine Anzeige, kein Löschen.
+ * Fotos nur als Summe. Dazu Gesamtpaket (ZIP) mit Protokoll und – für Büro/Admin, nach dem ZIP – Löschen der Originalbilder.
  */
-export function DateienUebersicht({ daten, offen = false }: { daten: KommissionsDateien[]; offen?: boolean }) {
+export function DateienUebersicht({ daten, offen = false, darfLoeschen = false }: { daten: KommissionsDateien[]; offen?: boolean; darfLoeschen?: boolean }) {
   if (daten.length === 0) return null;
   return (
     <section className="abn-dateien" aria-label="Dateien je Kommission">
@@ -36,6 +37,7 @@ export function DateienUebersicht({ daten, offen = false }: { daten: Kommissions
               <strong>{k.titel}</strong>
               <span className="abn-muted"> · Dateien ({anzahlDateien(k.gruppen)} · {formatGroesse(bytes)})</span>
             </summary>
+            <ArchivAktionen archiv={k.archiv} darfLoeschen={darfLoeschen} />
             {k.gruppen.map((g) => (
               <div className="abn-dateien-gruppe" key={g.key}>
                 <div className="abn-dateien-kopf">

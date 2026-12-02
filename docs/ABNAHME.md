@@ -131,6 +131,12 @@ Seite `/abnahme/protokoll/[id]/nachtraege` (Knopf „Nachträge öffnen“ bei d
 
 `lib/abnahme/pfade.ts`: deterministische Pfade (`pfadFuer`), Ableitung fehlender Pfade bei jedem Sync (`leitePfadeAb`), Warnung (`pfadWarnungen`, auch in der Sync-Antwort als `warnungen`), Meldung bei 413 (`uploadFehlerText`). Reparaturskript (nur lesend): `scripts/abnahme-reparatur-pfade.sql`.
 
+## Archiv: ZIP und Originalbilder (1.11.0)
+
+- **ZIP:** je Kommission in der Dateiübersicht „Gesamtpaket als ZIP“. `GET /api/abnahme/archiv?nr=|id=` liefert die Dateiliste mit kurzlebigen Links (ohne Vorschaubilder, mit Originalen, max. 1 GB); der Browser packt mit fflate (nur ablegen, keine Neukompression) und lädt herunter. Erst danach schreibt `POST /api/abnahme/archiv` das Protokoll (`abnahme_archiv_log`: Nutzer, Zeit, Dateianzahl, Bytes); die Dateianzahl muss zur Liste passen.
+- **Originale löschen:** `POST /api/abnahme/archiv/originale`, nur Büro/Admin, nur wenn alle Abnahmen abgeschlossen sind und ein ZIP protokolliert ist, nach Rückfrage im Browser. Zuerst `path_original` → NULL (Service-Role, Sperr-Trigger gelten nur für Nutzer), dann `*.orig.jpg` aus dem Storage; danach Eintrag im Protokoll. Der Online-Link (`/p/`) fällt über `pfadOriginal()` auf das 1600-px-Foto zurück, bleibt also vollständig.
+- Nicht gelöscht werden: Fotos (1600 px), Vorschaubilder, PDFs, Mail-Fassung, Unterschriften.
+
 ## Ablage-Knöpfe, ohne Vorlagen, TagCloud (1.10.4)
 
 - Ablage: Statuschip → Abnahmeprotokoll, „offene Mängel“ → Mängelliste (`/abnahme/protokoll/<id>/behebung`, erst nach Abschluss, sonst das Protokoll).

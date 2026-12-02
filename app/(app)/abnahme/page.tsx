@@ -139,7 +139,7 @@ export default async function AblagePage({ searchParams }: { searchParams: Promi
         })}
       </ol>
 
-      {eintraege.length > 0 && <DateienUebersicht daten={dateien} />}
+      {eintraege.length > 0 && <DateienUebersicht daten={dateien} darfLoeschen={ctx.isFinance} />}
 
       {eintraege.length > 0 && (
         <div className="abn-summe">

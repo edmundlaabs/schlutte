@@ -503,3 +503,7 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
 .abn-tag { min-height: var(--abn-touch, 44px); padding: 0 14px; border: 1px solid var(--border-strong, #bbb5a8); border-radius: 999px; background: var(--bg-raised, #fff); color: var(--fg); font: inherit; font-size: 15px; cursor: pointer; }
 .abn-tag:hover, .abn-tag:focus-visible { border-color: var(--fg); }
 .abn-eintrag-chips .abn-chip-knopf { display: inline-flex; align-items: center; text-decoration: none; }
+.abn-archiv { display: grid; gap: 6px; padding: 8px 0 12px; }
+.abn-archiv-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.abn-archiv-loeschen { color: var(--abn-rot, #8C3A2E); }
+.abn-archiv-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 14px; }
