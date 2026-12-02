@@ -1,11 +1,12 @@
 import { createClient } from "@/lib/supabase/client";
-import { hatOffeneOriginale, ladeOriginaleHoch, thumbPfad } from "./fotos";
+import { hatOffeneOriginale, ladeOriginaleHoch } from "./fotos";
 import {
   alleDokumente, BildFehltFehler, blobBytes, blobInfosDesDokuments, geraeteId, holeBlob, holeDokument, loescheDokument,
   markiereHochgeladen, setMeta, speichereBlob, speichereDokument, type LokalesDokument,
 } from "./db";
 import { fordereDauerhaftenSpeicher, precacheShell } from "./sw-register";
 import type { ProtokollDoc, RegieDoc } from "../types";
+import { leitePfadeAb, pfadFuer, pfadWarnungen, uploadFehlerText } from "../pfade";
 import { berechneAenderungen, fuehreZusammen, type Wahlen } from "../abgleich";
 import { berechneRegieAenderungen, fuehreRegieZusammen } from "../regie-abgleich";
 
@@ -98,15 +99,6 @@ export async function ladeFuerBaustelle(typ: "abnahme" | "regie", id: string, fo
   return { ok: true };
 }
 
-function pfadFuer(docId: string, art: "foto" | "unterschrift" | "pdf" | "thumb" | "original", id: string, typ: "abnahme" | "regie"): string {
-  const basis = typ === "abnahme" ? `protokoll/${docId}` : `regie/${docId}`;
-  if (art === "thumb") return thumbPfad(docId, id.replace(/:thumb$/, ""));
-  if (art === "foto") return `${basis}/fotos/${id}.jpg`;
-  if (art === "pdf" && id.startsWith("pdfmail:")) return `${basis}/abnahme-mail.pdf`;
-  if (art === "unterschrift") return typ === "regie" ? `${basis}/unterschrift.png` : `${basis}/unterschriften/${id}.png`;
-  return typ === "abnahme" ? `${basis}/abnahme.pdf` : `${basis}/regiebericht.pdf`;
-}
-
 let laeuft = false;
 
 type SyncErgebnis = { ok: boolean; error?: string; konflikt?: boolean };
@@ -170,7 +162,7 @@ async function syncDokumentIntern(id: string): Promise<SyncErgebnis> {
       continue; // Foto/Vorschau: ohne dieses Bild weiter (es bleibt ohne Pfad), statt eine leere Datei abzulegen
     }
     const up = await supabase.storage.from("abnahme").upload(path, new Blob([bytes as BlobPart], { type: b.mime }), { contentType: b.mime || undefined, upsert: true });
-    if (up.error) return fehler(`Upload fehlgeschlagen: ${up.error.message}`);
+    if (up.error) return fehler(uploadFehlerText(up.error.message, b.art, (up.error as { statusCode?: string | number }).statusCode));
     await markiereHochgeladen(b.id);
     gesetzt.set(b.id, path);
   }
@@ -181,6 +173,9 @@ async function syncDokumentIntern(id: string): Promise<SyncErgebnis> {
   const snapshotSeq = cur.editSeq;
   let payloadDoc = cur.doc;
   if (cur.typ === "abnahme") {
+    // Pfade bereits hochgeladener Blobs nachtragen, die ein früher abgebrochener Sync nicht mehr eintragen konnte.
+    const nachgetragen = leitePfadeAb(cur.doc as ProtokollDoc, id, await blobInfosDesDokuments(id), gesetzt);
+    if (nachgetragen > 0) console.warn(`Sync: ${nachgetragen} Speicherpfad(e) aus bereits hochgeladenen Dateien nachgetragen.`);
     payloadDoc = setzePfade(cur.doc, id, gesetzt);
   } else {
     const { regiePfadeSetzen } = await import("./regie-laden");
@@ -213,12 +208,18 @@ async function syncDokumentIntern(id: string): Promise<SyncErgebnis> {
     const { regiePfadeSetzen } = await import("./regie-laden");
     merged.doc = regiePfadeSetzen(merged.doc, gesetzt);
   }
+  // Hinweis (kein Blockieren): Fotos/Unterschriften ohne Speicherpfad, z. B. weil die Datei lokal fehlt.
+  const warnungen = merged.typ === "abnahme" ? pfadWarnungen(merged.doc) : null;
+  if (warnungen && (warnungen.fotos > 0 || warnungen.unterschriften > 0)) console.warn("Sync: Einträge ohne Speicherpfad", warnungen);
+  const hinweis = warnungen && (warnungen.fotos > 0 || warnungen.unterschriften > 0)
+    ? `Hinweis: ${warnungen.unterschriften > 0 ? `${warnungen.unterschriften} Unterschrift(en)` : ""}${warnungen.unterschriften > 0 && warnungen.fotos > 0 ? " und " : ""}${warnungen.fotos > 0 ? `${warnungen.fotos} Foto(s)` : ""} ohne Speicherpfad – bitte Büro informieren.`
+    : "";
   await speichereDokument({
     ...merged,
     basis: klon({ ...payloadDoc, rev: res.rev }), konflikt: null, archiv: null,
     dirty: !unveraendert,
     zustand: unveraendert ? "synchronisiert" : "lokal",
-    fehler: "",
+    fehler: hinweis,
     syncedAt: new Date().toISOString(),
     editSeq: neu.editSeq,
   } as LokalesDokument);
