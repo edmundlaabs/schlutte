@@ -126,3 +126,7 @@ Knopf unter der Abnahme-Navigation (`AktualisierenKnopf`): Ablage = `router.refr
 ## Nachtragsliste (1.10.0)
 
 Seite `/abnahme/protokoll/[id]/nachtraege` (Knopf „Nachträge öffnen“ bei der Mängelliste). Nachträge = Kundenwünsche des Protokolls. Interne Stunden je Nachtrag und Mitarbeiter (`abnahme_nachtrag_zeiten`), Erledigt-Stand (`abnahme_nachtrag_status`), ohne Sperr-Trigger (bleibt nach dem Abschluss bearbeitbar). PDF wird im Browser erzeugt (`lib/abnahme/pdf/nachtragsliste.ts`), über `/api/abnahme/nachtragsliste` unter `protokoll/<id>/nachtragsliste.pdf` abgelegt (`abnahme_nachtragslisten`) und auf der Kommissionsseite verlinkt (`KommissionAbnahme`). „In 2. Abnahme übernehmen“ legt Text und Stelle als Kundenwünsche an (ohne Fotos und Stunden) und erhöht dessen `rev`. Stunden erscheinen nie im Kundenprotokoll. Rollback: `Backup/abnahme-nachtragsliste-2026-12-03/`.
+
+## Sync-Pfade (1.10.1)
+
+`lib/abnahme/pfade.ts`: deterministische Pfade (`pfadFuer`), Ableitung fehlender Pfade bei jedem Sync (`leitePfadeAb`), Warnung (`pfadWarnungen`, auch in der Sync-Antwort als `warnungen`), Meldung bei 413 (`uploadFehlerText`). Reparaturskript (nur lesend): `scripts/abnahme-reparatur-pfade.sql`.

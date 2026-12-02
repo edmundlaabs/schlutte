@@ -1,3 +1,4 @@
+import { pfadWarnungen } from "@/lib/abnahme/pfade";
 import { createClient } from "@/lib/supabase/server";
 import { abnahmeNutzer, jsonFehler } from "@/lib/abnahme/server-auth";
 import { docToRows } from "@/lib/abnahme/mapping";
@@ -145,5 +146,9 @@ export async function POST(request: Request) {
     const b = await erzeugeBehebungsListe(supabase, doc);
     if (b.error) console.error("Behebungsliste:", b.error);
   }
-  return Response.json({ ok: true, rev: nextRev, abgeschlossen: abschluss });
+  // Hinweis, wenn Fotos/Unterschriften ohne Speicherpfad ankommen (sie würden in den Tabellen fehlen). Zusätzliches Feld:
+  // ältere App-Versionen ignorieren es.
+  const warnungen = pfadWarnungen(doc);
+  if (warnungen.fotos > 0 || warnungen.unterschriften > 0) console.warn("Sync-Warnung: Einträge ohne Speicherpfad", { protokoll: doc.id, ...warnungen });
+  return Response.json({ ok: true, rev: nextRev, abgeschlossen: abschluss, ...(warnungen.fotos > 0 || warnungen.unterschriften > 0 ? { warnungen } : {}) });
 }

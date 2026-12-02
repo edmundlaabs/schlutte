@@ -19,6 +19,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.10.1",
+    date: "03.12.2026",
+    changes: [
+      "Abnahme (Sync-Fehler behoben): Bei einem abgebrochenen Sync (z. B. PDF zu groß, Netzabbruch) gingen die Speicherpfade bereits hochgeladener Fotos und Unterschriften verloren, sie fehlten dann auf dem Server. Der Sync trägt fehlende Pfade jetzt beim nächsten Durchlauf nach",
+      "Abnahme: verständliche Meldung „PDF zu groß für den Server – Büro informieren“ statt allgemeinem Sync-Fehler; Hinweis im Sync-Status, wenn Fotos/Unterschriften ohne Speicherpfad sind",
+    ],
+  },
+  {
     version: "1.10.0",
     date: "03.12.2026",
     changes: [
