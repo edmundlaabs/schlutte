@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { listAblage } from "@/lib/data/abnahme";
+import { ladeKommissionsDateien, type KommissionsDateien } from "@/lib/data/abnahme-dateien";
+import { DateienUebersicht } from "@/components/abnahme/DateienUebersicht";
 import { formatDatum } from "@/lib/abnahme/i18n";
 import { kommissionAnzeige } from "@/lib/abnahme/kommission";
 import { requireAppAccess } from "@/lib/auth/app-access";
@@ -18,8 +20,13 @@ export default async function AblagePage({ searchParams }: { searchParams: Promi
   const ctx = await requireAppAccess("abnahme");
   let eintraege: Awaited<ReturnType<typeof listAblage>> = [];
   let fehler = "";
+  let dateien: KommissionsDateien[] = [];
   try {
     eintraege = await listAblage(sp);
+    dateien = await ladeKommissionsDateien(eintraege).catch((e) => {
+      console.error("Dateiübersicht:", e);
+      return [];
+    });
   } catch (e) {
     fehler = e instanceof Error ? e.message : "Ablage nicht verfügbar.";
   }
@@ -128,6 +135,8 @@ export default async function AblagePage({ searchParams }: { searchParams: Promi
           );
         })}
       </ol>
+
+      {eintraege.length > 0 && <DateienUebersicht daten={dateien} />}
 
       {eintraege.length > 0 && (
         <div className="abn-summe">

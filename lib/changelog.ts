@@ -19,6 +19,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.10.2",
+    date: "03.12.2026",
+    changes: [
+      "Abnahme: Dateiübersicht je Kommission in der Ablage und auf der Protokollseite (zugeklappt, mit Anzahl und Gesamtgröße): aktuelle Fassung je Abnahme, ältere Fassungen gesammelt, Mail-Fassung, Profacto-Original, Regieberichte, Nachtragslisten, Fotos als Summe; Ansehen/Download und Hinweis bei Dateien über 50 MB. Nur Anzeige, kein Löschen. Einmalig die rein lesende Migration 20261203_abnahme_dateigroessen.sql ausführen",
+    ],
+  },
+  {
     version: "1.10.1",
     date: "03.12.2026",
     changes: [
