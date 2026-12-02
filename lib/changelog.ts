@@ -15,9 +15,27 @@ export type ChangelogEntry = {
   popupIntro?: string;
   /** Zusätzlicher Block nur für CEO/Admin im Popup. */
   adminHighlights?: string;
+  /** Optional: id einer Präsentation aus lib/news/praesentationen.ts (Knopf „Präsentation ansehen“ in NEWS und Popup). */
+  praesentation?: string;
 };
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.11.4",
+    date: "02.12.2026",
+    changes: [
+      "NEWS: Kurz-Präsentation „Abnahmeprotokoll – was ist neu“ mit allen Abnahme-Updates vom 02.12. (10 Folien, Wischen oder Pfeile). Zu öffnen über NEWS oben rechts und einmalig im „Was ist neu“-Fenster",
+    ],
+    popupTitle: "Abnahmeprotokoll – was ist neu",
+    popupIntro: "Die Abnahme hat viele Updates bekommen. Die wichtigsten Punkte als kurze Präsentation:",
+    highlights: [
+      { title: "Begehung", text: "Kompakte Raum-Seite: eine Zeile je Position, Kamera und vier Status-Symbole direkt in der Zeile." },
+      { title: "Abschluss", text: "Mängel vor der Unterschrift sehen, genau zwei Unterschriften, Mail-PDF unter 10 MB." },
+      { title: "Nach der Abnahme", text: "Mängelliste intern/extern, 2. Abnahme, Nachtragsliste mit Stunden." },
+      { title: "Ablage", text: "Dateiübersicht je Kommission und Gesamtpaket als ZIP." },
+    ],
+    praesentation: "abnahme-update-2026-12",
+  },
   {
     version: "1.11.3",
     date: "03.12.2026",

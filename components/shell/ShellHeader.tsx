@@ -14,6 +14,8 @@ import { appForPath, type AppIconName } from "@/lib/apps";
 import { createClient } from "@/lib/supabase/client";
 import { CHANGELOG } from "@/lib/changelog";
 import { InstallInfo } from "@/components/install/InstallInfo";
+import { PraesentationViewer } from "@/components/news/PraesentationViewer";
+import { findePraesentation, type Praesentation } from "@/lib/news/praesentationen";
 import "@/styles/install-info.css";
 
 const NEWS_SEEN_KEY = "schlutte-news-seen";
@@ -50,6 +52,7 @@ export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAp
   const adminSum = sumCounts(counts, ["feedback", "registrierungen"]);
   const [open, setOpen] = useState<"apps" | "user" | "news" | null>(null);
   const [newsUnread, setNewsUnread] = useState(false);
+  const [praes, setPraes] = useState<Praesentation | null>(null);
   const [dark, setDark] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const section = sectionName(pathname);
@@ -216,6 +219,21 @@ export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAp
                         ))
                       : entry.changes.map((line) => <li key={line}>{line}</li>)}
                   </ul>
+                  {(() => {
+                    const p = findePraesentation(entry.praesentation);
+                    return p ? (
+                      <button
+                        type="button"
+                        className="shell-news-praes"
+                        onClick={() => {
+                          setOpen(null);
+                          setPraes(p);
+                        }}
+                      >
+                        Präsentation ansehen · {p.folien.length} Folien →
+                      </button>
+                    ) : null;
+                  })()}
                 </article>
               ))}
               <InstallInfo />
@@ -270,6 +288,7 @@ export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAp
           )}
         </div>
       </div>
+      {praes && <PraesentationViewer praesentation={praes} onClose={() => setPraes(null)} />}
     </header>
   );
 }

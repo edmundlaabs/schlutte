@@ -34,6 +34,25 @@
 .release-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
 .release-list li { display: flex; flex-direction: column; gap: 2px; font-size: 14.5px; line-height: 1.5; color: var(--fg-muted); }
 .release-list strong { color: var(--fg); font-weight: 500; }
+.release-praes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 18px;
+  padding: 0 18px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.release-praes:hover { background: var(--bg-alt); }
+.release-praes:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .release-admin { margin-top: 20px; padding: 14px 16px; background: var(--bg-alt); border-left: 2px solid var(--accent); }
 .release-admin h3 { margin: 0 0 6px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 500; }
 .release-admin p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--fg-muted); }

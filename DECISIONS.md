@@ -321,3 +321,10 @@ Die Tabellen wurden verifiziert und die Data-Schicht auf das reale Schema angepa
 - **Nicht umgesetzt/offen:** Der Screenshot der Design-Vorlage fehlt, weil der Browser nicht bei claude.ai angemeldet war; Umsetzung nach den Maßen des Auftrags. Die Prüfung lief gegen einen temporären, nicht eingecheckten Prüfstand (Seite mit Testdaten in IndexedDB), nicht gegen die echte Begehung hinter dem Login.
 - **Lernpunkt:** Turbopack lehnt ein per Symlink eingebundenes `node_modules` ab (zweiter Dev-Server für den „Vorher“-Stand brauchte eine echte Kopie `cp -cR`). Port 3031 war bereits belegt, deshalb 3041.
 
+
+## 2026-12-02 – NEWS-Präsentationen (1.11.4)
+
+- Kurze Präsentationen für Mitarbeiter liegen als **reine Daten** in `lib/news/praesentationen.ts` (Folienarten: titel, karten, zeilen, schritte, bild) und werden nativ mit `components/news/PraesentationViewer.tsx` angezeigt (Vollbild, Pfeile, Tastatur, Wischen, Light/Dark). Kein eingebettetes Claude-Deck: das ist privat und für Mitarbeiter ohne Zugang nicht erreichbar.
+- Verknüpfung über das optionale Feld `praesentation` im Changelog-Eintrag. NEWS-Panel und Release-Popup zeigen dann „Präsentation ansehen“. Bilder unter `public/news/`; ein Test prüft ids, Bildpfade und Changelog-Verweise.
+- Inhalt bewusst ohne interne Details (Kundennamen, Migrationen), weil alle Mitarbeiter NEWS sehen.
+- `APP_VERSION` lag bei 1.11.0, obwohl der Changelog schon 1.11.3 führte; jetzt 1.11.4, damit das Popup erscheint. Ein Test prüft künftig, dass `APP_VERSION` dem obersten Changelog-Eintrag entspricht.
