@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ladeLokalPdf } from "@/lib/abnahme/pdf/lade";
-import { findeUnterschrift, kannAbschliessen } from "@/lib/abnahme/logic";
+import { findeUnterschrift, fortschritt, kannAbschliessen, mangelArt, relevantePositionen } from "@/lib/abnahme/logic";
 import { ladeMitarbeiterLokal } from "@/lib/abnahme/offline/store";
 import type { LokalesDokument } from "@/lib/abnahme/offline/db";
 import type { ProtokollDoc } from "@/lib/abnahme/types";
@@ -18,8 +18,10 @@ import { teileOderLadeHerunter } from "@/lib/abnahme/offline/download";
 type Abnahme = Extract<LokalesDokument, { typ: "abnahme" }>;
 
 export function AbschlussView({
-  eintrag, online, onAendere, onAendereEintrag, onSign,
+  eintrag, online, onAendere, onAendereEintrag, onSign, onSpringe,
 }: {
+  /** Springt in der Begehung zur Position (Raumseite, scrollt zur Karte). */
+  onSpringe?: (raumId: string, positionId: string) => void;
   eintrag: Abnahme;
   online: boolean;
   onAendere: (fn: (d: ProtokollDoc) => ProtokollDoc) => void;
@@ -85,6 +87,12 @@ export function AbschlussView({
   return (
     <section className="abn-abschluss">
       <h2 className="aus-h2">{gesperrt ? "Abgeschlossenes Protokoll" : "Abschluss"}</h2>
+
+      {!gesperrt && !pruefung.ok && (
+        <p className="abn-abschluss-gruende" role="status">Noch offen: {pruefung.gruende.join(" · ")}</p>
+      )}
+
+      <MaengelKarte doc={doc} onSpringe={gesperrt ? undefined : onSpringe} />
 
       <div className="aus-card">
         <div className="aus-grid abn-kopf">
@@ -208,5 +216,59 @@ export function AbschlussView({
 
       {gesperrt && <AblageAktionen eintrag={eintrag} online={online} onAendereEintrag={onAendereEintrag} />}
     </section>
+  );
+}
+
+/** „Mängel und offene Punkte“ vor den Unterschriften: nach Raum gruppiert, gleiche Datenquelle wie die PDF-Mängelliste (doc.maengel). */
+function MaengelKarte({ doc, onSpringe }: { doc: ProtokollDoc; onSpringe?: (raumId: string, positionId: string) => void }) {
+  const eintraege = doc.maengel
+    .map((m) => ({ m, pos: doc.positionen.find((p) => p.id === m.positionId) }))
+    .filter((e): e is { m: typeof e.m; pos: NonNullable<typeof e.pos> } => Boolean(e.pos));
+  const raumIds = Array.from(new Set(eintraege.map((e) => e.pos.raumId)));
+  const f = fortschritt(relevantePositionen(doc));
+  return (
+    <div className="aus-card abn-maengel-karte">
+      <h3 className="aus-card-title">Mängel und offene Punkte{eintraege.length > 0 ? ` (${eintraege.length})` : ""}</h3>
+      {eintraege.length === 0 && (
+        <p className="aus-muted">
+          {f.nichtPruefbar > 0
+            ? `Keine Mängel. ${f.nichtPruefbar} Position${f.nichtPruefbar === 1 ? " ist" : "en sind"} als „nicht prüfbar“ markiert.`
+            : "Keine Mängel – alle Positionen i. O."}
+        </p>
+      )}
+      {raumIds.map((rid) => {
+        const raum = doc.raeume.find((r) => r.id === rid);
+        return (
+          <div key={rid ?? "ohne"} className="abn-maengel-raum">
+            <h4 className="abn-maengel-raumtitel">{raum ? `${raum.etage ? `${raum.etage} · ` : ""}${raum.name}` : "Ohne Raum"}</h4>
+            <ul className="abn-maengel-liste">
+              {eintraege.filter((e) => e.pos.raumId === rid).map(({ m, pos }) => {
+                const punkt = m.pruefpunktId ? pos.pruefpunkte.find((k) => k.id === m.pruefpunktId)?.textDe : null;
+                const art = mangelArt(doc, m);
+                const fotos = doc.fotos.filter((x) => x.mangelId === m.id);
+                const inhalt = (
+                  <>
+                    <span className="abn-maengel-pos"><span className="aus-mono">{pos.nr}</span> {pos.titel}{punkt ? ` – ${punkt}` : ""}</span>
+                    <span className="abn-maengel-text"><strong>{art === "fehlt" ? "Fehlt" : "Mangel"}</strong>{m.text.trim() && !(art === "fehlt" && /^(fehlt|missing)$/i.test(m.text.trim())) ? `: ${m.text}` : ""}{m.frist && <span className="aus-muted"> · Frist {m.frist}</span>}</span>
+                    {fotos.length > 0 && (
+                      <span className="abn-maengel-fotos">{fotos.map((x) => <BlobImg key={x.id} id={x.id} alt="Foto zum Mangel" className="abn-maengel-thumb" />)}</span>
+                    )}
+                  </>
+                );
+                return (
+                  <li key={m.id}>
+                    {onSpringe && pos.raumId ? (
+                      <button type="button" className="abn-maengel-eintrag" onClick={() => onSpringe(pos.raumId!, pos.id)}>{inhalt}</button>
+                    ) : (
+                      <div className="abn-maengel-eintrag">{inhalt}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
   );
 }

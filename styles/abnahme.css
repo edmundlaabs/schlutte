@@ -491,3 +491,11 @@
 .abn-begehung .abn-st { min-height: 56px; min-width: 0; padding: 0 8px; }
 @media (max-width: 600px) { .abn-begehung .abn-status { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .abn-begehung .abn-pos-karte { padding: 10px 12px; gap: 6px; }
+.abn-abschluss-gruende { margin: 0; padding: 10px 12px; border: 1px solid var(--gd-danger, #8C3A2E); color: var(--gd-danger, #8C3A2E); font-size: 14px; }
+.abn-maengel-raumtitel { margin: 12px 0 4px; font-size: 15px; }
+.abn-maengel-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.abn-maengel-eintrag { display: grid; gap: 4px; width: 100%; padding: 8px 12px; text-align: left; border: 1px solid var(--border, #d8d2c6); border-left: 4px solid var(--gd-danger, #8C3A2E); background: var(--bg-raised, #fff); color: var(--fg); font: inherit; }
+button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
+.abn-maengel-pos { font-weight: 500; }
+.abn-maengel-fotos { display: flex; gap: 6px; flex-wrap: wrap; }
+.abn-maengel-thumb { width: 56px; height: 56px; object-fit: cover; border: 1px solid var(--border, #d8d2c6); }

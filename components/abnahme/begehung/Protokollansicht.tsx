@@ -404,6 +404,7 @@ export function Protokollansicht({ id }: { id: string }) {
           onAendere={aendere}
           onAendereEintrag={aendereEintrag}
           onSign={(bezug, titel, rolle, name) => setSigCtx({ bezug, bezugId: null, titel, rolle, name })}
+          onSpringe={(raumId, positionId) => { setView({ art: "raum", raumId }); setScrollZiel(positionId); }}
         />
       )}
 
