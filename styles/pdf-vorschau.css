@@ -4,10 +4,12 @@
 .abn-pdf.is-overlay { position: fixed; inset: 0; z-index: 1100; }
 .abn-pdf:not(.is-overlay) { height: min(80vh, 900px); border: 1px solid var(--border-strong); }
 .abn-pdf-leiste {
+  position: relative;
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
   padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
   border-bottom: 1px solid var(--border-strong); background: var(--bg-alt);
 }
+.abn-pdf.is-overlay .abn-pdf-leiste { padding-right: max(72px, calc(env(safe-area-inset-right) + 64px)); }
 .abn-pdf-titel { font-size: 15px; font-weight: 600; margin-right: auto; }
 .abn-pdf-zaehler { font-size: 14px; color: var(--fg-muted); min-width: 8.5em; }
 .abn-pdf-zoom { display: inline-flex; align-items: center; gap: 6px; }
@@ -26,3 +28,6 @@
 .abn-pdf-seite canvas { display: block; }
 .abn-pdf-info, .abn-pdf-fehler { margin: 8px 0; font-size: 15px; }
 .abn-pdf-fehler { color: var(--abn-rot, var(--pub-danger, var(--gd-danger))); }
+
+/* Schließen-X fest oben rechts, auch wenn die Leiste umbricht */
+.abn-pdf-schliessen { position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: inline-flex; align-items: center; justify-content: center; padding: 0; width: 44px; z-index: 2; }
