@@ -19,6 +19,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.10.4",
+    date: "03.12.2026",
+    changes: [
+      "Abnahme/Ablage: Status und „offene Mängel“ sind jetzt Knöpfe – „abgeschlossen“ öffnet das Abnahmeprotokoll, die Mängel öffnen die Mängelliste",
+      "Abnahme: „Vorlagen“ entfernt (Menü, Seiten, Editor). Ein manuelles Protokoll wird nur mit Kunde und Kommission angelegt; Räume, Positionen und Prüfpunkte entstehen danach in der Begehung",
+      "Abnahme/Begehung: Prüfpunkte per Tipp auf häufige Vorschläge (TagCloud), auch beim Anlegen einer Position",
+      "Abnahme/Mängelliste: Mängel sind automatisch „intern“; extern per Auswahl mit Textfeld für Gewerk/Firma (Elektriker, Maler …)",
+    ],
+  },
+  {
     version: "1.10.3",
     date: "03.12.2026",
     changes: [

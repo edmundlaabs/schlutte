@@ -5,8 +5,10 @@ import type { ProtokollDoc } from "./types.ts";
  * Prüft ein neu anzulegendes Protokoll (manuell oder Import). Wird im Browser (Prüfliste) und
  * auf dem Server (legeProtokollAn) mit derselben Funktion verwendet. Leere Liste = in Ordnung.
  */
-export function validiereNeuesProtokoll(doc: ProtokollDoc, kk: KundeKommission): string[] {
+export function validiereNeuesProtokoll(doc: ProtokollDoc, kk: KundeKommission, optionen: { struktur?: boolean } = {}): string[] {
   const probleme = validiereKundeKommission(kk);
+  // Manuell angelegte Protokolle starten leer: Räume, Positionen und Prüfpunkte entstehen erst in der Begehung.
+  if (optionen.struktur === false) return probleme;
   const relevante = doc.positionen.filter((p) => p.relevant);
   if (doc.raeume.length === 0) probleme.push("Mindestens ein Raum ist nötig.");
   if (doc.raeume.some((r) => !r.name.trim())) probleme.push("Jeder Raum braucht einen Namen.");

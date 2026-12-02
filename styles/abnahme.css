@@ -499,3 +499,7 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
 .abn-maengel-pos { font-weight: 500; }
 .abn-maengel-fotos { display: flex; gap: 6px; flex-wrap: wrap; }
 .abn-maengel-thumb { width: 56px; height: 56px; object-fit: cover; border: 1px solid var(--border, #d8d2c6); }
+.abn-tags { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
+.abn-tag { min-height: var(--abn-touch, 44px); padding: 0 14px; border: 1px solid var(--border-strong, #bbb5a8); border-radius: 999px; background: var(--bg-raised, #fff); color: var(--fg); font: inherit; font-size: 15px; cursor: pointer; }
+.abn-tag:hover, .abn-tag:focus-visible { border-color: var(--fg); }
+.abn-eintrag-chips .abn-chip-knopf { display: inline-flex; align-items: center; text-decoration: none; }

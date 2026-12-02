@@ -43,9 +43,9 @@ test("Behebungsliste: Mangel, fehlt, nicht prüfbar – i. O. nicht", () => {
 test("Gruppierung: intern / extern / nicht zugeordnet; Zähler offen", () => {
   const g = gruppiereBehebung(baueBehebungsPunkte(mitMaengeln()));
   assert.equal(g.extern.length, 1);
-  assert.equal(g.intern.length, 0);
-  assert.equal(g.offen.length, 2);
-  assert.equal(anzahlOffen([{ ...g.extern[0], behobenAt: "x" }, ...g.offen]), 2);
+  assert.equal(g.intern.length, 1, "Mangel/fehlt ohne Zuordnung sind automatisch intern");
+  assert.equal(g.offen.length, 1, "nicht prüfbar bleibt unzugeordnet");
+  assert.equal(anzahlOffen([{ ...g.extern[0], behobenAt: "x" }, ...g.intern, ...g.offen]), 2);
 });
 
 test("Datenbankzeile ⇄ Punkt", () => {
@@ -74,4 +74,11 @@ test("2. Abnahme: nur gewählte Punkte, neue IDs, alles offen, verknüpft, Origi
   assert.deepEqual([neu.maengel.length, neu.fotos.length, neu.unterschriften.length, neu.pdfPath, neu.publicToken, neu.originalPath], [0, 0, 0, null, null, null]);
   assert.equal(alt.positionen[1].status, "mangel", "ursprüngliches Protokoll bleibt unverändert");
   assert.throws(() => erzeugeZweiteAbnahme(alt, [], "x"));
+});
+
+test("Behebungsliste: Mangel ohne Zuordnung ist automatisch intern, extern bleibt extern", () => {
+  const d = mitMaengeln();
+  const l = baueBehebungsPunkte({ ...d, maengel: d.maengel.map((m) => ({ ...m, verantwortlich: null, verantwortlichFirma: "" })) });
+  assert.ok(l.length > 0);
+  for (const p of l) assert.equal(p.verantwortlich, p.art === "nicht_pruefbar" ? null : "intern");
 });

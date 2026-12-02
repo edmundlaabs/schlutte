@@ -63,7 +63,7 @@ export async function legeProtokollAn(
     const nr = modus === "ohne" ? "" : doc.kommissionNr.trim();
     const kunde = doc.kunde.trim();
     const kk: KundeKommission = { modus, commissionId: doc.commissionId, nr, kunde, projekt: doc.projekt };
-    const probleme = validiereNeuesProtokoll(doc, kk);
+    const probleme = validiereNeuesProtokoll(doc, kk, { struktur: optionen.quelle !== "manuell" });
     if (probleme.length) return { ok: false, error: probleme.join(" ") };
 
     let commissionId: string | null = null;

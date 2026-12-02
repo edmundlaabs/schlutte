@@ -90,7 +90,6 @@ export const APPS: readonly AppDefinition[] = [
       { label: "Neues Protokoll", href: "/abnahme/neu", icon: "doc-stripe", match: ["/abnahme/import"] },
       { label: "Begehung", href: "/abnahme/begehung", icon: "list", nichtBei: "neu=regie" },
       { label: "Regiebericht", href: "/abnahme/begehung?neu=regie", icon: "receipt", match: ["/abnahme/regie"] },
-      { label: "Vorlagen", href: "/abnahme/vorlagen", finance: true, icon: "settings" },
     ],
   },
   {

@@ -1,14 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   aendereRaum, aenderePosition, aenderePruefpunkt, EINHEITEN, loeschePosition, loeschePruefpunktEntwurf, loescheRaum,
   neuePosition, neuerRaum, verschiebePositionen, verschiebeRaum,
 } from "@/lib/abnahme/edit";
 import { fuegePruefpunktHinzu } from "@/lib/abnahme/logic";
-import { setzeVorlage, suggestVorlage } from "@/lib/abnahme/vorlagen";
-import type { Position, ProtokollDoc, Raum, Vorlage } from "@/lib/abnahme/types";
+import type { Position, ProtokollDoc, Raum } from "@/lib/abnahme/types";
 
 /**
  * Räume, Positionen und Prüfpunkte bearbeiten – gemeinsam für den Profacto-Import und den manuellen Editor.
@@ -18,15 +16,13 @@ import type { Position, ProtokollDoc, Raum, Vorlage } from "@/lib/abnahme/types"
 export function StrukturEditor({
   doc,
   setDoc,
-  vorlagen,
   modus,
   kopfAktionen,
 }: {
   doc: ProtokollDoc;
   setDoc: (f: (d: ProtokollDoc) => ProtokollDoc) => void;
-  vorlagen: Vorlage[];
   modus: "import" | "manuell";
-  /** Zusätzliche Schaltflächen rechts im Kartenkopf (z. B. „Aus Vorlage einfügen“). */
+  /** Zusätzliche Schaltflächen rechts im Kartenkopf. */
   kopfAktionen?: ReactNode;
 }) {
   const manuell = modus === "manuell";
@@ -36,7 +32,6 @@ export function StrukturEditor({
   const [neuTitel, setNeuTitel] = useState<Record<string, string>>({});
   const [neuPunkt, setNeuPunkt] = useState<Record<string, string>>({});
   const [fehler, setFehler] = useState("");
-  const vorlageById = useMemo(() => new Map(vorlagen.map((v) => [v.id, v])), [vorlagen]);
 
   const ausgeblendetAnzahl = doc.positionen.filter((p) => !p.relevant).length;
   const gruppen: { raum: Raum | null; positionen: Position[] }[] = [
@@ -61,13 +56,7 @@ export function StrukturEditor({
     });
   }
   function relevantSetzen(p: Position, relevant: boolean) {
-    // Beim Aufnehmen einer ausgeblendeten Position passende Prüfpunkte vorschlagen.
-    if (relevant && !p.vorlageId && p.pruefpunkte.length === 0) {
-      const v = suggestVorlage(p.titel, vorlagen);
-      setDoc((d) => ({ ...d, positionen: d.positionen.map((x) => (x.id === p.id ? { ...setzeVorlage(x, v), relevant } : x)) }));
-    } else {
-      setDoc((d) => aenderePosition(d, p.id, { relevant }));
-    }
+    setDoc((d) => aenderePosition(d, p.id, { relevant }));
   }
   function raumEntfernen(raum: Raum, anzahl: number) {
     if (manuell && anzahl > 0 && !window.confirm(`Raum „${raum.name}“ mit ${anzahl} Position${anzahl === 1 ? "" : "en"} löschen?`)) return;
@@ -78,7 +67,6 @@ export function StrukturEditor({
     <section className="aus-card">
       <div className="aus-card-head">
         <h2 className="aus-h2">{manuell ? "3 · Räume und Positionen" : "Räume und Positionen"}</h2>
-        <Link className="aus-btn aus-btn-quiet aus-btn-sm" href="/abnahme/vorlagen" target="_blank">Vorlagen pflegen</Link>
         <div className="aus-head-actions">
           {ausgeblendetAnzahl > 0 && (
             <label className="abn-inline">
@@ -116,7 +104,7 @@ export function StrukturEditor({
       )}
 
       {manuell && doc.raeume.length === 0 && (
-        <p className="aus-muted abn-leer">Noch kein Raum. Mit „Raum hinzufügen“ beginnen oder „Aus Vorlage einfügen“ nutzen.</p>
+        <p className="aus-muted abn-leer">Noch kein Raum. Mit „Raum hinzufügen“ beginnen.</p>
       )}
 
       {gruppen.map(({ raum, positionen }) => {
@@ -157,10 +145,9 @@ export function StrukturEditor({
                   disabled={!(neuTitel[raum.id] ?? "").trim()}
                   onClick={() => {
                     const titel = (neuTitel[raum.id] ?? "").trim();
-                    const v = suggestVorlage(titel, vorlagen);
                     versuche(() => {
                       setDoc((d) =>
-                        neuePosition(d, raum.id, { titel, menge: "1", einheit: "Stk", vorlageId: v?.id ?? null, pruefpunkte: v?.punkte }).doc
+                        neuePosition(d, raum.id, { titel, menge: "1", einheit: "Stk" }).doc
                       );
                       setNeuTitel({ ...neuTitel, [raum.id]: "" });
                     });
@@ -255,17 +242,6 @@ export function StrukturEditor({
                   <div className="abn-pos-side">
                     {p.relevant ? (
                       <>
-                        <select
-                          className="aus-select"
-                          aria-label="Möbeltyp-Vorlage"
-                          value={p.vorlageId ?? ""}
-                          onChange={(e) => setDoc((d) => ({ ...d, positionen: d.positionen.map((x) => (x.id === p.id ? setzeVorlage(x, vorlageById.get(e.target.value) ?? null) : x)) }))}
-                        >
-                          <option value="">Nur als Ganzes abnehmen</option>
-                          {vorlagen.filter((v) => v.aktiv || v.id === p.vorlageId).map((v) => (
-                            <option key={v.id} value={v.id}>{v.titelDe} ({v.punkte.length})</option>
-                          ))}
-                        </select>
                         {manuell ? (
                           <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm" onClick={() => setDoc((d) => loeschePosition(d, p.id))}>Löschen</button>
                         ) : (

@@ -66,12 +66,12 @@ export function BehebungListe({ protokollId, kopf, punkte: start, folgeAbnahmen 
               </div>
               <div className="abn-beh-zuordnung">
                 <select className="aus-select" aria-label="Verantwortlich" value={p.verantwortlich ?? ""} onChange={(e) => aendere(p, { verantwortlich: (e.target.value || null) as "intern" | "extern" | null })}>
-                  <option value="">nicht zugeordnet</option>
+                  {p.art === "nicht_pruefbar" && <option value="">nicht zugeordnet</option>}
                   <option value="intern">intern (wir)</option>
                   <option value="extern">extern</option>
                 </select>
                 {p.verantwortlich === "extern" && (
-                  <EntprelltInput className="aus-input" aria-label="Firma / Gewerk" placeholder="Firma / Gewerk (optional)" wert={p.firma} onWert={(v) => aendere(p, { firma: v })} />
+                  <EntprelltInput className="aus-input" aria-label="Gewerk / Firma" placeholder="Gewerk / Firma, z. B. Elektriker, Maler" wert={p.firma} onWert={(v) => aendere(p, { firma: v })} />
                 )}
               </div>
             </li>
@@ -104,7 +104,7 @@ export function BehebungListe({ protokollId, kopf, punkte: start, folgeAbnahmen 
       <p className="abn-nur-druck">{kopf}</p>
       {gruppe("Intern (wir)", gruppen.intern)}
       {gruppe("Extern", gruppen.extern)}
-      {gruppe("Noch nicht zugeordnet", gruppen.offen, "Bitte intern oder extern zuordnen. Nicht prüfbare Punkte brauchen keine Zuordnung, bis sie geprüft werden können.")}
+      {gruppe("Noch nicht zugeordnet", gruppen.offen, "Nicht prüfbare Punkte brauchen keine Zuordnung, bis sie geprüft werden können. Mängel sind automatisch intern; extern lässt sich je Punkt mit Gewerk/Firma eintragen.")}
     </>
   );
 }
