@@ -203,6 +203,11 @@ export function PdfVorschau({
   return (
     <div className={overlay ? "abn-pdf is-overlay" : "abn-pdf"} role={overlay ? "dialog" : "region"} aria-modal={overlay || undefined} aria-label={texte.titel}>
       <div className="abn-pdf-leiste">
+        {overlay && onClose && (
+          <button type="button" className="abn-pdf-btn abn-pdf-schliessen" onClick={onClose} aria-label={texte.schliessen} title={texte.schliessen}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        )}
         <strong className="abn-pdf-titel">{texte.titel}</strong>
         <span className="abn-pdf-zaehler" aria-live="polite">{dok ? `${texte.seite} ${aktuell} ${texte.von} ${dok.numPages}` : ""}</span>
         <span className="abn-pdf-zoom" role="group" aria-label="Zoom">
@@ -211,7 +216,6 @@ export function PdfVorschau({
           <button type="button" className="abn-pdf-btn" aria-label={texte.groesser} disabled={zoom >= ZOOM_MAX} onClick={() => setZoom((z) => klemme(z + 0.25))}>+</button>
         </span>
         <button type="button" className="abn-pdf-btn is-primary" onClick={herunterladen} disabled={!daten}>{texte.herunterladen}</button>
-        {overlay && onClose && <button type="button" className="abn-pdf-btn" onClick={onClose}>{texte.schliessen}</button>}
       </div>
       <div
         ref={scroller}

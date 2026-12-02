@@ -19,6 +19,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.9.2",
+    date: "03.12.2026",
+    changes: ["Abnahme: PDF-Viewer hat oben rechts einen festen Schließen-Knopf (X), auch wenn die Leiste auf dem iPad umbricht"],
+  },
+  {
     version: "1.9.1",
     date: "02.12.2026",
     changes: [
