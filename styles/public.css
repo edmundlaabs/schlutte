@@ -97,7 +97,9 @@
 .pub-pos h4 { flex: 1; margin: 0; font-size: 16px; font-weight: 500; }
 .pub-pos-nr { font-family: var(--font-mono); font-size: 12px; color: var(--fg-muted); }
 .pub-pp { list-style: none; margin: 8px 0; padding: 0; font-size: 14px; }
-.pub-pp li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; border-top: 1px solid var(--hairline); }
+.pub-pp > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; border-top: 1px solid var(--hairline); }
+.pub-pp > li > .pub-raster { flex: 1 0 100%; margin: 2px 0 4px; }
+.pub-fotos-position { margin: 12px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; }
 .pub-aus { margin-top: 16px; border: 1px solid var(--border); padding: 0 12px; }
 .pub-aus summary { cursor: pointer; padding: 12px 0; min-height: 44px; font-size: 14px; color: var(--fg-muted); }
 

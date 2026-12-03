@@ -109,9 +109,16 @@ function fotoEintrag(f: Foto, d: ProtokollDoc): Eintrag {
   return { gruppe: "Foto", titel: `Foto zu Mangel „${(m?.text ?? "").slice(0, 40)}“`, norm: j([f.mangelId]), anzeige: "vorhanden" };
 }
 
-function objektFotoEintrag(f: { positionId: string }, d: ProtokollDoc): Eintrag {
+function objektFotoEintrag(f: { positionId: string; pruefpunktId?: string | null }, d: ProtokollDoc): Eintrag {
   const p = d.positionen.find((x) => x.id === f.positionId);
-  return { gruppe: "Objektfoto", titel: `Foto vom Objekt${p ? ` (Position ${p.nr} ${p.titel})` : ""}`, norm: j([f.positionId]), anzeige: "vorhanden" };
+  const k = p?.pruefpunkte.find((x) => x.id === f.pruefpunktId);
+  return {
+    gruppe: "Objektfoto",
+    titel: `Foto vom Objekt${p ? ` (Position ${p.nr} ${p.titel}${k ? `, Prüfpunkt „${k.textDe}“` : ""})` : ""}`,
+    // ?? null: ältere Geräte kennen das Feld nicht (undefined), der Server liefert null – das ist derselbe Stand.
+    norm: j([f.positionId, f.pruefpunktId ?? null]),
+    anzeige: "vorhanden",
+  };
 }
 
 function sigEintrag(u: Unterschrift): Eintrag {
@@ -239,6 +246,9 @@ export function fuehreZusammen(basis: ProtokollDoc | null | undefined, lokal: Pr
   const posVorhanden = new Set(positionen.map((p) => p.id));
   const raumVorhanden = new Set(raeume.map((r) => r.id));
   const ppVorhanden = new Set(positionen.flatMap((p) => p.pruefpunkte.map((k) => k.id)));
+  // Foto an einem Prüfpunkt, der im zusammengeführten Stand fehlt: bleibt an der Position (wie beim Löschen des Punkts).
+  const prueffotoBezug = (f: ObjektFoto): Partial<ObjektFoto> =>
+    f.pruefpunktId && !ppVorhanden.has(f.pruefpunktId) ? { pruefpunktId: null } : {};
 
   // Mängel, Fotos, Unterschriften
   const maengelIds = new Set([...lokal.maengel.map((m) => m.id), ...server.maengel.map((m) => m.id)]);
@@ -269,7 +279,7 @@ export function fuehreZusammen(basis: ProtokollDoc | null | undefined, lokal: Pr
     const q = quelle(`objfoto:${id}`);
     const f = (q.objektFotos ?? []).find((x) => x.id === id);
     const alt = ((q === lokal ? server : lokal).objektFotos ?? []).find((x) => x.id === id);
-    if (f && posVorhanden.has(f.positionId)) objektFotos.push({ ...f, path: f.path ?? alt?.path ?? null });
+    if (f && posVorhanden.has(f.positionId)) objektFotos.push({ ...f, path: f.path ?? alt?.path ?? null, ...prueffotoBezug(f) });
   }
   const sigIds = new Set([...lokal.unterschriften.map((u) => u.id), ...server.unterschriften.map((u) => u.id)]);
   const unterschriften: Unterschrift[] = [];

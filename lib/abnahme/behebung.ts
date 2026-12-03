@@ -1,4 +1,4 @@
-import { findeMangel, relevantePositionen } from "./logic.ts";
+import { maengelVon, relevantePositionen } from "./logic.ts";
 import type { ProtokollDoc, Verantwortlich } from "./types.ts";
 
 /**
@@ -11,6 +11,8 @@ export type BehebungPunkt = {
   punktKey: string;
   positionId: string;
   pruefpunktId: string | null;
+  /** Mangel-Datensatz (für Fotos). Bei Altschlüsseln „Position|Prüfpunkt“ null – dann gilt der erste Mangel des Punkts. */
+  mangelId: string | null;
   art: BehebungArt;
   raum: string;
   titel: string;
@@ -22,7 +24,26 @@ export type BehebungPunkt = {
   sort: number;
 };
 
-export const punktKey = (positionId: string, pruefpunktId: string | null): string => `${positionId}|${pruefpunktId ?? ""}`;
+/**
+ * Schlüssel einer Zeile der Behebungsliste (eindeutig je Protokoll):
+ * - `Position|Prüfpunkt` für den ersten (bis 1.11 einzigen) Mangel eines Punkts und für „nicht prüfbar“ – so bleiben alle
+ *   bestehenden Zeilen samt Stand (behoben, verantwortlich, Firma) gültig;
+ * - `Position|Prüfpunkt|MangelId` für jeden weiteren Mangel am selben Punkt (seit 1.12.0).
+ */
+export const punktKey = (positionId: string, pruefpunktId: string | null, mangelId?: string | null): string =>
+  `${positionId}|${pruefpunktId ?? ""}${mangelId ? `|${mangelId}` : ""}`;
+
+/** Zerlegt einen Schlüssel (alt: zwei Teile, neu: drei Teile). */
+export function zerlegePunktKey(key: string): { positionId: string; pruefpunktId: string | null; mangelId: string | null } {
+  const [positionId = "", pruef = "", mangel = ""] = key.split("|");
+  return { positionId, pruefpunktId: pruef || null, mangelId: mangel || null };
+}
+
+/** Mangel-ID einer Zeile: aus dem Schlüssel, sonst (Altschlüssel) der erste Mangel des Punkts. */
+export function mangelIdFuer(doc: ProtokollDoc, p: Pick<BehebungPunkt, "positionId" | "pruefpunktId" | "mangelId">): string | null {
+  if (p.mangelId) return p.mangelId;
+  return maengelVon(doc, { positionId: p.positionId, pruefpunktId: p.pruefpunktId })[0]?.id ?? null;
+}
 
 const ARTEN = new Set(["mangel", "fehlt", "nicht_pruefbar"]);
 
@@ -34,13 +55,19 @@ export function baueBehebungsPunkte(doc: ProtokollDoc): BehebungPunkt[] {
   const out: BehebungPunkt[] = [];
   const nimm = (p: (typeof pos)[number], k: (typeof pos)[number]["pruefpunkte"][number] | null, status: string) => {
     if (!ARTEN.has(status)) return;
-    const m = findeMangel(doc, { positionId: p.id, pruefpunktId: k?.id ?? null });
-    const standard = /^(fehlt|missing)$/i.test((m?.text ?? "").trim());
-    out.push({
-      punktKey: punktKey(p.id, k?.id ?? null), positionId: p.id, pruefpunktId: k?.id ?? null, art: status as BehebungArt,
-      raum: raumName.get(p.raumId ?? "") ?? "", titel: `${p.nr ? `${p.nr} ` : ""}${p.titel}${k ? ` – ${k.textDe}` : ""}`.trim(),
-      bemerkung: standard ? "" : m?.text ?? (k?.bemerkung ?? p.bemerkung ?? ""), frist: m?.frist ?? "",
-      verantwortlich: m?.verantwortlich ?? (status === "nicht_pruefbar" ? null : "intern"), firma: m?.verantwortlichFirma ?? "", behobenAt: null, sort: out.length,
+    // Seit 1.12.0 kann ein Punkt mehrere Mängel haben: je Mangel eine Zeile (der erste mit dem bisherigen Schlüssel).
+    const liste = status === "nicht_pruefbar" ? [] : maengelVon(doc, { positionId: p.id, pruefpunktId: k?.id ?? null });
+    const zeilen = liste.length ? liste : [undefined];
+    zeilen.forEach((m, i) => {
+      const standard = /^(fehlt|missing)$/i.test((m?.text ?? "").trim());
+      const basisTitel = `${p.nr ? `${p.nr} ` : ""}${p.titel}${k ? ` – ${k.textDe}` : ""}`.trim();
+      out.push({
+        punktKey: punktKey(p.id, k?.id ?? null, i > 0 ? m!.id : null), positionId: p.id, pruefpunktId: k?.id ?? null, mangelId: m?.id ?? null,
+        art: status as BehebungArt,
+        raum: raumName.get(p.raumId ?? "") ?? "", titel: zeilen.length > 1 ? `${basisTitel} (${i + 1}/${zeilen.length})` : basisTitel,
+        bemerkung: standard ? "" : m?.text ?? (k?.bemerkung ?? p.bemerkung ?? ""), frist: m?.frist ?? "",
+        verantwortlich: m?.verantwortlich ?? (status === "nicht_pruefbar" ? null : "intern"), firma: m?.verantwortlichFirma ?? "", behobenAt: null, sort: out.length,
+      });
     });
   };
   for (const p of pos) {
@@ -75,9 +102,9 @@ export function punktZuRow(protokollId: string, p: BehebungPunkt): Row {
 }
 
 export function rowZuPunkt(r: Row): BehebungPunkt {
-  const [positionId, pruef] = s(r.punkt_key).split("|");
+  const k = zerlegePunktKey(s(r.punkt_key));
   return {
-    punktKey: s(r.punkt_key), positionId, pruefpunktId: pruef || null,
+    punktKey: s(r.punkt_key), positionId: k.positionId, pruefpunktId: k.pruefpunktId, mangelId: k.mangelId,
     art: r.art === "fehlt" ? "fehlt" : r.art === "nicht_pruefbar" ? "nicht_pruefbar" : "mangel",
     raum: s(r.raum), titel: s(r.titel), bemerkung: s(r.bemerkung), frist: s(r.frist),
     // Ohne Zuordnung gilt Mangel/fehlt als „intern“ (nur Anzeige, die Zeile wird nicht verändert); extern wird bewusst gesetzt.

@@ -98,6 +98,8 @@ export type Foto = {
 export type ObjektFoto = {
   id: string;
   positionId: string;
+  /** Seit 1.12.0: Foto gehört zu einem Prüfpunkt der Position. Fehlt/leer = Foto an der Position (Altdaten). */
+  pruefpunktId?: string | null;
   /** Storage-Pfad, sobald hochgeladen. Der Blob liegt bis dahin in IndexedDB. */
   path: string | null;
   pathOriginal?: string | null;

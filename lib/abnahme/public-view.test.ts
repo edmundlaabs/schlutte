@@ -76,3 +76,20 @@ test("Modell: „fehlt“ erscheint als offener Punkt mit Art und eigenem Zähle
   assert.equal(m.raeume[0].positionen[0].status, "fehlt");
   assert.ok(!("signaturen" in m.raeume[0]));
 });
+
+test("Modell 1.12: Fotos am Prüfpunkt erscheinen dort, Mangel nennt den Prüfpunkt", () => {
+  let d = doc();
+  const r = d.raeume[0];
+  const p2 = neuePosition(d, r.id, { titel: "Garderobe", pruefpunkte: [{ de: "Funktion", en: "Function" }] });
+  d = p2.doc;
+  const k = p2.position.pruefpunkte[0];
+  d = setzeMangel(d, { positionId: p2.position.id, pruefpunktId: k.id }, { text: "klemmt", frist: "" });
+  d = { ...d, objektFotos: [...(d.objektFotos ?? []), { id: "o2", positionId: p2.position.id, pruefpunktId: k.id, path: "protokoll/p1/fotos/o2.jpg", breite: 1, hoehe: 1, aufgenommenAt: "" }] };
+  const m = baueModell(d, {}, false);
+  const pos = m.raeume[0].positionen.find((x) => x.titel === "Garderobe")!;
+  assert.equal(pos.fotos.length, 0, "nicht doppelt an der Position");
+  assert.equal(pos.pruefpunkte[0].fotos.length, 1);
+  assert.match(pos.pruefpunkte[0].fotos[0].caption, /Funktion$/);
+  assert.equal(m.objektFotoAnzahl, 2);
+  assert.equal(m.maengel.find((x) => x.text === "klemmt")?.pruefpunkt, "Funktion");
+});

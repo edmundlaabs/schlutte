@@ -1,4 +1,5 @@
 "use client";
+import type { HaeufigerPruefpunkt } from "../pruefpunkt-tags";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getMeta, holeDokument, speichereDokument, type LokalesDokument } from "./db";
@@ -74,6 +75,11 @@ export function useLokalesProtokoll(id: string | null) {
 
 export async function ladeVorlagenLokal(): Promise<Vorlage[]> {
   return ((await getMeta<Vorlage[]>("vorlagen")) ?? []) as Vorlage[];
+}
+/** Häufigste Prüfpunkt-Texte aller Protokolle (vom Server beim Laden/Sync gespeichert; offline die letzte Liste). */
+export async function ladePruefpunktVorschlaegeLokal(): Promise<HaeufigerPruefpunkt[]> {
+  const l = await getMeta<unknown>("pruefpunkteHaeufig");
+  return Array.isArray(l) ? (l as HaeufigerPruefpunkt[]).filter((x) => x && typeof x.text === "string" && typeof x.n === "number") : [];
 }
 export async function ladeMitarbeiterLokal(): Promise<{ id: string; name: string }[]> {
   return (await getMeta<{ id: string; name: string }[]>("employees")) ?? [];

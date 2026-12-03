@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { anzahlOffen, baueBehebungsPunkte, gruppiereBehebung, punktKey, punktZuRow, rowZuPunkt } from "./behebung.ts";
+import { anzahlOffen, baueBehebungsPunkte, gruppiereBehebung, mangelIdFuer, punktKey, punktZuRow, rowZuPunkt, zerlegePunktKey } from "./behebung.ts";
 import { erzeugeZweiteAbnahme } from "./folge.ts";
 import { setzeMangel } from "./logic.ts";
 import type { Position, ProtokollDoc } from "./types.ts";
@@ -81,4 +81,28 @@ test("Behebungsliste: Mangel ohne Zuordnung ist automatisch intern, extern bleib
   const l = baueBehebungsPunkte({ ...d, maengel: d.maengel.map((m) => ({ ...m, verantwortlich: null, verantwortlichFirma: "" })) });
   assert.ok(l.length > 0);
   for (const p of l) assert.equal(p.verantwortlich, p.art === "nicht_pruefbar" ? null : "intern");
+});
+
+test("1.12.0: mehrere Mängel je Prüfpunkt – je Mangel eine Zeile, erster behält den Altschlüssel", () => {
+  let d: ProtokollDoc = { ...basis(), status: "in_arbeit", positionen: [pos("p1", "offen", [pp("k1", "offen"), pp("k2", "offen")])] };
+  d = setzeMangel(d, { positionId: "p1", pruefpunktId: "k1" }, { text: "Kratzer", frist: "" });
+  d = setzeMangel(d, { positionId: "p1", pruefpunktId: "k1" }, { id: "m-zwei", text: "Delle", frist: "2027-01-10" });
+  const l = baueBehebungsPunkte(d);
+  assert.equal(l.length, 2);
+  assert.equal(l[0].punktKey, "p1|k1", "erster Mangel: bisheriger Schlüssel");
+  assert.equal(l[1].punktKey, "p1|k1|m-zwei");
+  assert.equal(new Set(l.map((p) => p.punktKey)).size, 2, "eindeutig je Mangel");
+  assert.equal(l[1].bemerkung, "Delle");
+  assert.equal(l[1].frist, "2027-01-10");
+  assert.match(l[0].titel, /\(1\/2\)$/);
+  // Rückweg aus der Datenbank: Altschlüssel → erster Mangel, neuer Schlüssel → genau dieser Mangel.
+  const alt = rowZuPunkt({ punkt_key: "p1|k1", art: "mangel", titel: "x", behoben_at: "2026-12-02", verantwortlich: "extern", firma: "Maler" });
+  assert.equal(alt.mangelId, null);
+  assert.equal(mangelIdFuer(d, alt), d.maengel.find((m) => m.text === "Kratzer")!.id);
+  assert.equal(alt.behobenAt, "2026-12-02", "Stand bleibt erhalten");
+  assert.equal(alt.firma, "Maler");
+  const neu = rowZuPunkt({ punkt_key: "p1|k1|m-zwei", art: "mangel", titel: "x" });
+  assert.deepEqual([neu.positionId, neu.pruefpunktId, neu.mangelId], ["p1", "k1", "m-zwei"]);
+  assert.equal(mangelIdFuer(d, neu), "m-zwei");
+  assert.deepEqual(zerlegePunktKey("p3|"), { positionId: "p3", pruefpunktId: null, mangelId: null });
 });

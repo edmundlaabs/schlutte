@@ -614,6 +614,12 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
 .abn-pp-text { flex: 1; min-width: 0; display: flex; align-items: center; font-size: 16px; }
 .abn-pp-weg { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--fg-muted); font-size: 18px; cursor: pointer; }
 .abn-pp-weg:hover { color: var(--fg); }
+/* 1.12.0: Kamera und Fotos je Prüfpunkt; Fotos brechen in eine eigene Zeile unter dem Prüfpunkt um. */
+.abn-pp { flex-wrap: wrap; }
+.abn-cam.is-klein { width: 48px; height: 48px; flex: 0 0 auto; }
+.abn-pp-fotos { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 0 2px; }
+.abn-zeile-mangel-punkt { color: var(--fg-muted); }
+.abn-weiterer-mangel { margin-top: 4px; }
 .abn-zeile .abn-punkt-neu { margin-top: 8px; }
 
 /* Objektfotos und Mangel-Block: Miniaturen 56 × 56 */

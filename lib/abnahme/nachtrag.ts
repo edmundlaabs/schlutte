@@ -56,7 +56,7 @@ export function erzeugeNachtrag(alt: ProtokollDoc, erledigteMangelIds: string[],
       pruefpunktId: m.pruefpunktId ? pruefMap.get(m.pruefpunktId) ?? null : null,
       erledigtAt: erledigt.has(m.id) ? jetzt : m.erledigtAt,
     })),
-    objektFotos: (alt.objektFotos ?? []).map((f) => ({ ...f, id: crypto.randomUUID(), positionId: posMap.get(f.positionId)! })),
+    objektFotos: (alt.objektFotos ?? []).map((f) => ({ ...f, id: crypto.randomUUID(), positionId: posMap.get(f.positionId)!, ...(f.pruefpunktId ? { pruefpunktId: pruefMap.get(f.pruefpunktId) ?? null } : {}) })),
     fotos: alt.fotos.map((f) => ({ ...f, id: crypto.randomUUID(), mangelId: mangelMap.get(f.mangelId)! })),
     // Kundenwünsche gehören zur abgeschlossenen Version; Abschluss-Angaben werden beim neuen Abschluss neu erfasst.
     kundenwuensche: [],

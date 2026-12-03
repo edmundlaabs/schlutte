@@ -156,3 +156,27 @@ test("Objektfotos: Abgleich hinzufügen/verwerfen, Waisen entfallen", () => {
   s2.positionen = s2.positionen.filter((p) => p.id !== pid);
   assert.equal(fuehreZusammen(b, l, s2, { [`pos:${pid}`]: "server" }).objektFotos?.length, 0);
 });
+
+test("Objektfotos am Prüfpunkt: altes Gerät (Feld fehlt) vs. Server (null) ist kein Konflikt; fehlender Punkt → Position", () => {
+  const b = basisDoc();
+  const pos = b.positionen.find((p) => p.pruefpunkte.length > 0) ?? b.positionen[0];
+  b.objektFotos = [{ id: "of2", positionId: pos.id, path: "x.jpg", breite: 1, hoehe: 1, aufgenommenAt: "" }];
+  const l = klon(b);
+  const s = klon(b);
+  s.rev = 4;
+  s.objektFotos = [{ ...s.objektFotos![0], pruefpunktId: null }];
+  assert.equal(berechneAenderungen(b, l, s).filter((x) => x.gruppe === "Objektfoto").length, 0);
+  if (pos.pruefpunkte.length) {
+    const kid = pos.pruefpunkte[0].id;
+    const l2 = klon(b);
+    l2.objektFotos = [{ ...l2.objektFotos![0], pruefpunktId: kid }];
+    const a = berechneAenderungen(b, l2, s).find((x) => x.key === "objfoto:of2");
+    assert.ok(a, "Verknüpfung mit Prüfpunkt ist eine Änderung");
+    assert.equal(fuehreZusammen(b, l2, s, {}).objektFotos?.[0].pruefpunktId, kid);
+    // Prüfpunkt im zusammengeführten Stand nicht mehr da → Foto bleibt an der Position
+    const s3 = klon(s);
+    s3.positionen = s3.positionen.map((p) => (p.id === pos.id ? { ...p, pruefpunkte: p.pruefpunkte.filter((k) => k.id !== kid) } : p));
+    const z = fuehreZusammen(b, l2, s3, { [`pp:${pos.id}:${kid}`]: "server", "objfoto:of2": "lokal" });
+    assert.equal(z.objektFotos?.[0].pruefpunktId ?? null, null);
+  }
+});
