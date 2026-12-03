@@ -974,8 +974,8 @@ function PositionZeile({
   return (
     <li id={`pos-${pos.id}`} className={`abn-zeile s-${status}${gesperrt ? " is-gesperrt" : ""}`}>
       <div className="abn-zeile-haupt">
-        <span className="abn-zeile-nr aus-mono">{pos.nr}</span>
         <div className="abn-zeile-text">
+          <span className="abn-zeile-nr aus-mono">{pos.nr}</span>
           {pos.langtext ? (
             <button type="button" className="abn-zeile-titel is-knopf" aria-expanded={langOffen} onClick={() => setLangOffen((o) => !o)}>
               <span>{pos.titel}</span>
@@ -1013,10 +1013,10 @@ function PositionZeile({
         )}
       </div>
 
-      {pos.langtext && langOffen && <pre className="abn-pre abn-zeile-einzug abn-zeile-lang">{pos.langtext}</pre>}
+      {pos.langtext && langOffen && <pre className="abn-pre abn-zeile-lang">{pos.langtext}</pre>}
 
       {mitPunkten && (
-        <ul className="abn-pp-liste abn-zeile-einzug">
+        <ul className="abn-pp-liste">
           {pos.pruefpunkte.map((k) => {
             const ref: ItemRef = { positionId: pos.id, pruefpunktId: k.id };
             return (
@@ -1064,7 +1064,7 @@ function PositionZeile({
       )}
 
       {!gesperrt && punktOffen && (
-        <div className="abn-punkt-neu abn-zeile-einzug">
+        <div className="abn-punkt-neu">
           <input
             className="aus-input"
             autoFocus
@@ -1087,7 +1087,7 @@ function PositionZeile({
       )}
 
       {objektFotos.length > 0 && (
-        <div className="abn-zeile-fotos abn-zeile-einzug">
+        <div className="abn-zeile-fotos">
           {objektFotos.map((f) => (
             <span className="abn-objektfoto-item" key={f.id}>
               <BlobImg id={f.id} alt={`Foto ${pos.titel}`} className="abn-foto abn-mini" />
@@ -1111,7 +1111,7 @@ function PositionZeile({
         const letzterDesPunkts = !mangelListe.slice(i + 1).some((x) => x.pruefpunktId === m.pruefpunktId);
         return (
           <div key={m.id}>
-            <div className={`abn-zeile-mangel abn-zeile-einzug${art === "fehlt" ? " is-fehlt" : ""}`}>
+            <div className={`abn-zeile-mangel${art === "fehlt" ? " is-fehlt" : ""}`}>
               {fotos.length > 0 && (
                 <div className="abn-zeile-mangel-fotos">
                   {fotos.map((f) => <BlobImg key={f.id} id={f.id} alt="Foto zum Mangel" className="abn-foto abn-mini" />)}
@@ -1133,7 +1133,7 @@ function PositionZeile({
               )}
             </div>
             {!gesperrt && art === "mangel" && letzterDesPunkts && (
-              <div className="abn-zeile-einzug abn-weiterer-mangel">
+              <div className="abn-weiterer-mangel">
                 <button type="button" className="abn-link-btn" onClick={() => onMangel(ref, titel, "mangel", crypto.randomUUID())}>+ weiterer Mangel</button>
               </div>
             )}

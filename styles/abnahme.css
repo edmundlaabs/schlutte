@@ -642,20 +642,19 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
 /* Positionszeile */
 .abn-zeilen { list-style: none; margin: 0; padding: 0; }
 .abn-zeile {
-  --abn-einzug: 96px;                /* Checkbox 44 + Nr. 36 + 2 × 8 */
   padding: 12px 0; border-bottom: 1px solid var(--abn-linie);
   scroll-margin-bottom: calc(var(--abn-fuss-h) + 72px + env(safe-area-inset-bottom, 0px));
 }
-.abn-zeile.is-gesperrt { --abn-einzug: 44px; }
 .abn-zeile-haupt {
   display: grid; align-items: center; column-gap: 8px; row-gap: 8px;
-  grid-template-columns: 44px 36px minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "check nr text cam status menu";
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "text cam status menu";
 }
-.abn-zeile.is-gesperrt .abn-zeile-haupt { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: "nr text status"; }
-.abn-zeile-check { grid-area: check; }
-.abn-zeile-nr { grid-area: nr; font-size: 14px; color: var(--fg-muted); }
-.abn-zeile-text { grid-area: text; min-width: 0; }
+.abn-zeile.is-gesperrt .abn-zeile-haupt { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text status"; }
+/* Nr. und Name: linksbündig, gleiche Größe und Grundlinie; die Nr. bleibt grau */
+.abn-zeile-text { grid-area: text; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: baseline; }
+.abn-zeile-nr { font-size: 18px; font-weight: 500; line-height: 1.25; color: var(--fg-muted); }
+.abn-zeile-unter { grid-column: 2; }
 .abn-zeile-haupt > .abn-cam { grid-area: cam; }
 .abn-zeile-status { grid-area: status; justify-self: end; }
 .abn-zeile-menue { grid-area: menu; }
@@ -665,7 +664,6 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
 .abn-chevron.is-offen { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .abn-chevron { transition: none; } }
 .abn-zeile-unter { font-size: 13px; color: var(--fg-muted); }
-.abn-zeile-einzug { margin-left: var(--abn-einzug); }
 .abn-zeile-lang { margin-top: 8px; margin-bottom: 0; }
 .abn-zeile-menue .abn-menue-btn { display: block; }
 .abn-zeile :is(button, input):focus-visible,
@@ -740,8 +738,8 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
 
 /* Unter 600 px: Status-Gruppe in eine zweite Zeile, volle Breite, 4 Spalten; Kamera und ⋯ bleiben oben rechts */
 @media (max-width: 600px) {
-  .abn-zeile-haupt { grid-template-columns: 44px 36px minmax(0, 1fr) 52px 52px; grid-template-areas: "check nr text cam menu" "status status status status status"; }
-  .abn-zeile.is-gesperrt .abn-zeile-haupt { grid-template-columns: 36px minmax(0, 1fr); grid-template-areas: "nr text" "status status"; }
+  .abn-zeile-haupt { grid-template-columns: minmax(0, 1fr) 52px 52px; grid-template-areas: "text cam menu" "status status status"; }
+  .abn-zeile.is-gesperrt .abn-zeile-haupt { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text" "status"; }
   .abn-zeile-status { justify-self: stretch; }
   .abn-zeile-status .abn-chip { justify-self: start; }
   .abn-begehung .abn-zeile-status .abn-status.is-kompakt { display: grid; width: 100%; grid-template-columns: repeat(4, 1fr); }
