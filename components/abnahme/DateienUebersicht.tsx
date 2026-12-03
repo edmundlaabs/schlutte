@@ -54,7 +54,15 @@ export function DateienUebersicht({ daten, offen = false, darfLoeschen = false }
                       <span className="abn-datei-aktionen abn-muted">{g.fotos.anzahl} Foto{g.fotos.anzahl === 1 ? "" : "s"}</span>
                     </li>
                   )}
-                  {g.aktuell.length === 0 && g.fotos.anzahl === 0 && <li className="abn-muted">Noch keine Dateien.</li>}
+                  {(g.nachher?.anzahl ?? 0) > 0 && (
+                    <li className="abn-datei">
+                      <span className="abn-datei-name">Nachher-Fotos (Mängelliste)</span>
+                      <span className="abn-muted" />
+                      <span className="abn-datei-size">{formatGroesse(g.nachher!.bytes)}</span>
+                      <span className="abn-datei-aktionen abn-muted">{g.nachher!.anzahl} Foto{g.nachher!.anzahl === 1 ? "" : "s"}</span>
+                    </li>
+                  )}
+                  {g.aktuell.length === 0 && g.fotos.anzahl === 0 && !g.nachher?.anzahl && <li className="abn-muted">Noch keine Dateien.</li>}
                 </ul>
                 {g.aelter.length > 0 && (
                   <details className="abn-dateien-aelter">

@@ -1,5 +1,6 @@
 "use server";
 
+import { behebenFehlt, istBehebungFotoPfad } from "@/lib/abnahme/behebung";
 import { revalidatePath } from "next/cache";
 import { requireAppAccess } from "@/lib/auth/app-access";
 import { createCommission } from "@/lib/data/commissions";
@@ -473,11 +474,66 @@ export async function aendereBehebungAction(
     }
     if (patch.firma !== undefined && (patch.verantwortlich === undefined || patch.verantwortlich === "extern")) upd.firma = patch.firma.trim() || null;
     if (patch.behoben !== undefined) {
-      upd.behoben_at = patch.behoben ? new Date().toISOString() : null;
-      upd.behoben_von = patch.behoben ? (ctx.employee?.id ?? null) : null;
+      // Seit 1.12.0: „behoben“ nur mit Nachher-Foto und Mitarbeiter (behebeMitFotosAction). Hier nur noch zurücknehmen.
+      if (patch.behoben) return { ok: false, error: "Bitte „behoben“ über den Dialog mit Nachher-Foto setzen." };
+      upd.behoben_at = null;
+      upd.behoben_von = null;
     }
+    void ctx;
     if (Object.keys(upd).length === 0) return { ok: true, data: undefined };
-    const r = await supabase.from("abnahme_behebung").update(upd).eq("protokoll_id", protokollId).eq("punkt_key", punktKey);
+    const r = await supabase.from("abnahme_behebung").update(upd).eq("protokoll_id", protokollId).eq("punkt_key", punktKey).select("id");
+    if (r.error) return { ok: false, error: r.error.message };
+    if (patch.behoben === false) {
+      // Nachher-Fotos bleiben gespeichert (Nachweis), gelten aber als verworfen und werden nicht mehr angezeigt.
+      const ids = (r.data ?? []).map((x) => x.id as string);
+      if (ids.length) {
+        const v = await supabase.from("abnahme_behebung_fotos").update({ verworfen_at: new Date().toISOString() }).in("behebung_id", ids).is("verworfen_at", null);
+        if (v.error && !/abnahme_behebung_fotos/.test(v.error.message)) return { ok: false, error: v.error.message };
+      }
+    }
+    revalidatePath(`/abnahme/protokoll/${protokollId}/behebung`);
+    revalidatePath("/abnahme");
+    return { ok: true, data: undefined };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Speichern fehlgeschlagen." };
+  }
+}
+
+/** Nachher-Foto, wie es das Gerät nach dem Hochladen meldet. */
+export type NachherFotoEingabe = { id: string; path: string; pathThumb: string | null; pathOriginal: string | null; breite: number; hoehe: number; aufgenommenAt: string };
+
+/**
+ * Setzt einen Punkt der Mängelliste auf „behoben“ – nur mit mindestens einem Nachher-Foto und „Behoben von“.
+ * Idempotent: ein erneuter Versuch (Speichern-Knopf) legt dieselben Fotos nicht doppelt an.
+ */
+export async function behebeMitFotosAction(
+  protokollId: string,
+  punktKey: string,
+  eingabe: { behobenVon: string; fotos: NachherFotoEingabe[] }
+): Promise<AbnahmeResult> {
+  try {
+    const ctx = await requireAppAccess("abnahme");
+    const grund = behebenFehlt(eingabe);
+    if (grund) return { ok: false, error: grund };
+    for (const f of eingabe.fotos) {
+      if (!/^[0-9a-f-]{36}$/i.test(f.id) || !f.path || ![f.path, f.pathThumb, f.pathOriginal].every((x) => istBehebungFotoPfad(protokollId, f.id, x))) {
+        return { ok: false, error: "Ungültiger Speicherort eines Fotos." };
+      }
+    }
+    const supabase = await createClient();
+    const zeile = await supabase.from("abnahme_behebung").select("id").eq("protokoll_id", protokollId).eq("punkt_key", punktKey).maybeSingle();
+    if (zeile.error || !zeile.data) return { ok: false, error: zeile.error?.message ?? "Punkt nicht gefunden." };
+    const behebungId = zeile.data.id as string;
+    const ins = await supabase.from("abnahme_behebung_fotos").upsert(
+      eingabe.fotos.map((f) => ({
+        id: f.id, behebung_id: behebungId, protokoll_id: protokollId, path: f.path, path_thumb: f.pathThumb, path_original: f.pathOriginal,
+        breite: Math.round(f.breite) || null, hoehe: Math.round(f.hoehe) || null, aufgenommen_at: f.aufgenommenAt || new Date().toISOString(),
+        created_by: ctx.employee?.id ?? null,
+      })),
+      { onConflict: "id", ignoreDuplicates: true }
+    );
+    if (ins.error) return { ok: false, error: /abnahme_behebung_fotos/.test(ins.error.message) ? "Nachher-Fotos können noch nicht gespeichert werden (Datenbank-Update 1.12.0 fehlt)." : ins.error.message };
+    const r = await supabase.from("abnahme_behebung").update({ behoben_at: new Date().toISOString(), behoben_von: eingabe.behobenVon }).eq("id", behebungId);
     if (r.error) return { ok: false, error: r.error.message };
     revalidatePath(`/abnahme/protokoll/${protokollId}/behebung`);
     revalidatePath("/abnahme");

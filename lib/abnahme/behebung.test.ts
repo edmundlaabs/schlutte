@@ -106,3 +106,23 @@ test("1.12.0: mehrere Mängel je Prüfpunkt – je Mangel eine Zeile, erster beh
   assert.equal(mangelIdFuer(d, neu), "m-zwei");
   assert.deepEqual(zerlegePunktKey("p3|"), { positionId: "p3", pruefpunktId: null, mangelId: null });
 });
+
+test("Nachher-Fotos 1.12: Pfade, Pfadprüfung, verworfene ausgeblendet, Pflichtangaben", async () => {
+  const { behebungFotoPfade, istBehebungFotoPfad, nachherFotosVon, behebenFehlt, rowZuBehebungFoto } = await import("./behebung.ts");
+  const p = behebungFotoPfade("prot1", "f1");
+  assert.equal(p.path, "protokoll/prot1/behebung/f1.jpg");
+  assert.equal(p.pathThumb, "protokoll/prot1/behebung/f1.thumb.jpg");
+  assert.ok(istBehebungFotoPfad("prot1", "f1", p.pathOriginal));
+  assert.ok(!istBehebungFotoPfad("prot1", "f1", "protokoll/andere/behebung/f1.jpg"));
+  const fotos = [
+    rowZuBehebungFoto({ id: "a", behebung_id: "b1", path: "x", aufgenommen_at: "2026-12-03T10:00:00Z" }),
+    rowZuBehebungFoto({ id: "b", behebung_id: "b1", path: "y", aufgenommen_at: "2026-12-03T09:00:00Z" }),
+    rowZuBehebungFoto({ id: "c", behebung_id: "b1", path: "z", aufgenommen_at: "2026-12-03T08:00:00Z", verworfen_at: "2026-12-03T11:00:00Z" }),
+  ];
+  assert.deepEqual(nachherFotosVon(fotos, "b1").map((f) => f.id), ["b", "a"]);
+  assert.deepEqual(nachherFotosVon(fotos, undefined), []);
+  assert.match(behebenFehlt({ behobenVon: "", fotos: [] }) ?? "", /Nachher-Foto.*Behoben von/);
+  assert.match(behebenFehlt({ behobenVon: "e1", fotos: [] }) ?? "", /Nachher-Foto/);
+  assert.match(behebenFehlt({ behobenVon: null, fotos: [1] }) ?? "", /Behoben von/);
+  assert.equal(behebenFehlt({ behobenVon: "e1", fotos: [1] }), null);
+});
