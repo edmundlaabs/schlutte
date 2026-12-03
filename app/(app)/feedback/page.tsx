@@ -51,8 +51,8 @@ export default function FeedbackPage() {
         <FeedbackForm />
       </section>
 
-      {/* ─── Update-Info / Changelog ─────────────────────────────── */}
-      <section>
+      {/* ─── Update-Info / Changelog (Ziel des Knopfs in den Update-Mails: #update-info) ─── */}
+      <section id="update-info" style={{ scrollMarginTop: 96 }}>
         <div style={{ marginBottom: 20 }}>
           <span className="grb-eyebrow">Update-Info</span>
           <div

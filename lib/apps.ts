@@ -162,6 +162,7 @@ export const ADMIN_NAV: readonly AppNavItem[] = [
   { label: "Mitarbeiter", href: "/admin/mitarbeiter", icon: "user", badge: "registrierungen" },
   { label: "Zugänge", href: "/admin/zugaenge", icon: "settings" },
   { label: "Feedback", href: "/admin/feedback", icon: "mail", badge: "feedback" },
+  { label: "Update-Mails", href: "/admin/updates", icon: "doc-stripe" },
 ];
 
 export const ALL_APP_KEYS: readonly AppKey[] = APPS.map((app) => app.key);

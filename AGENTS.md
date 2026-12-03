@@ -3,3 +3,8 @@
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
 <!-- END:nextjs-agent-rules -->
+
+<!-- Schlutte-Regeln -->
+# Changelog und Update-Mails
+
+Jeder neue Eintrag in `lib/changelog.ts` mit Wirkung für Mitarbeiter bekommt `mail`-Punkte: je Punkt ein Satz, was neu ist, plus warum (Nutzen für die Arbeit), max. 3–5 Punkte, Wichtiges zuerst, ohne Technikbegriffe (Sync, Migration, RLS, Popup, Server, Cache, Version, Bug-IDs). Reine Admin- oder Technik-Änderungen: `mail: []`. Diese Punkte verschickt CEO/Admin unter `/admin/updates` (Details: DECISIONS.md, „Update-Mails“).

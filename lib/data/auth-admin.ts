@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import { emailGeteiltMit } from "@/lib/auth/email-geteilt";
 
 /**
  * Auth-Admin-Operationen (Supabase GoTrue) — nur serverseitig, nur nach requireAdmin().
@@ -90,15 +91,13 @@ async function emailSharedWithOthers(
   onlyActive: boolean
 ): Promise<boolean> {
   const admin = createAdminClient();
-  let q = admin
+  // Vorauswahl per ilike (Groß-/Kleinschreibung egal), die Regel selbst steht in emailGeteiltMit (auch für Update-Mails).
+  const { data, error } = await admin
     .from("employees")
-    .select("id", { count: "exact", head: true })
-    .ilike("email", email.trim())
-    .neq("id", exceptEmployeeId);
-  if (onlyActive) q = q.eq("is_active", true);
-  const { count, error } = await q;
+    .select("id, email, is_active")
+    .ilike("email", email.trim());
   if (error) throw new Error(`Prüfung auf doppelte E-Mail fehlgeschlagen: ${error.message}`);
-  return (count ?? 0) > 0;
+  return emailGeteiltMit(email, exceptEmployeeId, data ?? [], onlyActive);
 }
 
 /** Entfernt den Login zu einer E-Mail (falls vorhanden). Best-effort. Bleibt, wenn ihn ein anderer Mitarbeiter mitnutzt. */
