@@ -23,6 +23,19 @@ import { requireAdmin } from "@/lib/auth/admin-guard";
 import { parseAppRole } from "@/lib/auth/app-role";
 import { parseAppKeys } from "@/lib/apps";
 import type { CreateEmployeeInput, UpdateEmployeeInput } from "@/lib/types";
+import { setzeName } from "@/lib/mitarbeiter-name";
+
+/** Vor- und Nachname (beide Pflicht) → employees.name. Ohne die beiden Felder gilt das alte Feld „name“. */
+function nameAusFormular(formData: FormData): { name?: string; error?: string } {
+  if (!formData.has("vorname") && !formData.has("nachname")) {
+    const alt = formData.get("name");
+    return { name: typeof alt === "string" ? alt : undefined };
+  }
+  const vorname = String(formData.get("vorname") ?? "").trim();
+  const nachname = String(formData.get("nachname") ?? "").trim();
+  if (!vorname || !nachname) return { error: "Bitte Vorname und Nachname eingeben." };
+  return { name: setzeName(vorname, nachname) };
+}
 
 /**
  * Formular → App-Freischaltungen. Das Formular sendet apps_present, damit
@@ -44,9 +57,11 @@ export async function createEmployeeAction(
   _prev: { error?: string } | null,
   formData: FormData
 ): Promise<{ error?: string }> {
+  const n = nameAusFormular(formData);
+  if (n.error) return { error: n.error };
   const input: CreateEmployeeInput = {
     initials: (formData.get("initials") as string) ?? "",
-    name: (formData.get("name") as string) ?? "",
+    name: n.name ?? "",
     email: (formData.get("email") as string) || undefined,
     // is_admin wird im Data-Layer aus der Rolle abgeleitet (role === "admin").
     role: parseAppRole(formData.get("role")),
@@ -100,9 +115,11 @@ export async function updateEmployeeAction(
   _prev: { error?: string } | null,
   formData: FormData
 ): Promise<{ error?: string }> {
+  const n = nameAusFormular(formData);
+  if (n.error) return { error: n.error };
   const input: UpdateEmployeeInput = {
     initials: (formData.get("initials") as string) ?? undefined,
-    name: (formData.get("name") as string) ?? undefined,
+    name: n.name,
     email: (formData.get("email") as string) || undefined,
     role: parseAppRole(formData.get("role")),
     is_active: formData.get("is_active") === "true",

@@ -21,6 +21,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.11.6",
+    date: "03.12.2026",
+    changes: [
+      "Kalender oben rechts im Header (alle Apps): Monatsansicht mit Kalenderwochen, Feiertage Deutschland (Bundesland wählbar, Standard Baden-Württemberg) und Schweiz (Bundesfeiertag und Kantone wählbar), auch offline",
+      "Mitarbeiterverwaltung: Vorname und Nachname als getrennte Pflichtfelder; Hinweis „Nachname fehlt“ bzw. „E-Mail fehlt“ bei aktiven Mitarbeitern",
+      "Abnahme: Regiebericht vorerst ausgeblendet (Menü, Begehung, Ablage-Filter). Bestehende Regieberichte bleiben über die Ablage erreichbar",
+    ],
+  },
+  {
     version: "1.11.5",
     date: "02.12.2026",
     changes: [

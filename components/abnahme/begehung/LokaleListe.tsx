@@ -9,6 +9,7 @@ import { speicherStatus } from "@/lib/abnahme/offline/sw-register";
 import { SyncBadge, useAutoSync } from "./SyncBadge";
 import { SpeicherHinweis } from "./SpeicherHinweis";
 import { legeRegieLokalAn } from "@/lib/abnahme/offline/regie-neu";
+import { REGIE_AKTIV } from "@/lib/abnahme/regie-aktiv";
 
 type ServerEintrag = {
   id: string;
@@ -120,14 +121,15 @@ export function LokaleListe({ regieOeffnen = false }: { regieOeffnen?: boolean }
   const lokaleIds = new Set(lokal.map((d) => d.id));
   const ladbar = [
     ...(server?.protokolle ?? []).map((p) => ({ ...p, typ: "abnahme" as const })),
-    ...(server?.regieberichte ?? []).map((p) => ({ ...p, typ: "regie" as const })),
+    // Regiebericht ausgeblendet (REGIE_AKTIV): keine Regie-Einträge zur Neu-Auswahl; bereits geladene bleiben oben sichtbar.
+    ...(REGIE_AKTIV ? (server?.regieberichte ?? []).map((p) => ({ ...p, typ: "regie" as const })) : []),
   ].filter((p) => !lokaleIds.has(p.id));
   const mb = (n: number) => Math.round(n / 1024 / 1024);
   const [neu, setNeu] = useState<{ nr: string; kunde: string; sprache: "de" | "en" } | null>(null);
   const regieKarte = useRef<HTMLElement>(null);
   // Menüpunkt „Regiebericht“ (?neu=regie): Formular öffnen und hinscrollen.
   useEffect(() => {
-    if (!regieOeffnen) return;
+    if (!regieOeffnen || !REGIE_AKTIV) return;
     queueMicrotask(() => {
       setNeu((n) => n ?? { nr: "", kunde: "", sprache: "de" });
       regieKarte.current?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -225,7 +227,7 @@ export function LokaleListe({ regieOeffnen = false }: { regieOeffnen?: boolean }
         )}
       </section>
 
-      <section className="aus-card" ref={regieKarte}>
+      {REGIE_AKTIV && <section className="aus-card" ref={regieKarte}>
         <h2 className="aus-h2">Neuer Regiebericht</h2>
         {!neu ? (
           <div className="aus-actions"><button type="button" className="aus-btn aus-btn-secondary" onClick={() => setNeu({ nr: "", kunde: "", sprache: "de" })}>Regiebericht anlegen</button></div>
@@ -241,7 +243,7 @@ export function LokaleListe({ regieOeffnen = false }: { regieOeffnen?: boolean }
               <button type="button" className="aus-btn aus-btn-quiet" onClick={() => setNeu(null)}>Abbrechen</button></div>
           </div>
         )}
-      </section>
+      </section>}
 
       <section className="aus-card">
         <h2 className="aus-h2">Für Baustelle laden</h2>

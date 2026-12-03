@@ -34,10 +34,11 @@ test("Changelog verweist nur auf vorhandene Präsentationen", () => {
   assert.equal(findePraesentation("gibt-es-nicht"), null);
 });
 
-test("Aktuelle Version hat Changelog-Eintrag mit Popup und Präsentation", () => {
+test("Aktuelle Version = oberster Changelog-Eintrag; Präsentation (falls angegeben) existiert", () => {
   const e = CHANGELOG.find((x) => x.version === APP_VERSION);
   assert.ok(e, "Kein Changelog-Eintrag für APP_VERSION");
   assert.equal(CHANGELOG[0].version, APP_VERSION);
-  assert.ok(e.highlights && e.highlights.length > 0);
-  assert.equal(e.praesentation, "abnahme-update-2026-12");
+  if (e.praesentation) assert.ok(findePraesentation(e.praesentation));
+  // Die Abnahme-Präsentation vom 02.12. bleibt am Eintrag 1.11.4.
+  assert.equal(CHANGELOG.find((x) => x.version === "1.11.4")?.praesentation, "abnahme-update-2026-12");
 });

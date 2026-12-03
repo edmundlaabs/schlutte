@@ -8,6 +8,7 @@ import { requireAppAccess } from "@/lib/auth/app-access";
 import { AblageLoeschen } from "@/components/abnahme/AblageLoeschen";
 import { AblageStand } from "@/components/abnahme/AblageStand";
 import { PdfKnopf } from "@/components/abnahme/PdfKnopf";
+import { REGIE_AKTIV } from "@/lib/abnahme/regie-aktiv";
 
 export const metadata = { title: "Ablage" };
 
@@ -42,7 +43,7 @@ export default async function AblagePage({ searchParams }: { searchParams: Promi
       <header className="abn-doc-head">
         <div>
           <h1 className="abn-doc-h1">Ablage</h1>
-          <p className="abn-doc-lede">Abnahmeprotokolle und Regieberichte. Mit offenen Mängeln markierte Protokolle brauchen einen Nachtrag.</p>
+          <p className="abn-doc-lede">{REGIE_AKTIV ? "Abnahmeprotokolle und Regieberichte." : "Abnahmeprotokolle."} Mit offenen Mängeln markierte Protokolle brauchen einen Nachtrag.</p>
         </div>
         <dl className="abn-meta">
           <div>
@@ -65,7 +66,7 @@ export default async function AblagePage({ searchParams }: { searchParams: Promi
         <select className="aus-select" name="typ" defaultValue={sp.typ ?? ""} aria-label="Typ">
           <option value="">Alle Typen</option>
           <option value="abnahme">Abnahmeprotokoll</option>
-          <option value="regie">Regiebericht</option>
+          {(REGIE_AKTIV || sp.typ === "regie") && <option value="regie">Regiebericht</option>}
         </select>
         <select className="aus-select" name="kommission" defaultValue={sp.kommission ?? ""} aria-label="Kommission">
           <option value="">Mit und ohne Kommission</option>

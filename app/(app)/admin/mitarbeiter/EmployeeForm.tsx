@@ -1,5 +1,6 @@
 "use client";
 import { isSyntheticLoginEmail } from "@/lib/auth/login-email";
+import { teileName } from "@/lib/mitarbeiter-name";
 
 import { useActionState } from "react";
 import Link from "next/link";
@@ -17,6 +18,8 @@ export function EmployeeForm({
   employee?: Employee;
 }) {
   const isEditing = !!employee?.id;
+  // Bestehender Name wird am letzten Leerzeichen geteilt (z. B. „Anna Maria Muster“ → „Anna Maria“ / „Muster“).
+  const namensTeile = teileName(employee?.name);
   // Bearbeiten: vergebene Apps (Spalte fehlt noch → alle). Neu: keine Vorauswahl.
   const grantedApps = isEditing ? employee?.app_access ?? ALL_APP_KEYS : [];
 
@@ -80,31 +83,38 @@ export function EmployeeForm({
         </span>
       </div>
 
-      {/* Name */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <label
-          htmlFor="emp-name"
-          style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--fg-muted)" }}
-        >
-          Name *
-        </label>
-        <input
-          id="emp-name"
-          name="name"
-          type="text"
-          required
-          defaultValue={employee?.name ?? ""}
-          placeholder="Vollständiger Name"
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize: 15,
-            padding: "10px 14px",
-            border: "1px solid var(--border-strong)",
-            background: "var(--bg)",
-            color: "var(--fg)",
-            maxWidth: 400,
-          }}
-        />
+      {/* Vor- und Nachname (gespeichert als employees.name = „Vorname Nachname“) */}
+      <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+        {([
+          ["emp-vorname", "vorname", "Vorname *", namensTeile.vorname, "z. B. Anna"],
+          ["emp-nachname", "nachname", "Nachname *", namensTeile.nachname, "z. B. Muster"],
+        ] as const).map(([id, feld, label, wert, platzhalter]) => (
+          <div key={id} style={{ display: "flex", flexDirection: "column", gap: 6, flex: "1 1 220px", maxWidth: 300 }}>
+            <label
+              htmlFor={id}
+              style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--fg-muted)" }}
+            >
+              {label}
+            </label>
+            <input
+              id={id}
+              name={feld}
+              type="text"
+              required
+              autoComplete="off"
+              defaultValue={wert}
+              placeholder={platzhalter}
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: 16,
+                padding: "10px 14px",
+                border: "1px solid var(--border-strong)",
+                background: "var(--bg)",
+                color: "var(--fg)",
+              }}
+            />
+          </div>
+        ))}
       </div>
 
       {/* E-Mail */}

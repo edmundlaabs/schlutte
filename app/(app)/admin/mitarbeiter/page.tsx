@@ -8,6 +8,7 @@ import { hasAdminRights } from "@/lib/auth/app-role";
 import { ALL_APP_KEYS, appTitle, resolveAppAccess } from "@/lib/apps";
 import { getPendingEmployeeIds } from "@/lib/data/registration";
 import { EmployeeActions } from "./EmployeeActions";
+import { mitarbeiterHinweise } from "@/lib/mitarbeiter-name";
 
 export default async function MitarbeiterPage() {
   const employees = await getEmployees();
@@ -125,7 +126,30 @@ export default async function MitarbeiterPage() {
                     {emp.initials}
                   </span>
                 </td>
-                <td style={{ fontWeight: 500 }}>{emp.name}</td>
+                <td style={{ fontWeight: 500 }}>
+                  {emp.name}
+                  {mitarbeiterHinweise(emp, isSyntheticLoginEmail(emp.email)).map((h) => (
+                    <span
+                      key={h}
+                      title="Bitte im Mitarbeiter-Datensatz ergänzen (wird für Abnahmeprotokoll und Versand gebraucht)"
+                      style={{
+                        display: "inline-block",
+                        marginLeft: 8,
+                        padding: "1px 8px",
+                        border: "1px solid var(--accent)",
+                        borderRadius: 999,
+                        fontFamily: "var(--font-mono)",
+                        fontSize: 10,
+                        letterSpacing: "0.08em",
+                        textTransform: "uppercase",
+                        color: "var(--accent)",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {h}
+                    </span>
+                  ))}
+                </td>
                 <td
                   style={{
                     fontFamily: "var(--font-mono)",

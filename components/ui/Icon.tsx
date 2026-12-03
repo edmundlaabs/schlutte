@@ -4,7 +4,7 @@ type IconName =
   | "check" | "chevron-right" | "chevron-down" | "more" | "filter"
   | "menu" | "x" | "eye" | "download" | "pkg" | "truck" | "star"
   | "doc-stripe" | "settings" | "grid" | "list" | "home" | "tag" | "pallet" | "pallet-boards" | "alert"
-  | "receipt" | "user" | "card" | "camera" | "upload" | "share" | "trash" | "mail";
+  | "receipt" | "user" | "card" | "camera" | "upload" | "share" | "trash" | "mail" | "calendar";
 
 export function Icon({
   name,
@@ -68,6 +68,7 @@ export function Icon({
     case "upload":   return <svg {...p}><path d="M12 16V4M6 10l6-6 6 6M5 20h14"/></svg>;
     case "share":    return <svg {...p}><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 11v10h14V11"/></svg>;
     case "trash":    return <svg {...p}><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg>;
+    case "calendar": return <svg {...p}><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>;
     case "mail":     return <svg {...p}><rect x="3" y="5" width="18" height="14"/><path d="m3 7 9 6 9-6"/></svg>;
     default: return null;
   }
