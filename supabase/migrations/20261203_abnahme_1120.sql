@@ -26,4 +26,32 @@ begin
   end if;
 end $$;
 
+-- ── Block D: Nachher-Fotos der Mängelliste ──
+-- Bewusst OHNE Sperr-Trigger (wie abnahme_behebung): Die Mängelliste wird nach dem Abschluss bearbeitet; das Protokoll
+-- selbst bleibt gesperrt. Rückgängig gemachte „behoben“-Haken löschen nichts: die Fotos bekommen `verworfen_at`.
+-- Speicherort: protokoll/<protokoll_id>/behebung/<id>.jpg (+ .thumb.jpg, .orig.jpg) im privaten Bucket „abnahme“.
+create table if not exists public.abnahme_behebung_fotos (
+  id             uuid primary key default gen_random_uuid(),
+  behebung_id    uuid not null references public.abnahme_behebung(id) on delete cascade,
+  protokoll_id   uuid not null references public.abnahme_protokolle(id) on delete cascade,
+  path           text not null,
+  path_thumb     text,
+  path_original  text,
+  breite         integer,
+  hoehe          integer,
+  aufgenommen_at timestamptz not null default now(),
+  verworfen_at   timestamptz,
+  created_by     uuid references public.employees(id) on delete set null,
+  created_at     timestamptz not null default now()
+);
+create index if not exists abnahme_behebung_fotos_behebung_idx on public.abnahme_behebung_fotos (behebung_id);
+create index if not exists abnahme_behebung_fotos_protokoll_idx on public.abnahme_behebung_fotos (protokoll_id);
+
+alter table public.abnahme_behebung_fotos enable row level security;
+drop policy if exists abnahme_behebung_fotos_access on public.abnahme_behebung_fotos;
+create policy abnahme_behebung_fotos_access on public.abnahme_behebung_fotos for all to authenticated
+  using ((select public.has_app_access('abnahme')))
+  with check ((select public.has_app_access('abnahme')));
+grant select, insert, update, delete on public.abnahme_behebung_fotos to authenticated;
+
 notify pgrst, 'reload schema';

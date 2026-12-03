@@ -34,3 +34,15 @@ test("Gruppen: neueste zuerst, Summen", () => {
   assert.equal(summeBytes(l), 5 + 7 + 20);
   assert.equal(anzahlDateien(l), 4);
 });
+
+test("fotoSumme 1.12: Nachher-Fotos der Mängelliste getrennt gezählt", () => {
+  const objekte = [
+    { name: "protokoll/a/fotos/1.jpg", size: 100 },
+    { name: "protokoll/a/behebung/n1.jpg", size: 50 },
+    { name: "protokoll/a/behebung/n1.thumb.jpg", size: 10 },
+    { name: "protokoll/a/behebung/n1.orig.jpg", size: 200 },
+    { name: "protokoll/a/behebung/n2.jpg", size: 40 },
+  ];
+  assert.deepEqual(fotoSumme(objekte), { anzahl: 1, bytes: 100 });
+  assert.deepEqual(fotoSumme(objekte, "behebung"), { anzahl: 2, bytes: 300 });
+});

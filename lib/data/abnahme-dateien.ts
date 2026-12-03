@@ -83,6 +83,7 @@ export async function ladeKommissionsDateien(eintraege: AblageEintrag[]): Promis
       link: e.typ === "abnahme" ? `/abnahme/protokoll/${e.id}` : `/abnahme/regie/ansicht/${e.id}`,
       aktuell, aelter,
       fotos: fotoSumme(jeDok.get(e.id) ?? []),
+      nachher: fotoSumme(jeDok.get(e.id) ?? [], "behebung"),
     };
     (gruppen.get(key) ?? gruppen.set(key, { titel, gruppen: [] }).get(key)!).gruppen.push(g);
   }
