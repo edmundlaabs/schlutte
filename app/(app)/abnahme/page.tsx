@@ -118,13 +118,15 @@ export default async function AblagePage({ searchParams }: { searchParams: Promi
               </div>
               <div className="abn-eintrag-body">
                 <div>
-                  <div className="abn-caps">Kunde</div>
-                  <div className="abn-eintrag-kunde">{e.kunde}</div>
-                  {(e.projekt || e.titel) && <div>{[e.titel, e.projekt].filter(Boolean).join(" · ")}</div>}
+                  <div className="abn-eintrag-kunde">
+                    {e.typ === "regie" ? "Regiebericht" : `${e.abnahme_art === "teilabnahme" ? "Teilabnahme" : "Abnahme"} Nr. ${e.version}`}
+                  </div>
+                  {(e.projekt || e.titel || e.ort) && (
+                    <div>{[(e.projekt || e.titel || "").trim(), (e.ort ?? "").trim()].filter(Boolean).join(" • ")}</div>
+                  )}
                   <div className="abn-muted">
-                    {formatDatum(e.datum, "de")}
-                    {e.mitarbeiter_name && <> · {e.mitarbeiter_name}</>}
-                    {e.version > 1 && <> · Version {e.version}</>}
+                    {e.status === "abgeschlossen" ? "Abgeschlossen" : "Erstellt"} {formatDatum(e.datum, "de")}
+                    {e.mitarbeiter_name && <> • {e.mitarbeiter_name}</>}
                   </div>
                 </div>
                 <div className="abn-eintrag-links">
