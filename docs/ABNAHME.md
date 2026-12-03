@@ -105,7 +105,7 @@ Stand: Resend-Account und API-Key vorhanden, Domain noch nicht verifiziert. **So
 
 - **Link:** `${NEXT_PUBLIC_PUBLIC_BASE_URL}/p/<token>`; der Token (192 Bit) entsteht beim Abschluss auf dem Gerät, jede Version hat einen eigenen. Die Seite braucht keine Anmeldung, zeigt das komplette Protokoll (Mängel zuerst), Fotos mit Lightbox (Zoom, Wischen, Zähler) und den PDF-Download. Unbekannte, deaktivierte oder nicht abgeschlossene Links zeigen dieselbe 404 „Link ungültig oder deaktiviert“.
 - **PDF:** Seite 1 enthält QR-Code (28 mm) und Link; die Mängelliste verweist auf „Fotos in voller Auflösung“. Das PDF entsteht offline mit QR.
-- **Büro** (Protokollseite, Karte „Online-Link“): kopieren, öffnen, QR anzeigen, Status. CEO/Admin: *Link deaktivieren/aktivieren*, *Neuen Link erzeugen* (der alte Link und der QR im alten PDF werden ungültig; danach direkt *PDF neu erzeugen*), *PDF mit Foto-Link neu erzeugen* (auch für Protokolle von vor 1.7: Token wird angelegt; Inhalt und Unterschriften unverändert; das alte PDF bleibt unter „Frühere PDFs“).
+- **Büro** (Protokollseite, Karte „Online-Link und PDF“): kopieren, öffnen, QR anzeigen, Status. CEO/Admin: *Link deaktivieren/aktivieren*, *Neuen Link erzeugen* (der alte Link und der QR im alten PDF werden ungültig; danach direkt *PDF neu erzeugen*), *PDF neu erzeugen* (seit 1.12.0 interne und Mail-Fassung; auch für Protokolle von vor 1.7: Token wird angelegt; Inhalt und Unterschriften unverändert; die bisherigen PDFs bleiben unter „Ältere Fassungen“).
 - **Fotos (neue):** Original (volle Auflösung), 1600 px (PDF/Begehung), 600 px (Vorschau). Originale laden nach dem Sync einzeln im Hintergrund hoch („Originale: 12 / 18“, App offen lassen); „Vom Gerät entfernen“ ist bis dahin gesperrt. Warnung bei knappem Speicher (< 400 MB frei oder > 85 % belegt). Alte Fotos haben nur die 1600-px-Datei und werden überall als Fallback genutzt.
 - **Lokal prüfen:** `npm run dev`, dann `/p/DEMO_FIXTURE_DEMO_FIXTURE_DEMO__` (nur im Entwicklungsmodus, Demo-Daten ohne Datenbank).
 
@@ -130,6 +130,15 @@ Seite `/abnahme/protokoll/[id]/nachtraege` (Knopf „Nachträge öffnen“ bei d
 ## Sync-Pfade (1.10.1)
 
 `lib/abnahme/pfade.ts`: deterministische Pfade (`pfadFuer`), Ableitung fehlender Pfade bei jedem Sync (`leitePfadeAb`), Warnung (`pfadWarnungen`, auch in der Sync-Antwort als `warnungen`), Meldung bei 413 (`uploadFehlerText`). Reparaturskript (nur lesend): `scripts/abnahme-reparatur-pfade.sql`.
+
+## Version 1.12.0 (03.12.2026)
+Voraussetzung: `supabase/migrations/20261203_abnahme_1120.sql` einmal im Supabase SQL-Editor ausführen (idempotent). Rückbau: `Backup/abnahme-1-12-2026-12-03/rollback/20261203_abnahme_1120_rollback.sql`. Bestehende abgeschlossene Protokolle und ihre PDFs werden dabei nicht verändert.
+
+- **Mitarbeiter (Block A):** Vorname und Nachname getrennt im Admin-Formular (gespeichert weiter als `employees.name`), Hinweise „Nachname fehlt“/„E-Mail fehlt“. Regiebericht ausgeblendet (`REGIE_AKTIV`). Kalender mit Feiertagen DE/CH im Header.
+- **Begehung (Block B):** Fotos je Prüfpunkt (`abnahme_objektfotos.pruefpunkt_id`), mehrere Mängel je Prüfpunkt, Position duplizieren (⋯-Menü), Vorschläge aus häufigen Prüfpunkten. Offline wie bisher.
+- **Abschluss (Block C):** Teilnehmer mit Rolle und optionaler E-Mail, weitere Mitarbeiter, Grabnerordner, Abnahme/Teilabnahme (`abnahme_art`, beim Abschluss festgeschrieben), Empfängerliste vor dem Abschluss inkl. optionaler Kopie an info@grabner.design.
+- **Mängelliste (Block D):** Vorher-/Nachher-Fotos, aufklappbare Zeilen mit Lightbox, Druck mit Fotos. „Behoben“ nur online mit Nachher-Foto und Mitarbeiter (Tabelle `abnahme_behebung_fotos`, Dateien unter `protokoll/<id>/behebung/`, auch im ZIP und in der Dateiübersicht). Zurücknehmen verwirft die Fotos, löscht sie nicht. Speichern-Knopf unten rechts.
+- **PDF neu erzeugen (Block E):** Karte „Online-Link und PDF“, CEO/Admin, einzeln mit Bestätigung: interne und Mail-Fassung aus dem gespeicherten Stand mit aktuellem Layout. Alte Dateien bleiben unter „Ältere Fassungen“ (`abnahme_pdf_historie.art`). Die Migration korrigiert außerdem den Sperr-Trigger (Link-Verwaltung bei abgeschlossenen Protokollen).
 
 ## Begehung kompakt (1.11.1)
 

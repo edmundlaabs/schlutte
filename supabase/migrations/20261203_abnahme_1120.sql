@@ -1,7 +1,8 @@
 -- Abnahme 1.12.0. Rein additiv und idempotent (mehrfach ausführbar), ändert keine Bestandsdaten.
 -- Ausführung von Hand im Supabase SQL-Editor. Rückbau: ../Backup/abnahme-1-12-2026-12-03/rollback/20261203_abnahme_1120_rollback.sql
 -- Abgeschlossene Protokolle bleiben gesperrt: neue Spalten werden nur vor dem Abschluss geschrieben,
--- die Sperr-Trigger (abnahme_guard_protokoll / abnahme_guard_kinder) bleiben unverändert.
+-- abnahme_guard_kinder bleibt unverändert; abnahme_guard_protokoll wird in Block E korrigiert (public_* wieder
+-- ausgenommen, wie in 1.7 vorgesehen) – gesperrte Inhaltsspalten bleiben dieselben.
 
 -- ── Block B: Fotos je Prüfpunkt ──
 -- Objektfotos können an einem Prüfpunkt hängen (leer = an der Position wie bisher). Wird der Prüfpunkt gelöscht,
@@ -53,5 +54,45 @@ create policy abnahme_behebung_fotos_access on public.abnahme_behebung_fotos for
   using ((select public.has_app_access('abnahme')))
   with check ((select public.has_app_access('abnahme')));
 grant select, insert, update, delete on public.abnahme_behebung_fotos to authenticated;
+
+-- ── Block E: PDF neu erzeugen (interne und Mail-Fassung) ──
+-- Verlauf merkt sich, welche Fassung ersetzt wurde. Bestehende Einträge waren immer die interne Fassung.
+alter table public.abnahme_pdf_historie add column if not exists art text not null default 'intern';
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'abnahme_pdf_historie_art_check') then
+    alter table public.abnahme_pdf_historie add constraint abnahme_pdf_historie_art_check check (art in ('intern', 'mail'));
+  end if;
+end $$;
+
+-- Sperr-Trigger der Protokolle: KORREKTUR, keine Lockerung. 20261129_abnahme_fotolink nahm die Spalten public_* aus
+-- (Link deaktivieren / neuen Link erzeugen), 20261201_abnahme_190 definierte die Funktion danach neu mit pdf_mail_path,
+-- aber ohne public_*. Live ist seitdem die 1.9.0-Fassung aktiv: Link-Verwaltung und „PDF neu erzeugen“ ohne
+-- vorhandenen Link scheitern bei abgeschlossenen Protokollen. Hier gilt die Vereinigung beider Ausnahmelisten;
+-- alle Inhaltsspalten (auch die neuen aus Block C) bleiben nach dem Abschluss gesperrt.
+create or replace function public.abnahme_guard_protokoll()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if current_user not in ('authenticated', 'anon') then
+    return coalesce(new, old);
+  end if;
+  if tg_op = 'DELETE' then
+    if old.status = 'abgeschlossen' then
+      raise exception 'Abgeschlossene Abnahmeprotokolle können nicht gelöscht werden.' using errcode = '42501';
+    end if;
+    return old;
+  end if;
+  if tg_op = 'UPDATE' and old.status = 'abgeschlossen' then
+    if (to_jsonb(new) - 'pdf_path' - 'pdf_mail_path' - 'kunde_email' - 'kopie_email' - 'updated_at' - 'checkout_device' - 'checkout_user' - 'checkout_at' - 'rev'
+          - 'public_token' - 'public_aktiv' - 'public_erstellt_at' - 'public_widerrufen_at')
+       is distinct from
+       (to_jsonb(old) - 'pdf_path' - 'pdf_mail_path' - 'kunde_email' - 'kopie_email' - 'updated_at' - 'checkout_device' - 'checkout_user' - 'checkout_at' - 'rev'
+          - 'public_token' - 'public_aktiv' - 'public_erstellt_at' - 'public_widerrufen_at') then
+      raise exception 'Das Abnahmeprotokoll ist abgeschlossen. Änderungen nur über einen Nachtrag.' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$$;
 
 notify pgrst, 'reload schema';

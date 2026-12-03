@@ -79,11 +79,8 @@ export async function erzeugeProtokollPdfLokal(doc: ProtokollDoc): Promise<Uint8
   return baueProtokollPdf(doc, await leseLokaleBilder(fotoIds, doc.unterschriften.map((u) => u.id)));
 }
 
-/**
- * PDF aus dem Serverstand neu erzeugen (Büro, z. B. um den Foto-Link nachzurüsten): Bilder (1600 px) und Unterschriften
- * kommen über signierte URLs. Inhalt und Unterschriften bleiben unverändert, nur QR/Link sind neu.
- */
-export async function erzeugeProtokollPdfAusServer(doc: ProtokollDoc, signed: Record<string, string>): Promise<Uint8Array> {
+/** Bilder (Fotos 1600 px, Unterschriften) aus dem Serverstand über signierte URLs. */
+async function ladeServerBilder(doc: ProtokollDoc, signed: Record<string, string>): Promise<Map<string, PdfBild>> {
   const bilder = new Map<string, PdfBild>();
   const holen: { id: string; path: string }[] = [
     ...doc.fotos.filter((f) => f.path).map((f) => ({ id: f.id, path: f.path! })),
@@ -99,7 +96,31 @@ export async function erzeugeProtokollPdfAusServer(doc: ProtokollDoc, signed: Re
     const blob = await res.blob();
     bilder.set(h.id, { bytes: new Uint8Array(await blob.arrayBuffer()), mime: blob.type || (h.path.endsWith(".png") ? "image/png" : "image/jpeg") });
   }
-  return baueProtokollPdf(doc, bilder);
+  return bilder;
+}
+
+/**
+ * PDF aus dem Serverstand neu erzeugen (Büro): Bilder (1600 px) und Unterschriften kommen über signierte URLs.
+ * Inhalt und Unterschriften bleiben unverändert; Layout, QR-Code und Link sind die aktuellen.
+ */
+export async function erzeugeProtokollPdfAusServer(doc: ProtokollDoc, signed: Record<string, string>): Promise<Uint8Array> {
+  return baueProtokollPdf(doc, await ladeServerBilder(doc, signed));
+}
+
+/**
+ * „PDF neu erzeugen“ (1.12.0): interne Fassung und Mail-Fassung aus demselben Serverstand (Bilder nur einmal geladen).
+ * Scheitert nur die Mail-Fassung, kommt `mail: null` zurück – die bisherige Mail-Fassung bleibt dann aktuell.
+ */
+export async function erzeugeBeidePdfAusServer(doc: ProtokollDoc, signed: Record<string, string>): Promise<{ intern: Uint8Array; mail: Uint8Array | null }> {
+  const bilder = await ladeServerBilder(doc, signed);
+  const intern = await baueProtokollPdf(doc, bilder);
+  let mail: Uint8Array | null = null;
+  try {
+    mail = (await mailPdfAusBildern(doc, bilder)).bytes;
+  } catch (e) {
+    console.error("Mail-Fassung konnte nicht erzeugt werden", e);
+  }
+  return { intern, mail };
 }
 
 /** Verkleinert ein Bild im Browser (Canvas) auf die Stufe; Fehler → Originalbytes (das PDF entsteht trotzdem). */
@@ -128,10 +149,15 @@ async function verkleinere(bild: PdfBild, stufe: MailStufe): Promise<PdfBild> {
  * Ziel unter 10 MB. Unterschriften (PNG, klein) bleiben unverändert. Das interne PDF bleibt davon unberührt.
  */
 export async function erzeugeMailPdfLokal(doc: ProtokollDoc): Promise<{ bytes: Uint8Array; passt: boolean }> {
-  const fotoIds = [...doc.fotos, ...(doc.objektFotos ?? [])].map((f) => f.id).concat((doc.kundenwuensche ?? []).flatMap((w) => (w.foto ? [w.foto.id] : [])));
-  const sigIds = doc.unterschriften.map((u) => u.id);
-  const quelle = await leseLokaleBilder(fotoIds, sigIds);
-  const fotoSet = new Set(fotoIds);
+  return mailPdfAusBildern(doc, await leseLokaleBilder(fotoIdsVon(doc), doc.unterschriften.map((u) => u.id)));
+}
+
+const fotoIdsVon = (doc: ProtokollDoc): string[] =>
+  [...doc.fotos, ...(doc.objektFotos ?? [])].map((f) => f.id).concat((doc.kundenwuensche ?? []).flatMap((w) => (w.foto ? [w.foto.id] : [])));
+
+/** Mail-Fassung aus vorhandenen Bildern: Fotos stufenweise verkleinert, Unterschriften unverändert. */
+async function mailPdfAusBildern(doc: ProtokollDoc, quelle: Map<string, PdfBild>): Promise<{ bytes: Uint8Array; passt: boolean }> {
+  const fotoSet = new Set(fotoIdsVon(doc));
   const r = await waehleMailStufe(async (stufe) => {
     const bilder = new Map<string, PdfBild>();
     for (const [id, b] of quelle) bilder.set(id, fotoSet.has(id) ? await verkleinere(b, stufe) : b);

@@ -176,3 +176,42 @@ test("PDF 1.12: Teilabnahme im Titel, Rollen, weitere Mitarbeiter, Grabnerordner
   assert.ok(altText.includes("Abnahmeprotokoll"));
   assert.ok(!altText.includes("Grabnerordner"), "Altdaten: keine Grabnerordner-Zeile");
 });
+
+test("PDF 1.12 neu erzeugt: abgeschlossener Stand bleibt maßgeblich (Art, Namen, Prüfpunkt-Foto, Teilnehmer, Grabnerordner)", async () => {
+  // Abgeschlossenes Protokoll mit allen 1.12-Inhalten, so wie „PDF neu erzeugen“ es aus dem Serverstand bekommt.
+  const d0 = manuellOhneKommission("de");
+  const p = d0.positionen[0];
+  const k = p.pruefpunkte[0];
+  let d = setzeMangel(d0, { positionId: p.id, pruefpunktId: k.id }, { text: "Erster Mangel", frist: "" });
+  d = setzeMangel(d, { positionId: p.id, pruefpunktId: k.id }, { id: "m-b", text: "Zweiter Mangel", frist: "" });
+  const geschlossen: ProtokollDoc = {
+    ...d,
+    mitarbeiterName: "Erika Beispiel-Muster", // Block A: voller Name „Vorname Nachname“ aus employees.name
+    weitereMitarbeiter: [{ employeeId: "e2", name: "Max Zweiter" }],
+    teilnehmer: [{ name: "Anna Muster", rolle: "Kunde", email: "anna@example.com" }],
+    grabnerordner: false,
+    abnahmeArt: "teilabnahme",
+    objektFotos: [{ id: "ofk", positionId: p.id, pruefpunktId: k.id, path: null, breite: 1, hoehe: 1, aufgenommenAt: "" }],
+    status: "abgeschlossen",
+    abgeschlossenAt: "2026-12-03T11:30:00Z",
+  };
+  const bilder = new Map([["ofk", { bytes: PNG, mime: "image/png" }]]);
+  const text = async (doc: ProtokollDoc) => (await textDerSeiten(await erzeugeProtokollPdf(doc, { fonts: loader, bilder }))).join(" ").replace(/\s+/g, " ");
+  const alles = await text(geschlossen);
+  assert.ok(alles.includes("Teilabnahme"), "gespeicherte Art gilt");
+  assert.ok(alles.includes("Erika Beispiel-Muster"), "voller Mitarbeitername");
+  assert.ok(alles.includes("Max Zweiter"), "weitere Mitarbeiter");
+  assert.ok(alles.includes("Anna Muster (Kunde)"), "Teilnehmer mit Rolle");
+  assert.ok(!alles.includes("anna@example.com"), "keine Teilnehmer-E-Mail");
+  assert.ok(alles.includes("Grabnerordner übergeben"), "neues Protokoll: Zeile auch bei „nein“");
+  assert.ok(alles.includes(`${p.nr} · ${k.textDe} · Foto 1`), "Prüfpunkt-Foto");
+  assert.ok(/M1 · Mangel[^]*Erster Mangel/.test(alles) && /M2 · Mangel[^]*Zweiter Mangel/.test(alles), "mehrere Mängel je Prüfpunkt");
+
+  // Abgeschlossen ist abgeschlossen: Auch wenn heute keine offenen Punkte mehr da wären, bleibt der Titel.
+  const ohneOffene: ProtokollDoc = { ...geschlossen, maengel: [] };
+  assert.ok((await text(ohneOffene)).includes("Teilabnahme"));
+  // Und umgekehrt: als Abnahme geschlossen bleibt Abnahme, auch mit Mängeln.
+  assert.ok(!(await text({ ...geschlossen, abnahmeArt: "abnahme" })).includes("Teilabnahme"));
+  // Zweimal erzeugt = gleicher Inhalt (keine Zufallsanteile im Text).
+  assert.equal(await text(geschlossen), alles);
+});

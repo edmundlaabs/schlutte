@@ -16,6 +16,7 @@ import { validiereNeuesProtokoll } from "@/lib/abnahme/validate";
 import { zuQuelle } from "@/lib/abnahme/mapping";
 import { parseEmails } from "@/lib/abnahme/emails";
 import { wunschFotoPfade } from "@/lib/abnahme/kundenwunsch";
+import { PDF_NEU_GRUND, historieZeilen, istNeuerPdfPfad } from "@/lib/abnahme/pdf-neu";
 import { ladeBehebung } from "@/lib/data/abnahme-behebung";
 import { erzeugeZweiteAbnahme } from "@/lib/abnahme/folge";
 import { wunschFuerUebernahme } from "@/lib/abnahme/nachtraege";
@@ -345,7 +346,7 @@ async function nurFinance(): Promise<{ ctx: Awaited<ReturnType<typeof requireApp
 
 async function abgeschlossenesProtokoll(id: string) {
   const supabase = await createServerSupabase();
-  const r = await supabase.from("abnahme_protokolle").select("id,status,public_token,public_aktiv,pdf_path").eq("id", id).maybeSingle();
+  const r = await supabase.from("abnahme_protokolle").select("id,status,public_token,public_aktiv,pdf_path,pdf_mail_path").eq("id", id).maybeSingle();
   if (r.error || !r.data) return { supabase, p: null as null };
   return { supabase, p: r.data };
 }
@@ -358,7 +359,7 @@ export async function linkAktivSetzenAction(id: string, aktiv: boolean): Promise
     const { supabase, p } = await abgeschlossenesProtokoll(id);
     if (!p) return { ok: false, error: "Protokoll nicht gefunden." };
     if (p.status !== "abgeschlossen") return { ok: false, error: "Der Online-Link gilt nur für abgeschlossene Protokolle." };
-    if (!p.public_token) return { ok: false, error: "Es gibt noch keinen Link. Bitte „PDF mit Foto-Link neu erzeugen“ verwenden." };
+    if (!p.public_token) return { ok: false, error: "Es gibt noch keinen Link. Bitte „PDF neu erzeugen“ verwenden." };
     const up = await supabase.from("abnahme_protokolle").update({ public_aktiv: aktiv, public_widerrufen_at: aktiv ? null : new Date().toISOString() }).eq("id", id);
     if (up.error) return { ok: false, error: up.error.message };
     revalidatePath(`/abnahme/protokoll/${id}`);
@@ -429,27 +430,49 @@ export async function bereitePdfNeuAction(id: string): Promise<AbnahmeResult<{ d
 }
 
 /**
- * Schritt 2: Das neue PDF liegt im Storage; `pdf_path` wird ersetzt, das alte PDF bleibt liegen und wird in
- * `abnahme_pdf_historie` vermerkt (Zeitpunkt, Grund, wer).
+ * Schritt 2 von „PDF neu erzeugen“ (1.12.0): Die neuen Fassungen liegen im Storage. `pdf_path` (und `pdf_mail_path`, falls
+ * die Mail-Fassung entstand) werden ersetzt; die bisherigen Dateien bleiben liegen und werden in `abnahme_pdf_historie`
+ * vermerkt (Art, Zeitpunkt, Grund, wer). Fehlt die Spalte `art` noch (Migration 1.12.0), wird wie bisher nur die interne
+ * Fassung ersetzt und die Mail-Fassung bleibt unverändert.
  */
-export async function pdfErsetztAction(id: string, neuerPfad: string, grund: string): Promise<AbnahmeResult> {
+export async function pdfNeuErsetztAction(
+  id: string,
+  neu: { intern: string; mail: string | null },
+  grund: string = PDF_NEU_GRUND
+): Promise<AbnahmeResult<{ mailErsetzt: boolean }>> {
   try {
     const g = await nurFinance();
     if ("fehler" in g) return { ok: false, error: g.fehler };
-    if (!new RegExp(`^protokoll/${id}/abnahme-[0-9TZ-]+\\.pdf$`).test(neuerPfad)) return { ok: false, error: "Ungültiger Pfad." };
+    if (!istNeuerPdfPfad(id, neu.intern, "intern") || (neu.mail !== null && !istNeuerPdfPfad(id, neu.mail, "mail"))) return { ok: false, error: "Ungültiger Pfad." };
     const { supabase, p } = await abgeschlossenesProtokoll(id);
     if (!p) return { ok: false, error: "Protokoll nicht gefunden." };
     if (p.status !== "abgeschlossen") return { ok: false, error: "Nur für abgeschlossene Protokolle." };
-    const dl = await supabase.storage.from("abnahme").list(`protokoll/${id}`, { search: neuerPfad.split("/").pop() });
-    if (dl.error || !dl.data?.some((f) => neuerPfad.endsWith(f.name))) return { ok: false, error: "Das neue PDF liegt nicht im Speicher." };
-    if (p.pdf_path) {
-      const h = await supabase.from("abnahme_pdf_historie").insert({ protokoll_id: id, pdf_path: p.pdf_path, grund: grund.slice(0, 200) || "PDF neu erzeugt", ersetzt_von: g.ctx.employee?.id ?? null });
-      if (h.error) return { ok: false, error: `Verlauf: ${h.error.message}` };
+    const liste = await supabase.storage.from("abnahme").list(`protokoll/${id}`, { search: "abnahme-", limit: 1000 });
+    const da = new Set((liste.data ?? []).map((f) => `protokoll/${id}/${f.name}`));
+    if (liste.error || !da.has(neu.intern) || (neu.mail && !da.has(neu.mail))) return { ok: false, error: "Das neue PDF liegt nicht im Speicher." };
+
+    const alt = { pdfPath: (p.pdf_path as string | null) ?? null, pdfMailPath: (p.pdf_mail_path as string | null) ?? null };
+    const von = g.ctx.employee?.id ?? null;
+    const text = grund.slice(0, 200) || PDF_NEU_GRUND;
+    let mitArt = true;
+    let zeilen = historieZeilen(alt, neu, true);
+    if (zeilen.length) {
+      const h = await supabase.from("abnahme_pdf_historie").insert(zeilen.map((z) => ({ protokoll_id: id, pdf_path: z.pdfPath, art: z.art, grund: text, ersetzt_von: von })));
+      if (h.error && /\bart\b/.test(h.error.message)) {
+        // Spalte `art` fehlt: Verhalten wie vor 1.12.0 (nur interne Fassung, ohne Art).
+        mitArt = false;
+        zeilen = historieZeilen(alt, neu, false);
+        const h2 = zeilen.length ? await supabase.from("abnahme_pdf_historie").insert(zeilen.map((z) => ({ protokoll_id: id, pdf_path: z.pdfPath, grund: text, ersetzt_von: von }))) : { error: null };
+        if (h2.error) return { ok: false, error: `Verlauf: ${h2.error.message}` };
+      } else if (h.error) {
+        return { ok: false, error: `Verlauf: ${h.error.message}` };
+      }
     }
-    const up = await supabase.from("abnahme_protokolle").update({ pdf_path: neuerPfad }).eq("id", id);
+    const mailErsetzt = mitArt && neu.mail !== null;
+    const up = await supabase.from("abnahme_protokolle").update({ pdf_path: neu.intern, ...(mailErsetzt ? { pdf_mail_path: neu.mail } : {}) }).eq("id", id);
     if (up.error) return { ok: false, error: up.error.message };
     revalidatePath(`/abnahme/protokoll/${id}`);
-    return { ok: true, data: undefined };
+    return { ok: true, data: { mailErsetzt } };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Ersetzen fehlgeschlagen." };
   }
