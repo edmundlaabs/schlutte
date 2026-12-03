@@ -2,6 +2,9 @@
  * HTML-Layout der Abnahme-/Regie-Mails im Grabner-Design-Branding: Tabellen-Layout mit Inline-CSS (Apple Mail,
  * Outlook, Gmail), weiße Karte auf Papier-Hintergrund (bleibt im Dunkelmodus der Mailclients lesbar), PNG-Logo.
  */
+/** Abschnitt einer Aufzählung: optionale Überschrift (z. B. „Abnahme“) und Punkte. */
+export type MailAbschnitt = { titel?: string; punkte: string[] };
+
 export type MailLayoutInput = {
   sprache: "de" | "en";
   anrede: string;
@@ -9,6 +12,8 @@ export type MailLayoutInput = {
   absaetze: string[];
   /** Optional: Aufzählung nach den Absätzen (Update-Mails, „• Punkt“). */
   punkte?: string[];
+  /** Optional: gegliederte Aufzählung mit Überschriften (Update-Mails). Hat Vorrang vor `punkte`. */
+  abschnitte?: MailAbschnitt[];
   /** Button + Klartext-Link – nur wenn ein Link vorhanden ist. */
   link?: string | null;
   /** Beschriftung des Buttons (Standard: „Fotos in voller Auflösung ansehen“). */
@@ -39,11 +44,20 @@ export function baueMailHtml(i: MailLayoutInput): string {
   const en = i.sprache === "en";
   const basis = i.basisUrl.replace(/\/+$/, "");
   const absaetze = i.absaetze.map((a) => `<p style="margin:0 0 16px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${esc(a)}</p>`).join("");
-  const punkte = i.punkte?.length
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;">${i.punkte
-        .map((p) => `<tr><td valign="top" style="padding:0 10px 10px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${BRASS};">&bull;</td><td valign="top" style="padding:0 0 10px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${esc(p)}</td></tr>`)
-        .join("")}</table>`
-    : "";
+  const liste = (ps: string[]) =>
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;">${ps
+      .map((p) => `<tr><td valign="top" style="padding:0 10px 10px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${BRASS};">&bull;</td><td valign="top" style="padding:0 0 10px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${esc(p)}</td></tr>`)
+      .join("")}</table>`;
+  const abschnitte = i.abschnitte?.length ? i.abschnitte : i.punkte?.length ? [{ punkte: i.punkte }] : [];
+  const punkte = abschnitte
+    .filter((a) => a.punkte.length)
+    .map(
+      (a) =>
+        (a.titel
+          ? `<p style="margin:8px 0 10px 0;font-family:${FONT};font-size:12px;line-height:1.4;letter-spacing:0.14em;text-transform:uppercase;font-weight:500;color:${MUTED};">${esc(a.titel)}</p>`
+          : "") + liste(a.punkte)
+    )
+    .join("");
   const linkLabel = i.linkLabel ?? (en ? "View photos in full resolution" : "Fotos in voller Auflösung ansehen");
   const kopieren = i.kopierenLabel ?? (en ? "Or copy this link:" : "Oder diesen Link kopieren:");
   const firma = i.firma ?? ["Grabner Design GmbH", "Tüchlinger Weg 1, 79400 Kandern"];

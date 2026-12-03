@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { mitFortschritt } from "@/lib/fortschritt";
 import { formatDateTime } from "@/lib/utils";
-import { punkteAusText, punkteFuer, type VersionMailInfo } from "@/lib/updates/entwurf";
+import { punkteAlsText, punkteAusText, punkteFuer, type VersionMailInfo } from "@/lib/updates/entwurf";
 import { baueUpdateMail, pruefeInhalt, type UpdateMailInhalt } from "@/lib/updates/mail";
 import type { Ausgeschlossen, Empfaenger } from "@/lib/updates/empfaenger";
 import type { EmpfaengerAnzeige, MailingZeile } from "@/lib/data/update-mailings";
@@ -42,8 +42,8 @@ export function UpdatesClient(p: Props) {
   const [auswahl, setAuswahl] = useState<string[]>(p.startAuswahl);
   const [betreff, setBetreff] = useState(p.startBetreff);
   const [einleitung, setEinleitung] = useState(p.startEinleitung);
-  const [punkteText, setPunkteText] = useState(p.startPunkte.join("\n"));
-  const [erzeugt, setErzeugt] = useState(p.startPunkte.join("\n"));
+  const [punkteText, setPunkteText] = useState(punkteAlsText(p.startPunkte));
+  const [erzeugt, setErzeugt] = useState(punkteAlsText(p.startPunkte));
   const [vorschau, setVorschau] = useState(false);
   const [dialog, setDialog] = useState<{ mailingId: string; abgewaehlt: Set<string> } | null>(null);
   const [meldung, setMeldung] = useState<ActionErgebnis | null>(null);
@@ -68,7 +68,7 @@ export function UpdatesClient(p: Props) {
     // Reihenfolge wie in der Liste (neueste zuerst).
     const sortiert = p.versionen.map((v) => v.version).filter((v) => neu.includes(v));
     setAuswahl(sortiert);
-    const vorschlag = punkteFuer(p.versionen, sortiert).join("\n");
+    const vorschlag = punkteAlsText(punkteFuer(p.versionen, sortiert));
     if (punkteText.trim() === erzeugt.trim()) {
       setPunkteText(vorschlag);
       setErzeugt(vorschlag);
@@ -154,8 +154,8 @@ export function UpdatesClient(p: Props) {
           <input className="grb-input" value={einleitung} onChange={(e) => setEinleitung(e.target.value)} maxLength={1000} />
         </label>
         <label className="upd-feld">
-          <span>Punkte – ein Punkt je Zeile</span>
-          <textarea className="grb-input upd-punkte" value={punkteText} onChange={(e) => setPunkteText(e.target.value)} rows={Math.min(14, Math.max(5, inhalt.punkte.length + 2))} />
+          <span>Punkte – ein Punkt je Zeile, Überschrift mit # davor (z. B. „# Abnahme“)</span>
+          <textarea className="grb-input upd-punkte" value={punkteText} onChange={(e) => setPunkteText(e.target.value)} rows={Math.min(24, Math.max(5, punkteText.split("\n").length + 1))} />
         </label>
         {punkteGeaendert && (
           <p className="upd-klein">
@@ -276,7 +276,18 @@ function Bestaetigung(p: {
           <dt>Betreff</dt><dd>{p.betreff}</dd>
         </dl>
         {p.umleitung && <p className="upd-hinweis is-info">Testschutz aktiv: Alle Mails gehen an {p.umleitung}.</p>}
-        <h3 className="upd-h3">Empfänger ({anzahl} von {p.empfaenger.length})</h3>
+        <div className="upd-empf-kopf">
+          <h3 className="upd-h3">Empfänger ({anzahl} von {p.empfaenger.length})</h3>
+          {p.empfaenger.length > 1 && (
+            <button
+              type="button"
+              className="grb-btn grb-btn-quiet upd-alle"
+              onClick={() => p.setAbgewaehlt(anzahl === p.empfaenger.length ? new Set(p.empfaenger.map((e) => e.employeeId)) : new Set())}
+            >
+              {anzahl === p.empfaenger.length ? "Alle abwählen" : "Alle auswählen"}
+            </button>
+          )}
+        </div>
         <ul className="upd-empf">
           {p.empfaenger.map((e) => (
             <li key={e.employeeId}>

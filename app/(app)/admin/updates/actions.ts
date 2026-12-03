@@ -51,7 +51,7 @@ function bereinige(i: UpdateMailInhalt, absenderName: string): UpdateMailInhalt 
   return {
     betreff: String(i.betreff ?? "").trim().slice(0, 200),
     einleitung: String(i.einleitung ?? "").trim().slice(0, 1000),
-    punkte: (Array.isArray(i.punkte) ? i.punkte : []).map((p) => String(p).trim()).filter(Boolean).slice(0, 30),
+    punkte: (Array.isArray(i.punkte) ? i.punkte : []).map((p) => String(p).trim()).filter(Boolean).slice(0, 60),
     absenderName,
   };
 }
