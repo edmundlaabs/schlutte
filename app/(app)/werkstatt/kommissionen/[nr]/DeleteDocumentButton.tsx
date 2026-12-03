@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { deleteDocumentAction } from "./actions";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 export function DeleteDocumentButton({
   commissionNo,
@@ -15,6 +16,7 @@ export function DeleteDocumentButton({
   label: string;
 }) {
   const [isPending, startTransition] = useTransition();
+  useWarteAnzeige(isPending, "Dokument wird gelöscht");
 
   const handleDelete = () => {
     const confirmed = window.confirm(

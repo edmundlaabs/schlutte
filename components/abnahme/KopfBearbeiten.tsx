@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { aendereProtokollKopf, aendereRegieKopf, type ProtokollKopf, type RegieKopf } from "@/app/(app)/abnahme/actions";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 type Feld = { key: string; label: string; typ?: "text" | "email" | "date" | "area" | "sprache" };
 
@@ -26,6 +27,7 @@ export function KopfBearbeiten({ typ, id, werte }: { typ: "abnahme" | "regie"; i
   const [form, setForm] = useState<Record<string, string>>(werte);
   const [fehler, setFehler] = useState("");
   const [pending, start] = useTransition();
+  useWarteAnzeige(pending, "Wird gespeichert");
   const felder = typ === "regie" ? FELDER_REGIE : FELDER_PROTOKOLL;
 
   function speichern() {

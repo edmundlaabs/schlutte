@@ -8,6 +8,7 @@ import { regieSignaturBlobId } from "@/lib/abnahme/offline/regie-laden";
 import { speichereBlob } from "@/lib/abnahme/offline/db";
 import { useLokalesRegie } from "@/lib/abnahme/offline/store";
 import { syncDokument } from "@/lib/abnahme/offline/sync";
+import { mitFortschritt, starteVorgang } from "@/lib/fortschritt";
 import { fuehreVersandAus } from "@/lib/abnahme/offline/versand";
 import { teileOderLadeHerunter } from "@/lib/abnahme/offline/download";
 import { PdfVorschau } from "../PdfVorschau";
@@ -68,8 +69,11 @@ export function RegieEditor({ id }: { id: string }) {
     setFehler("");
     try {
       const geschlossen: RegieDoc = { ...d, status: "abgeschlossen", anerkanntAt: new Date().toISOString() };
-      const { speichereRegiePdfLokal } = await ladeLokalPdf();
-      await speichereRegiePdfLokal(geschlossen);
+      await mitFortschritt("Regiebericht wird abgeschlossen", async (v) => {
+        v.schritt("PDF-Generator wird geladen");
+        const { speichereRegiePdfLokal } = await ladeLokalPdf();
+        await speichereRegiePdfLokal(geschlossen, v.bereich(5, 100));
+      });
       aendere(() => geschlossen);
       if (geschlossen.kundeEmail.trim()) {
         aendereEintrag((e) => ({ ...e, versand: [...e.versand, { an: geschlossen.kundeEmail.trim(), kopie: geschlossen.kopieEmail.trim(), schluessel: `abschluss:${geschlossen.id}` }] }));
@@ -86,7 +90,7 @@ export function RegieEditor({ id }: { id: string }) {
     const { holePdfBlob, speichereRegiePdfLokal } = await ladeLokalPdf();
     const b = await holePdfBlob(d.id);
     if (b) return b;
-    await speichereRegiePdfLokal(d);
+    await mitFortschritt("PDF wird erzeugt", (v) => speichereRegiePdfLokal(d, v));
     return (await holePdfBlob(d.id))!;
   }
   async function vorschau() {
@@ -94,7 +98,7 @@ export function RegieEditor({ id }: { id: string }) {
     setFehler("");
     try {
       const { erzeugeRegiePdfLokal } = await ladeLokalPdf();
-      const bytes = gesperrt ? null : await erzeugeRegiePdfLokal(d);
+      const bytes = gesperrt ? null : await mitFortschritt("PDF-Vorschau wird erzeugt", (v) => erzeugeRegiePdfLokal(d, v));
       const blob = bytes ? new Blob([bytes as BlobPart], { type: "application/pdf" }) : await pdfBlob();
       setVorschauPdf(blob);
     } catch (e) {
@@ -121,12 +125,14 @@ export function RegieEditor({ id }: { id: string }) {
     aendereEintrag((e) => ({ ...e, versand: [...e.versand, { an: an.trim(), kopie: d.kopieEmail.trim(), schluessel: `manuell:${crypto.randomUUID()}` }] }));
     if (!online) return setInfo("Offline: Versand ist vorgemerkt und wird nach dem Synchronisieren gesendet.");
     setBusy(true);
-    const s = !eintrag!.dirty && eintrag!.zustand === "synchronisiert" ? { ok: true } : await syncDokument(d.id);
+    const v = starteVorgang("E-Mail wird gesendet", { dauerMs: 4000 });
+    const s = !eintrag!.dirty && eintrag!.zustand === "synchronisiert" ? { ok: true } : await syncDokument(d.id, v.bereich(0, 75));
     if (s.ok) {
+      v.melde(80, "Versand läuft");
       const r = await fuehreVersandAus(d.id);
-      if (r.gesendet > 0) setInfo("Gesendet.");
-      else setFehler(r.fehler || "Versand fehlgeschlagen – bleibt vorgemerkt.");
-    } else setInfo("Vorgemerkt: wird nach dem Synchronisieren gesendet.");
+      if (r.gesendet > 0) { v.fertig(); setInfo("Gesendet."); }
+      else { v.fehler(); setFehler(r.fehler || "Versand fehlgeschlagen – bleibt vorgemerkt."); }
+    } else { v.fehler(); setInfo("Vorgemerkt: wird nach dem Synchronisieren gesendet."); }
     setBusy(false);
   }
 

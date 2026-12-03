@@ -11,6 +11,8 @@ import { formatEUR } from "@/lib/auslagen/format";
 import { formatDate } from "@/lib/utils";
 import { createCardAction, markCompanyPaymentReviewedAction, registerStatementAction, updateCardAction } from "./actions";
 import { PaymentOverview } from "./PaymentOverview";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
+import { starteVorgang } from "@/lib/fortschritt";
 
 const CARD_CHANNELS = PAYMENT_CHANNELS.filter((channel) => channel !== "bar");
 
@@ -19,6 +21,7 @@ export function AbgleichHome({ cards, statements, companies, payments, receipts 
   const input = useRef<HTMLInputElement>(null);
   const [cardId, setCardId] = useState(cards.find((c) => c.is_active)?.id || "");
   const [pending, start] = useTransition();
+  useWarteAnzeige(pending, "Wird gespeichert");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -40,6 +43,7 @@ export function AbgleichHome({ cards, statements, companies, payments, receipts 
     if (!cardId) { setError("Bitte zuerst eine Karte wählen."); return; }
     if (file.type !== "application/pdf" || file.size > 15 * 1024 * 1024) { setError("Bitte ein PDF bis 15 MB wählen."); return; }
     setBusy(true);
+    const v = starteVorgang("Abrechnung wird verarbeitet", { schritt: "PDF wird hochgeladen", dauerMs: 4000 });
     try {
       const db = createClient();
       const { data: { user } } = await db.auth.getUser();
@@ -47,10 +51,12 @@ export function AbgleichHome({ cards, statements, companies, payments, receipts 
       const path = `${user.id}/abrechnungen/${crypto.randomUUID()}.pdf`;
       const { error: uploadError } = await db.storage.from(AUSLAGEN_BUCKET).upload(path, file, { contentType: "application/pdf", upsert: false });
       if (uploadError) throw new Error(uploadError.message);
+      v.melde(20, "Buchungen werden von der KI ausgelesen (kann bis zu einer Minute dauern)");
       const result = await registerStatementAction({ path, fileName: file.name, cardId });
       if (!result.ok || !result.id) { await db.storage.from(AUSLAGEN_BUCKET).remove([path]); throw new Error(result.error || "Abrechnung konnte nicht gespeichert werden."); }
+      v.fertig();
       router.push(`/auslagen/abgleich/${result.id}`); router.refresh();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Upload fehlgeschlagen."); }
+    } catch (cause) { v.fehler(); setError(cause instanceof Error ? cause.message : "Upload fehlgeschlagen."); }
     finally { setBusy(false); if (input.current) input.current.value = ""; }
   }
 

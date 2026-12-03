@@ -4,6 +4,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { Icon } from "@/components/ui/Icon";
 import type { Company } from "@/lib/auslagen/types";
 import { updateCompanyAction, type CompanyActionResult } from "./actions";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 type Values = { name: string; address: string; recipient_email: string };
 
@@ -19,6 +20,7 @@ export function CompanyForm({ company, index }: { company: Company; index: numbe
   const [values, setValues] = useState<Values>(() => toValues(company));
   const [result, setResult] = useState<CompanyActionResult | null>(null);
   const [pending, startTransition] = useTransition();
+  useWarteAnzeige(pending, "Wird gespeichert");
   const idPrefix = `firma-${company.id}`;
 
   const update = (key: keyof Values, value: string) => {

@@ -8,6 +8,7 @@ import { formatEUR } from "@/lib/auslagen/format";
 import { formatDate } from "@/lib/utils";
 import type { InboxClaim } from "@/lib/data/auslagen-inbox";
 import { markClaimsReadAction, setClaimDoneAction } from "./actions";
+import { leseMitFortschritt, starteVorgang, type Vorgang } from "@/lib/fortschritt";
 
 /** In dieser Browser-Sitzung erledigte Anträge: nur dafür wird „Rückgängig“ angeboten. */
 const doneThisSession = new Set<string>();
@@ -30,12 +31,12 @@ function downloadBlob(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-async function fetchPdf(id: string): Promise<Uint8Array> {
+async function fetchPdf(id: string, v?: Vorgang): Promise<Uint8Array> {
   const response = await fetch(`/api/auslagen/eingang/${encodeURIComponent(id)}/pdf`, { cache: "no-store" });
   if (!response.ok || !response.headers.get("content-type")?.includes("application/pdf")) {
     throw new Error("Das Antrags-PDF konnte nicht geladen werden.");
   }
-  return new Uint8Array(await response.arrayBuffer());
+  return new Uint8Array(await (await leseMitFortschritt(response, v)).arrayBuffer());
 }
 
 export function InboxList({ initialClaims, companyNames }: { initialClaims: InboxClaim[]; companyNames: Record<string, string> }) {
@@ -80,32 +81,39 @@ export function InboxList({ initialClaims, companyNames }: { initialClaims: Inbo
   async function downloadOne(claim: InboxClaim) {
     if (busy) return;
     setBusy(true); setError(""); setMessage("");
+    const v = starteVorgang("PDF wird geladen", { dauerMs: 3000 });
     try {
-      const bytes = await fetchPdf(claim.id);
+      const bytes = await fetchPdf(claim.id, v.bereich(0, 90));
       downloadBlob(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }), fileName(claim));
+      v.melde(92, "Als gelesen markieren");
       await markRead([claim.id]);
       setMessage("PDF heruntergeladen.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Download fehlgeschlagen."); }
+      v.fertig();
+    } catch (cause) { v.fehler(); setError(cause instanceof Error ? cause.message : "Download fehlgeschlagen."); }
     finally { setBusy(false); }
   }
 
   async function downloadAll() {
     if (busy || !unread.length) return;
     setBusy(true); setError(""); setMessage("");
+    const v = starteVorgang(`${unread.length} PDFs werden als ZIP geladen`, { dauerMs: 2500 * unread.length });
     try {
       const files: Record<string, Uint8Array> = {};
       let total = 0;
-      for (const claim of unread) {
+      for (const [i, claim] of unread.entries()) {
+        v.melde((85 * i) / unread.length, `PDF ${i + 1} von ${unread.length}`);
         const bytes = await fetchPdf(claim.id);
         total += bytes.byteLength;
         if (total > 150 * 1024 * 1024) throw new Error("Die neuen PDFs sind zusammen größer als 150 MB. Bitte einzeln herunterladen.");
         files[fileName(claim)] = bytes;
       }
+      v.melde(88, "ZIP wird erstellt");
       const zip = zipSync(files, { level: 0 });
       downloadBlob(new Blob([new Uint8Array(zip)], { type: "application/zip" }), `Neue_Auslagenantraege_${new Date().toISOString().slice(0, 10)}.zip`);
       await markRead(unread.map((claim) => claim.id));
       setMessage(`${unread.length} Antrags-PDFs als ZIP heruntergeladen.`);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Sammeldownload fehlgeschlagen."); }
+      v.fertig();
+    } catch (cause) { v.fehler(); setError(cause instanceof Error ? cause.message : "Sammeldownload fehlgeschlagen."); }
     finally { setBusy(false); }
   }
 

@@ -73,7 +73,7 @@ function header(page: PDFPage, claim: ExpenseClaim, company: Company, f: Fonts) 
   return tableHead(page, PAGE_H - 301, f);
 }
 
-export async function buildClaimPdf(claim: ExpenseClaim, company: Company, receipts: Receipt[], urls: Record<string, string>): Promise<Uint8Array> {
+export async function buildClaimPdf(claim: ExpenseClaim, company: Company, receipts: Receipt[], urls: Record<string, string>, onProgress?: (done: number, total: number) => void): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Auslagenerstattung ${formatDate(claim.claim_date)}`);
   pdf.setAuthor("Schlutte Belege");
@@ -128,6 +128,7 @@ export async function buildClaimPdf(claim: ExpenseClaim, company: Company, recei
 
   const claimPages = pdf.getPageCount();
   for (let i = 0; i < ordered.length; i++) {
+    onProgress?.(i, ordered.length);
     const receipt = ordered[i];
     const source = urls[receipt.id];
     if (!source) throw new Error(`Beleg ${i + 1} konnte nicht geladen werden.`);
@@ -152,6 +153,7 @@ export async function buildClaimPdf(claim: ExpenseClaim, company: Company, recei
       attachment.drawImage(image, { x: (PAGE_W - size.width) / 2, y: (PAGE_H - size.height) / 2 - 10, width: size.width, height: size.height });
     }
   }
+  onProgress?.(ordered.length, ordered.length);
   pdf.getPages().forEach((p, i) => {
     if (i < claimPages) {
       line(p, 48);

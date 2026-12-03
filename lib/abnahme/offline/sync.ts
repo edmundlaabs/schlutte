@@ -9,6 +9,7 @@ import type { ProtokollDoc, RegieDoc } from "../types";
 import { leitePfadeAb, pfadFuer, pfadWarnungen, uploadFehlerText } from "../pfade";
 import { berechneAenderungen, fuehreZusammen, type Wahlen } from "../abgleich";
 import { berechneRegieAenderungen, fuehreRegieZusammen } from "../regie-abgleich";
+import { starteVorgang, type Vorgang } from "../../fortschritt";
 
 export const SYNC_EVENT = "abnahme-sync";
 const notify = () => typeof window !== "undefined" && window.dispatchEvent(new Event(SYNC_EVENT));
@@ -49,7 +50,7 @@ function setzePfade(doc: ProtokollDoc, id: string, gesetzt: Map<string, string>)
 }
 
 /** Bilder und Unterschriften eines Stands, die lokal noch fehlen, über signierte URLs holen (Offline-Nutzung, PDF). */
-async function holeBilder(doc: ProtokollDoc, signed: Record<string, string>): Promise<void> {
+async function holeBilder(doc: ProtokollDoc, signed: Record<string, string>, v?: Vorgang): Promise<void> {
   const vorhanden = new Set((await blobInfosDesDokuments(doc.id)).map((b) => b.id));
   const holen: { id: string; art: "foto" | "unterschrift"; path: string }[] = [
     ...doc.fotos.filter((f) => f.path).map((f) => ({ id: f.id, art: "foto" as const, path: f.path! })),
@@ -57,7 +58,8 @@ async function holeBilder(doc: ProtokollDoc, signed: Record<string, string>): Pr
     ...(doc.kundenwuensche ?? []).filter((w) => w.foto?.path).map((w) => ({ id: w.foto!.id, art: "foto" as const, path: w.foto!.path! })),
     ...doc.unterschriften.filter((u) => u.bildPath).map((u) => ({ id: u.id, art: "unterschrift" as const, path: u.bildPath! })),
   ].filter((h) => !vorhanden.has(h.id));
-  for (const h of holen) {
+  for (const [i, h] of holen.entries()) {
+    v?.anteil(i, holen.length, `Bild ${i + 1} von ${holen.length} wird geladen`);
     const url = signed[h.path];
     if (!url) continue;
     try {
@@ -67,13 +69,29 @@ async function holeBilder(doc: ProtokollDoc, signed: Record<string, string>): Pr
       /* Bild fehlt lokal; PDF nutzt dann den Platzhalter */
     }
   }
+  v?.melde(100);
 }
 
 /** „Für Baustelle laden“: Dokument samt Bildern, Vorlagen und Mitarbeiterliste lokal speichern (Regiebericht: auschecken). */
-export async function ladeFuerBaustelle(typ: "abnahme" | "regie", id: string, force = false): Promise<{ ok: true } | { ok: false; error: string; konflikt?: boolean }> {
+export async function ladeFuerBaustelle(typ: "abnahme" | "regie", id: string, force = false, aussen?: Vorgang): Promise<{ ok: true } | { ok: false; error: string; konflikt?: boolean }> {
+  if (aussen) return ladeFuerBaustelleIntern(typ, id, force, aussen);
+  const v = starteVorgang(typ === "regie" ? "Regiebericht wird geladen" : "Protokoll wird für die Baustelle geladen", { schritt: "Daten werden abgerufen", dauerMs: 5000 });
+  try {
+    const r = await ladeFuerBaustelleIntern(typ, id, force, v);
+    if (r.ok) v.fertig();
+    else v.fehler();
+    return r;
+  } catch (e) {
+    v.fehler();
+    throw e;
+  }
+}
+
+async function ladeFuerBaustelleIntern(typ: "abnahme" | "regie", id: string, force: boolean, v: Vorgang): Promise<{ ok: true } | { ok: false; error: string; konflikt?: boolean }> {
   const deviceId = await geraeteId();
   const res = await post<Record<string, unknown>>("/api/abnahme/laden", { typ, id, deviceId, force });
   if (!res.ok) return { ok: false, error: res.error, konflikt: res.status === 409 };
+  v.melde(15, "Vorlagen und Mitarbeiter werden gespeichert");
   await setMeta("me", res.me);
   await setMeta("vorlagen", res.vorlagen);
   await setMeta("employees", res.employees);
@@ -85,7 +103,8 @@ export async function ladeFuerBaustelle(typ: "abnahme" | "regie", id: string, fo
   if (typ === "abnahme") {
     const doc = res.doc as ProtokollDoc;
     // Bereits hochgeladene Bilder für die Offline-Nutzung holen.
-    await holeBilder(doc, (res.signed ?? {}) as Record<string, string>);
+    await holeBilder(doc, (res.signed ?? {}) as Record<string, string>, v.bereich(20, 95));
+    v.melde(96, "Wird auf dem Gerät gespeichert");
     const vorhanden = await holeDokument(doc.id);
     await speichereDokument({
       id: doc.id, typ: "abnahme", doc, dirty: false, zustand: "synchronisiert", fehler: "",
@@ -114,15 +133,42 @@ const laufendeSyncs = new Map<string, Promise<SyncErgebnis>>();
  * bekommt das Ergebnis des laufenden. Sonst lädt ein paralleler Sync dieselben Bilder erneut hoch und scheitert dann
  * am inzwischen abgeschlossenen Protokoll.
  */
-export function syncDokument(id: string): Promise<SyncErgebnis> {
+export function syncDokument(id: string, v?: Vorgang): Promise<SyncErgebnis> {
   const laufend = laufendeSyncs.get(id);
   if (laufend) return laufend;
-  const p = syncDokumentIntern(id).finally(() => laufendeSyncs.delete(id));
+  const a = syncAnzeige(v);
+  const p = syncDokumentIntern(id, a)
+    .then((r) => (a.ende(r.ok), r), (e) => (a.ende(false), Promise.reject(e)))
+    .finally(() => laufendeSyncs.delete(id));
   laufendeSyncs.set(id, p);
   return p;
 }
 
-async function syncDokumentIntern(id: string): Promise<SyncErgebnis> {
+/**
+ * Fortschritt beim Sync: Mit übergebenem Vorgang (z. B. „Senden“) wird dort gemeldet. Sonst entsteht ein eigener, sobald
+ * klar ist, ob Dateien hochzuladen sind: mit Dateien als Karte („Fotos werden hochgeladen“), ohne nur der Balken oben.
+ */
+function syncAnzeige(aussen?: Vorgang) {
+  let eigen: Vorgang | null = null;
+  let ziel = aussen;
+  return {
+    start(dateien: number) {
+      if (aussen || eigen) return;
+      eigen = starteVorgang(dateien > 0 ? "Fotos und Daten werden hochgeladen" : "Wird synchronisiert", { leise: dateien === 0, dauerMs: 1500 + 1200 * dateien });
+      ziel = eigen;
+    },
+    get v() {
+      return ziel;
+    },
+    ende(ok: boolean) {
+      if (!eigen) return;
+      if (ok) eigen.fertig();
+      else eigen.fehler();
+    },
+  };
+}
+
+async function syncDokumentIntern(id: string, a: ReturnType<typeof syncAnzeige>): Promise<SyncErgebnis> {
   const start = await holeDokument(id);
   if (!start) return { ok: false, error: "Nicht lokal vorhanden." };
   if (!start.dirty && start.zustand === "synchronisiert") {
@@ -148,7 +194,10 @@ async function syncDokumentIntern(id: string): Promise<SyncErgebnis> {
   const blobs = (await blobInfosDesDokuments(id)).filter((b) => !b.hochgeladen && b.art !== "original");
   const gesetzt = new Map<string, string>();
   const abgeschlossen = start.doc.status === "abgeschlossen";
-  for (const b of blobs) {
+  a.start(blobs.length);
+  const upV = a.v?.bereich(0, 80);
+  for (const [i, b] of blobs.entries()) {
+    upV?.anteil(i, blobs.length, `${b.art === "pdf" ? "PDF" : b.art === "unterschrift" ? "Unterschrift" : "Foto"} wird hochgeladen (${i + 1} von ${blobs.length})`);
     const path = pfadFuer(id, b.art, b.id, start.typ);
     // Inhalt einzeln und sicher lesen: Nie eine leere Datei hochladen, wenn Safari den Inhalt verloren hat.
     let bytes: Uint8Array;
@@ -169,7 +218,9 @@ async function syncDokumentIntern(id: string): Promise<SyncErgebnis> {
     if (up.error) return fehler(uploadFehlerText(up.error.message, b.art, (up.error as { statusCode?: string | number }).statusCode));
     await markiereHochgeladen(b.id);
     gesetzt.set(b.id, path);
+    upV?.anteil(i + 1, blobs.length);
   }
+  a.v?.melde(82, "Daten werden gespeichert");
 
   // 2. Pfade in das aktuelle Dokument eintragen (inzwischen evtl. bearbeitet) und Snapshot senden
   const cur = await holeDokument(id);
@@ -230,6 +281,7 @@ async function syncDokumentIntern(id: string): Promise<SyncErgebnis> {
   notify();
 
   // 4. Vorgemerkte Mails (nur nach erfolgreichem Sync)
+  a.v?.melde(92, "Vorgemerkte E-Mails werden gesendet");
   const { fuehreVersandAus } = await import("./versand");
   await fuehreVersandAus(id);
 
@@ -254,14 +306,15 @@ async function aktualisierePruefpunktVorschlaege(): Promise<void> {
   }
 }
 
-export async function syncAlle(): Promise<void> {
+export async function syncAlle(v?: Vorgang): Promise<void> {
   if (laeuft || !istOnline()) return;
   laeuft = true;
   try {
     const dokumente = await alleDokumente();
-    for (const d of dokumente) {
-      if (d.konflikt && !d.archiv) continue; // wartet auf den Abgleich
-      if (d.dirty || d.zustand !== "synchronisiert") await syncDokument(d.id);
+    const offen = dokumente.filter((d) => !(d.konflikt && !d.archiv) && (d.dirty || d.zustand !== "synchronisiert")); // Abgleich wartet
+    for (const [i, d] of offen.entries()) {
+      v?.melde((i / offen.length) * 100, `Dokument ${i + 1} von ${offen.length}`);
+      await syncDokument(d.id, v?.bereich((i / offen.length) * 100, ((i + 1) / offen.length) * 100));
     }
     if (dokumente.some((d) => d.typ === "abnahme")) await aktualisierePruefpunktVorschlaege();
   } finally {

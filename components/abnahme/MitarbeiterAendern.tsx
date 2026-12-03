@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { aendereMitarbeiterAction } from "@/app/(app)/abnahme/actions";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 /** Durchführenden Mitarbeiter eines nicht abgeschlossenen Protokolls ändern. */
 export function MitarbeiterAendern({ id, aktuell, mitarbeiter }: { id: string; aktuell: string; mitarbeiter: { id: string; name: string }[] }) {
@@ -11,6 +12,7 @@ export function MitarbeiterAendern({ id, aktuell, mitarbeiter }: { id: string; a
   const [wahl, setWahl] = useState("");
   const [fehler, setFehler] = useState("");
   const [pending, start] = useTransition();
+  useWarteAnzeige(pending, "Wird gespeichert");
 
   function speichern() {
     if (!wahl) return;

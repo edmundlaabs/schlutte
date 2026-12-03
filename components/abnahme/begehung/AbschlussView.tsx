@@ -1,5 +1,6 @@
 "use client";
 
+import { mitFortschritt } from "@/lib/fortschritt";
 import { useEffect, useState } from "react";
 import { ladeLokalPdf } from "@/lib/abnahme/pdf/lade";
 import { findeUnterschrift, fortschritt, kannAbschliessen, mangelArt, relevantePositionen } from "@/lib/abnahme/logic";
@@ -87,8 +88,11 @@ export function AbschlussView({
     setBusy(true);
     setFehler("");
     try {
-      const { erzeugeProtokollPdfLokal } = await ladeLokalPdf();
-      const bytes = await erzeugeProtokollPdfLokal(doc);
+      const bytes = await mitFortschritt("PDF-Vorschau wird erzeugt", async (v) => {
+        v.schritt("PDF-Generator wird geladen");
+        const { erzeugeProtokollPdfLokal } = await ladeLokalPdf();
+        return erzeugeProtokollPdfLokal(doc, v.bereich(5, 100));
+      });
       // Vorschau direkt auf der Seite (pdf.js), kein externer PDF-Viewer nötig.
       setVorschauPdf(new Blob([bytes as BlobPart], { type: "application/pdf" }));
     } catch (e) {
@@ -104,7 +108,7 @@ export function AbschlussView({
     setBusy(true);
     setFehler("");
     try {
-      await schliesseProtokollAb(doc, onAendere, onAendereEintrag);
+      await mitFortschritt("Protokoll wird abgeschlossen", (v) => schliesseProtokollAb(doc, onAendere, onAendereEintrag, v));
     } catch (e) {
       console.error(e);
       setFehler(e instanceof Error ? e.message : "Abschluss fehlgeschlagen.");

@@ -6,6 +6,7 @@ import { formatIban, isValidIban, normalizeIban } from "@/lib/auslagen/format";
 import { getMissingProfileFields } from "@/lib/auslagen/profile";
 import { PROFILE_FIELDS, type ProfileFieldKey } from "@/lib/auslagen/types";
 import { saveProfileAction, type ProfileActionResult } from "./actions";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 type Values = Record<ProfileFieldKey, string>;
 
@@ -34,6 +35,7 @@ export function ProfileForm({
   const [values, setValues] = useState<Values>(initial);
   const [result, setResult] = useState<ProfileActionResult | null>(null);
   const [pending, startTransition] = useTransition();
+  useWarteAnzeige(pending, "Profil wird gespeichert");
 
   const missing = getMissingProfileFields(values);
   const iban = normalizeIban(values.iban);

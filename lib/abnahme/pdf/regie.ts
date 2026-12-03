@@ -4,7 +4,7 @@ import { ROLLEN, STD_KEYS, summen } from "../regie-logic.ts";
 import type { RegieDoc } from "../types.ts";
 import { A4_QUER, bettePng, brass, kuerzen, ladeFonts, ink, muted, Seiten, umbrechen, line as faint } from "./common.ts";
 import { zeichneLogo } from "./logo.ts";
-import type { PdfOptionen } from "./protokoll.ts";
+import { meldePdf, type PdfOptionen } from "./protokoll.ts";
 
 const M = 36;
 const BOTTOM = 52;
@@ -177,5 +177,6 @@ export async function erzeugeRegiePdf(doc: RegieDoc, opt: PdfOptionen): Promise<
     page.drawText(seite, { x: W - M - f.regular.widthOfTextAtSize(seite, 8), y: 26, font: f.regular, size: 8, color: muted });
   });
   void STD_KEYS;
+  await meldePdf(opt, 90, "PDF wird gespeichert");
   return pdf.save();
 }

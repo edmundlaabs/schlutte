@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { aktualisiertMeldung, anzahlNeu, darfAutoAktualisieren, leseAblageIds, serverNeuer, uhrzeit } from "@/lib/abnahme/ablage-stand";
 import { alleDokumente } from "@/lib/abnahme/offline/db";
 import { SYNC_EVENT } from "@/lib/abnahme/offline/sync";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 /**
  * Lädt nur die Abnahme-Daten neu (kein Seiten-Reload, kein Service-Worker-/Cache-Update):
@@ -17,6 +18,7 @@ export function AktualisierenKnopf() {
   const suche = useSearchParams();
   const offeneId = suche.get("id");
   const [laeuft, starte] = useTransition();
+  useWarteAnzeige(laeuft, "Daten werden aktualisiert");
   const [busy, setBusy] = useState(false);
   const [stand, setStand] = useState<Date>(() => new Date());
   const [meldung, setMeldung] = useState("");

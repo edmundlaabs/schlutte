@@ -11,6 +11,7 @@ import {
   deleteOrderAction,
   placeOrderAction,
 } from "./actions";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 type EmployeeOption = { initials: string; name: string };
 
@@ -62,6 +63,7 @@ export function BestellListe({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  useWarteAnzeige(pending, "Wird gespeichert");
   const [error, setError] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [f, setF] = useState({ ...EMPTY });

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { FortschrittAnzeige } from "@/components/ui/FortschrittAnzeige";
 
 export const metadata: Metadata = {
   title: "Schlutte — Grabner Design",
@@ -25,7 +26,10 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="de">
-      <body>{children}</body>
+      <body>
+        {children}
+        <FortschrittAnzeige />
+      </body>
     </html>
   );
 }

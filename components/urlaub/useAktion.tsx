@@ -2,10 +2,12 @@
 
 import { useState, useTransition } from "react";
 import type { UrlaubResult } from "@/app/(app)/urlaub/actions";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 /** Führt eine Server Action aus und merkt sich Wartezustand und Ergebnis für die Anzeige. */
 export function useAktion() {
   const [pending, start] = useTransition();
+  useWarteAnzeige(pending, "Wird gespeichert");
   const [result, setResult] = useState<UrlaubResult | null>(null);
 
   function ausfuehren(fn: () => Promise<UrlaubResult>, beiErfolg?: () => void) {

@@ -22,7 +22,7 @@ function write(page: PDFPage, value: string, x: number, y: number, font: PDFFont
 
 function rule(page: PDFPage, y: number) { page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.5, color: muted }); }
 
-export async function buildBookletPdf(input: { statement: CardStatement; card: CreditCard; company: Company | null; transactions: CardTransaction[]; receipts: Receipt[]; receiptUrls: Record<string, string>; statementUrl: string }): Promise<Uint8Array> {
+export async function buildBookletPdf(input: { statement: CardStatement; card: CreditCard; company: Company | null; transactions: CardTransaction[]; receipts: Receipt[]; receiptUrls: Record<string, string>; statementUrl: string }, onProgress?: (done: number, total: number) => void): Promise<Uint8Array> {
   const { statement, card, company, transactions, receipts, receiptUrls, statementUrl } = input;
   const pdf = await PDFDocument.create(); pdf.registerFontkit(fontkit);
   pdf.setTitle(`Belegnachweis ${card.label} ${formatDate(statement.statement_date)}`);
@@ -53,6 +53,7 @@ export async function buildBookletPdf(input: { statement: CardStatement; card: C
   const coverPages = pdf.getPageCount();
   const receiptById = new Map(receipts.map((r) => [r.id, r]));
   for (let index = 0; index < transactions.length; index++) {
+    onProgress?.(index, transactions.length + 1);
     const tx = transactions[index];
     const receipt = tx.receipt_id ? receiptById.get(tx.receipt_id) : null;
     if (!receipt) continue;
@@ -78,6 +79,7 @@ export async function buildBookletPdf(input: { statement: CardStatement; card: C
       attachment.drawImage(image, { x: (W - fit.width) / 2, y: (H - fit.height) / 2 - 10, width: fit.width, height: fit.height });
     }
   }
+  onProgress?.(transactions.length, transactions.length + 1);
   const statementResponse = await fetch(statementUrl);
   if (!statementResponse.ok) throw new Error("Original-Abrechnung konnte nicht geladen werden.");
   const original = await PDFDocument.load(await statementResponse.arrayBuffer());

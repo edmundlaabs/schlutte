@@ -1,0 +1,106 @@
+/* =========================================================================
+   Fortschrittsanzeige (1.12.1) — components/ui/FortschrittAnzeige.tsx
+   Oben: dünner Balken für alles, was läuft. Unten: Karte je Aktion mit Prozent.
+   ========================================================================= */
+
+.fx-oben {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 2001; /* über Modal (1000), PDF-Vorschau (1100) und Kamera (1200) */
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.fx-oben.is-an { opacity: 1; }
+.fx-oben.is-an.is-ende { opacity: 0; transition-delay: 250ms; }
+.fx-oben > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform 160ms linear;
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.fx-stapel {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--sp-4) + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 2000; /* über Modal, PDF-Vorschau und Kamera */
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: min(380px, calc(100vw - 2 * var(--sp-4)));
+  pointer-events: none;
+}
+/* Mobil über der Tab-Leiste */
+body:has(.shell-tabbar) .fx-stapel { bottom: calc(60px + var(--sp-3) + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 768px) {
+  body:has(.shell-tabbar) .fx-stapel { bottom: calc(var(--sp-5) + env(safe-area-inset-bottom, 0px)); }
+}
+
+.fx-karte {
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--bg-inverse);
+  color: var(--fg-inverse);
+  box-shadow: var(--shadow-3);
+  font-family: var(--font-sans);
+  animation: fx-rein var(--dur-base) var(--ease-out);
+  transition: opacity var(--dur-slow) var(--ease-out) 300ms;
+}
+.fx-karte.is-ende { opacity: 0; }
+.fx-karte.is-fehler { background: var(--gd-danger); color: var(--gd-bone); }
+
+.fx-kopf {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  font-size: var(--fs-14);
+  line-height: var(--lh-normal);
+}
+.fx-titel { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-prozent { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--fs-14); flex: 0 0 auto; }
+
+.fx-balken {
+  margin-top: var(--sp-2);
+  height: 4px;
+  background: color-mix(in srgb, var(--fg-inverse) 18%, transparent);
+  overflow: hidden;
+}
+.fx-balken > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform 160ms linear;
+}
+.fx-karte.is-fehler .fx-balken > span { background: var(--gd-bone); }
+
+.fx-schritt {
+  margin-top: 6px;
+  font-size: var(--fs-12);
+  line-height: var(--lh-normal);
+  opacity: 0.72;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes fx-rein {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-karte { animation: none; }
+  .fx-oben > span, .fx-balken > span { transition: none; }
+}
+
+@media print {
+  .fx-oben, .fx-stapel { display: none !important; }
+}

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
 import { deleteCommissionAction } from "./actions";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 export function DeleteCommissionButton({
   commissionNo,
@@ -16,6 +17,7 @@ export function DeleteCommissionButton({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  useWarteAnzeige(isPending, "Kommission wird gelöscht");
   const [error, setError] = useState("");
 
   const handleDelete = () => {

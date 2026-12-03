@@ -19,7 +19,16 @@ export type PdfOptionen = {
   qrPng?: Uint8Array | null;
   /** Basis-URL des Online-Links (Standard: NEXT_PUBLIC_PUBLIC_BASE_URL). */
   basisUrl?: string;
+  /** Fortschritt 0–100 mit Schritt-Text (Browser-Anzeige); gibt zwischen den Bildern kurz den Thread frei. */
+  fortschritt?: (prozent: number, schritt: string) => void;
 };
+
+/** Meldet Fortschritt und lässt den Browser kurz zeichnen (nur wenn jemand zuhört). */
+export async function meldePdf(opt: Pick<PdfOptionen, "fortschritt">, prozent: number, schritt: string): Promise<void> {
+  if (!opt.fortschritt) return;
+  opt.fortschritt(prozent, schritt);
+  await new Promise((r) => setTimeout(r, 0));
+}
 
 /*
  * Layout „Dokument“ (Design C + Raster A, Canvas „Schlutte Abnahme – Redesign“):
@@ -49,11 +58,14 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
   pdf.setAuthor(doc.mitarbeiterName || "Grabner Design GmbH");
   pdf.setCreator("Schlutte");
   const bildCache = new Map<string, PDFImage | null>();
+  const bilderGesamt = Math.max(1, opt.bilder.size);
+  await meldePdf(opt, 5, "Seiten werden gesetzt");
   async function bild(id: string): Promise<PDFImage | null> {
     if (bildCache.has(id)) return bildCache.get(id)!;
     const b = opt.bilder.get(id);
     const img = b ? (b.mime.includes("png") ? await bettePng(pdf, b.bytes) : await betteJpg(pdf, b.bytes)) : null;
     bildCache.set(id, img);
+    if (b) await meldePdf(opt, 5 + (80 * Math.min(bildCache.size, bilderGesamt)) / bilderGesamt, `Bild ${Math.min(bildCache.size, bilderGesamt)} von ${opt.bilder.size} eingefügt`);
     return img;
   }
   const datumDok = doc.abgeschlossenAt ?? doc.beginnAt;
@@ -540,5 +552,6 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     page.drawText(seite, { x: R - f.regular.widthOfTextAtSize(seite, 8), y: 34, font: f.regular, size: 8, color: muted });
   });
 
+  await meldePdf(opt, 90, "PDF wird gespeichert");
   return pdf.save();
 }

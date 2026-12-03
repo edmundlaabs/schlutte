@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Zip, ZipPassThrough } from "fflate";
 import { formatGroesse } from "@/lib/abnahme/dateien";
 import type { KommissionsArchiv } from "@/lib/data/abnahme-dateien";
+import { starteVorgang } from "@/lib/fortschritt";
 
 type Paket = { ok: boolean; error?: string; name: string; bytes: number; dateien: { zip: string; size: number; url: string | null }[] };
 
@@ -22,6 +23,7 @@ export function ArchivAktionen({ archiv, darfLoeschen }: { archiv: KommissionsAr
   async function paket() {
     setBusy(true);
     setFehler("");
+    const v = starteVorgang("ZIP-Paket wird erstellt", { schritt: "Dateiliste wird geladen", dauerMs: 8000 });
     try {
       setStand("Dateiliste wird geladen …");
       const res = await fetch(`/api/abnahme/archiv?${ref}`);
@@ -36,9 +38,12 @@ export function ArchivAktionen({ archiv, darfLoeschen }: { archiv: KommissionsAr
         if (final) fertigZip();
       });
       let n = 0;
+      let bytes = 0;
+      const gesamt = Math.max(1, p.bytes || p.dateien.reduce((s, d) => s + d.size, 0));
       for (const d of p.dateien) {
         if (!d.url) throw new Error(`Kein Download-Link für ${d.zip}.`);
         setStand(`Datei ${n + 1} von ${p.dateien.length} …`);
+        v.melde(3 + (90 * bytes) / gesamt, `Datei ${n + 1} von ${p.dateien.length} · ${formatGroesse(bytes)} von ${formatGroesse(gesamt)}`);
         const r = await fetch(d.url);
         if (!r.ok) throw new Error(`Datei nicht lesbar: ${d.zip} (${r.status})`);
         const daten = new Uint8Array(await r.arrayBuffer());
@@ -47,7 +52,9 @@ export function ArchivAktionen({ archiv, darfLoeschen }: { archiv: KommissionsAr
         zip.add(f);
         f.push(daten, true);
         n++;
+        bytes += d.size || daten.length;
       }
+      v.melde(94, "ZIP wird abgeschlossen");
       zip.end();
       await ende;
       const blob = new Blob(teile, { type: "application/zip" });
@@ -62,8 +69,10 @@ export function ArchivAktionen({ archiv, darfLoeschen }: { archiv: KommissionsAr
       const log = await fetch("/api/abnahme/archiv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, dateien: p.dateien.length, bytes: p.bytes }) });
       if (!log.ok) throw new Error(((await log.json().catch(() => ({}))) as { error?: string }).error ?? "Protokoll nicht gespeichert.");
       setStand(`Heruntergeladen: ${p.dateien.length} Dateien, ${formatGroesse(blob.size)}.`);
+      v.fertig();
       router.refresh();
     } catch (e) {
+      v.fehler();
       setFehler(e instanceof Error ? e.message : "Download fehlgeschlagen.");
       setStand("");
     } finally {
@@ -76,12 +85,15 @@ export function ArchivAktionen({ archiv, darfLoeschen }: { archiv: KommissionsAr
     if (!window.confirm(`${o.anzahl} Originalbilder (${formatGroesse(o.bytes)}) endgültig löschen?\n\nSie sind im ZIP vom ${archiv.zip ? wann(archiv.zip.created_at) : ""} enthalten. Die Fotos in 1600 px, die PDFs und der Online-Link für den Kunden bleiben erhalten. Das lässt sich nicht rückgängig machen.`)) return;
     setBusy(true);
     setFehler("");
+    const v = starteVorgang("Originalbilder werden gelöscht", { dauerMs: 4000 });
     try {
       const r = await fetch("/api/abnahme/archiv/originale", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, bestaetigt: true }) });
       const j = (await r.json()) as { ok: boolean; error?: string };
       if (!r.ok || !j.ok) throw new Error(j.error ?? "Löschen fehlgeschlagen.");
+      v.fertig();
       router.refresh();
     } catch (e) {
+      v.fehler();
       setFehler(e instanceof Error ? e.message : "Löschen fehlgeschlagen.");
     } finally {
       setBusy(false);

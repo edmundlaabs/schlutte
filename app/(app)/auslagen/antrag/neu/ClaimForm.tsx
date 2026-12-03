@@ -8,6 +8,7 @@ import { PROFILE_FIELDS, type ApplicantSnapshot, type Company, type Receipt } fr
 import { formatDate } from "@/lib/utils";
 import { saveProfileAction } from "../../profil/actions";
 import { createClaimAction } from "../../antraege/actions";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 export function ClaimForm({ companies, receipts, initial, today }: { companies: Company[]; receipts: Receipt[]; initial: ApplicantSnapshot; today: string }) {
   const router = useRouter();
@@ -21,6 +22,7 @@ export function ClaimForm({ companies, receipts, initial, today }: { companies: 
   const [signature, setSignature] = useState<string | null>(null);
   const [saveStandard, setSaveStandard] = useState(false);
   const [pending, start] = useTransition();
+  useWarteAnzeige(pending, "Antrag wird erstellt");
   const [error, setError] = useState("");
   const total = receipts.filter((r) => selected.includes(r.id)).reduce((sum, r) => sum + Number(r.currency === "EUR" ? r.gross_amount : r.gross_amount_eur || 0), 0);
   const missing = getMissingProfileFields(applicant);

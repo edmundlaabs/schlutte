@@ -9,6 +9,7 @@ import { formatEUR } from "@/lib/auslagen/format";
 import { PAYMENT_CHANNEL_LABEL } from "@/lib/auslagen/types";
 import { formatDate } from "@/lib/utils";
 import { registerReceiptAction, type UploadReceiptSummary } from "../belege/actions";
+import { starteVorgang } from "@/lib/fortschritt";
 
 async function normalizeFile(file: File): Promise<File> {
   if (file.type === "application/pdf") return file;
@@ -62,7 +63,14 @@ export function UploadForm({ cardId, transactionId, statementId, initialBatch }:
     setBusy(true); setError("");
     const start = items.length;
     setItems((previous) => [...previous, ...selected.map((file, index) => ({ key: `${Date.now()}-${index}`, name: file.name, progress: 0, stage: "Wartet auf Upload" }))]);
-    const update = (index: number, patch: Partial<BatchItem>) => setItems((previous) => previous.map((item, position) => position === start + index ? { ...item, ...patch } : item));
+    const v = starteVorgang(selected.length === 1 ? "Beleg wird hochgeladen" : `${selected.length} Belege werden hochgeladen`, { dauerMs: 4000 * selected.length });
+    const stand: number[] = Array(selected.length).fill(0);
+    const update = (index: number, patch: Partial<BatchItem>) => {
+      setItems((previous) => previous.map((item, position) => position === start + index ? { ...item, ...patch } : item));
+      if (patch.progress !== undefined || patch.error) stand[index] = patch.error ? 100 : patch.progress ?? stand[index];
+      const fertig = stand.filter((p) => p >= 100).length;
+      v.melde(stand.reduce((a, b) => a + b, 0) / stand.length, selected.length === 1 ? patch.stage : `${fertig} von ${selected.length} fertig · ${patch.stage ?? ""}`);
+    };
     const db = createClient();
     try {
       const { data: { user } } = await db.auth.getUser();
@@ -103,7 +111,9 @@ export function UploadForm({ cardId, transactionId, statementId, initialBatch }:
         const ids = [...items.flatMap((item) => item.receipt ? [item.receipt.id] : []), ...successful.map((receipt) => receipt.id)];
         if (ids.length) window.history.replaceState(null, "", `/auslagen/erfassen?batch=${ids.join(",")}`);
       }
+      v.fertig();
     } catch (cause) {
+      v.fehler();
       setError(cause instanceof Error ? cause.message : "Upload fehlgeschlagen.");
     } finally {
       setBusy(false);

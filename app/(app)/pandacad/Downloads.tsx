@@ -2,12 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { getPandaCadDownloadUrl } from "./actions";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 export type DownloadItem = { id: string; titel: string; beschreibung: string | null };
 
 export function Downloads({ items }: { items: DownloadItem[] }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  useWarteAnzeige(pending, "Download wird vorbereitet");
 
   if (items.length === 0) {
     return <p style={{ color: "var(--fg-muted)", fontSize: 14 }}>Noch keine Dateien hinterlegt.</p>;

@@ -8,10 +8,14 @@ import { buildClaimPdf } from "@/lib/auslagen/pdf/claim";
 import type { Company, ExpenseClaim, Receipt } from "@/lib/auslagen/types";
 import { formatDate } from "@/lib/utils";
 import { deleteClaimAction, markClaimSentAction, setClaimPdfPathAction } from "../actions";
+import { starteVorgang } from "@/lib/fortschritt";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 export function ClaimControls({ claim, company, receipts, urls, existingPdfUrl }: { claim: ExpenseClaim; company: Company; receipts: Receipt[]; urls: Record<string, string>; existingPdfUrl: string | null }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const [pdfLaeuft, setPdfLaeuft] = useState(false); // eigene Anzeige mit Belegfortschritt
+  useWarteAnzeige(pending && !pdfLaeuft, "Wird ausgeführt");
   const [file, setFile] = useState<File | null>(null);
   const [pdfUrl, setPdfUrl] = useState(existingPdfUrl);
   const [error, setError] = useState("");
@@ -29,10 +33,13 @@ export function ClaimControls({ claim, company, receipts, urls, existingPdfUrl }
 
   function generate() {
     setError(""); setMessage("");
+    setPdfLaeuft(true);
     start(async () => {
+      const v = starteVorgang("PDF wird erstellt", { schritt: "Antrag wird gesetzt", dauerMs: 5000 });
       try {
         if (receipts.length !== claim.receipt_count) throw new Error("Die Beleganzahl stimmt nicht mehr. Bitte den Antrag prüfen.");
-        const bytes = await buildClaimPdf(claim, company, receipts, urls);
+        const bytes = await buildClaimPdf(claim, company, receipts, urls, (done, total) => v.melde(5 + (75 * done) / Math.max(1, total), done < total ? `Beleg ${done + 1} von ${total} wird eingefügt` : "PDF wird gespeichert"));
+        v.melde(82, "PDF wird hochgeladen");
         const generated = new File([new Uint8Array(bytes)], fileName, { type: "application/pdf" });
         const db = createClient();
         const path = claimPdfPath(claim.user_id, claim.id);
@@ -40,8 +47,9 @@ export function ClaimControls({ claim, company, receipts, urls, existingPdfUrl }
         if (uploadError) throw new Error(uploadError.message);
         const result = await setClaimPdfPathAction(claim.id, path);
         if (!result.ok) throw new Error(result.error || "PDF konnte nicht registriert werden.");
-        setFile(generated); setPdfUrl(URL.createObjectURL(generated)); setMessage("PDF mit Belegen erstellt und gespeichert."); router.refresh();
-      } catch (cause) { setError(cause instanceof Error ? cause.message : "PDF konnte nicht erzeugt werden."); }
+        setFile(generated); setPdfUrl(URL.createObjectURL(generated)); setMessage("PDF mit Belegen erstellt und gespeichert."); v.fertig(); router.refresh();
+      } catch (cause) { v.fehler(); setError(cause instanceof Error ? cause.message : "PDF konnte nicht erzeugt werden."); }
+      finally { setPdfLaeuft(false); }
     });
   }
 

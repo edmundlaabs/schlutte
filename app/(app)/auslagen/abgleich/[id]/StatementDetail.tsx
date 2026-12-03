@@ -9,12 +9,15 @@ import { buildBookletPdf } from "@/lib/auslagen/pdf/booklet";
 import { PAYMENT_CHANNEL_LABEL, type CardStatement, type CardTransaction, type Company, type CreditCard, type Receipt } from "@/lib/auslagen/types";
 import { formatDate } from "@/lib/utils";
 import { assignReceiptAction, autoMatchAction, clearMatchAction, deleteStatementAction, markWithoutReceiptAction, retryStatementAction, updateTransactionAction } from "../actions";
+import { starteVorgang } from "@/lib/fortschritt";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 export function StatementDetail({ statement, card, company, transactions, candidates, linked, receiptUrls, statementUrl }: {
   statement: CardStatement; card: CreditCard; company: Company | null; transactions: CardTransaction[]; candidates: Receipt[]; linked: Receipt[]; receiptUrls: Record<string, string>; statementUrl: string;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  useWarteAnzeige(pending, "Wird ausgeführt");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [chosen, setChosen] = useState<Record<string, string>>({});
@@ -32,14 +35,16 @@ export function StatementDetail({ statement, card, company, transactions, candid
 
   async function exportBooklet() {
     setError(""); setExporting(true);
+    const v = starteVorgang("Belegmappe wird erstellt", { schritt: "Übersicht wird gesetzt", dauerMs: 6000 });
     try {
-      const bytes = await buildBookletPdf({ statement, card, company, transactions, receipts: linked, receiptUrls, statementUrl });
+      const bytes = await buildBookletPdf({ statement, card, company, transactions, receipts: linked, receiptUrls, statementUrl }, (done, total) => v.melde(5 + (90 * done) / Math.max(1, total), done < total - 1 ? `Buchung ${done + 1} von ${total - 1}` : "Original-Abrechnung wird angehängt"));
       const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a"); a.href = url; a.download = `Belegnachweis_${card.label.replace(/[^a-z0-9-]/gi, "_")}_${statement.statement_date || "Abrechnung"}.pdf`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
       setMessage("Belegmappe erstellt.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Belegmappe konnte nicht erstellt werden."); }
+      v.fertig();
+    } catch (cause) { v.fehler(); setError(cause instanceof Error ? cause.message : "Belegmappe konnte nicht erstellt werden."); }
     finally { setExporting(false); }
   }
 

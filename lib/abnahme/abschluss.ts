@@ -4,6 +4,7 @@ import type { ProtokollDoc } from "./types";
 import { erzeugePublicToken } from "./public-token";
 import { abnahmeArtVon, empfaengerListe } from "./abschluss-daten";
 import { ladeMitarbeiterLokal } from "./offline/store";
+import type { Vorgang } from "../fortschritt";
 
 type Abnahme = Extract<LokalesDokument, { typ: "abnahme" }>;
 
@@ -14,7 +15,8 @@ type Abnahme = Extract<LokalesDokument, { typ: "abnahme" }>;
 export async function schliesseProtokollAb(
   doc: ProtokollDoc,
   aendere: (fn: (d: ProtokollDoc) => ProtokollDoc) => void,
-  aendereEintrag: (fn: (e: Abnahme) => Abnahme) => void
+  aendereEintrag: (fn: (e: Abnahme) => Abnahme) => void,
+  v?: Vorgang
 ): Promise<void> {
   const jetzt = new Date().toISOString();
   // Der Token entsteht hier auf dem Gerät: das PDF (QR/Link) wird offline erzeugt und braucht ihn sofort.
@@ -28,8 +30,10 @@ export async function schliesseProtokollAb(
     publicAktiv: true,
     publicErstelltAt: doc.publicToken ? doc.publicErstelltAt ?? jetzt : jetzt,
   };
+  v?.melde(2, "PDF-Generator wird geladen");
   const { speicherePdfLokal } = await ladeLokalPdf();
-  await speicherePdfLokal(geschlossen);
+  await speicherePdfLokal(geschlossen, v?.bereich(5, 95));
+  v?.melde(96, "Protokoll wird gesperrt");
   aendere(() => geschlossen);
   // Automatischer Versand nach dem Sync an alle Empfänger (Teilnehmer, Mitarbeiter, optional info@, Altfeld kundeEmail).
   // Eine Vormerkung je Adresse; der Schlüssel (unverändert seit 1.10) macht den Versand je Adresse idempotent.
