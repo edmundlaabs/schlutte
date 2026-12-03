@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { protokollTitel } from "./abschluss-daten";
 import { interneKopie, istEmail, mailKonfiguriert, sendeMail } from "@/lib/mail/send";
 import { abnahmeDateiname, regieDateiname } from "@/lib/abnahme/filename";
 import { formatDatum } from "@/lib/abnahme/i18n";
@@ -82,7 +83,8 @@ export async function versendeDokument(args: {
   const sprache = d.sprache === "en" ? "en" : "de";
   const datum = args.typ === "abnahme" ? (d.abgeschlossen_at ?? d.created_at) : d.datum;
   const dateiname = args.typ === "abnahme" ? abnahmeDateiname(d.kommission_nr, d.kunde, String(datum).slice(0, 10)) : regieDateiname(d.kommission_nr, d.kunde, String(datum).slice(0, 10));
-  const art = args.typ === "abnahme" ? (sprache === "en" ? "Acceptance record" : "Abnahmeprotokoll") : (sprache === "en" ? "Time sheet" : "Regiebericht");
+  // 1.12.0: Teilabnahme im Betreff („Teilabnahme“ / „Partial acceptance“); Spalte fehlt vor der Migration → Abnahmeprotokoll.
+  const art = args.typ === "abnahme" ? protokollTitel(d.abnahme_art === "teilabnahme" ? "teilabnahme" : "abnahme", sprache) : (sprache === "en" ? "Time sheet" : "Regiebericht");
   const nr = String(d.kommission_nr ?? "").trim(); // leer = Protokoll ohne Kommission
   const subject = nr
     ? `${art} – ${sprache === "en" ? "Commission" : "Kommission"} ${nr} – ${d.kunde}`

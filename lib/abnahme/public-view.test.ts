@@ -93,3 +93,16 @@ test("Modell 1.12: Fotos am Prüfpunkt erscheinen dort, Mangel nennt den Prüfpu
   assert.equal(m.objektFotoAnzahl, 2);
   assert.equal(m.maengel.find((x) => x.text === "klemmt")?.pruefpunkt, "Funktion");
 });
+
+test("Modell 1.12: Titel Teilabnahme, keine Teilnehmer-E-Mail, Grabnerordner nur bei neuen Protokollen", () => {
+  const d: ProtokollDoc = { ...doc(), abnahmeArt: "teilabnahme", grabnerordner: true, pflegeanleitung: false, teilnehmer: [{ name: "Erika", rolle: "Architekt", email: "geheim@example.com" }], weitereMitarbeiter: [{ employeeId: "e2", name: "Tobi Test" }] };
+  const m = baueModell(d, {}, true);
+  assert.equal(m.dokTitel, "Teilabnahme");
+  assert.deepEqual(m.weitereMitarbeiter, ["Tobi Test"]);
+  assert.equal(m.grabnerordner, true);
+  assert.ok(!JSON.stringify(m).includes("geheim@example.com"));
+  const alt = baueModell(doc(), {}, true);
+  assert.equal(alt.dokTitel, "Abnahmeprotokoll");
+  assert.equal(alt.grabnerordner, null, "Altdaten: Zeile ausgeblendet");
+  assert.equal(baueModell({ ...d, sprache: "en" }, {}, true).teilnehmer[0].rolle, "Architect");
+});

@@ -157,3 +157,22 @@ test("PDF 1.12: Foto unter seinem Prüfpunkt, mehrere Mängel je Prüfpunkt einz
   assert.ok(/M1 · Mangel[^]*Erster Mangel am Punkt/.test(alles));
   assert.ok(/M2 · Mangel[^]*Zweiter Mangel am Punkt/.test(alles));
 });
+
+test("PDF 1.12: Teilabnahme im Titel, Rollen, weitere Mitarbeiter, Grabnerordner (DE/EN); Altdaten ohne Grabnerordner-Zeile", async () => {
+  for (const sprache of ["de", "en"] as const) {
+    const d0 = manuellOhneKommission(sprache);
+    const p = d0.positionen[0];
+    let d = setzeMangel(d0, { positionId: p.id, pruefpunktId: null }, { text: "Kratzer", frist: "" });
+    d = { ...d, teilnehmer: [{ name: "Erika Demo", rolle: "Architekt", email: "e@example.com" }], weitereMitarbeiter: [{ employeeId: "e9", name: "Tobi Test" }], grabnerordner: true };
+    const alles = (await textDerSeiten(await erzeugeProtokollPdf(d, { fonts: loader, bilder: new Map() }))).join(" ").replace(/\s+/g, " ");
+    assert.ok(alles.includes(sprache === "en" ? "Partial acceptance" : "Teilabnahme"), "Titel");
+    assert.ok(alles.includes(sprache === "en" ? "Erika Demo (Architect)" : "Erika Demo (Architekt)"), "Rolle");
+    assert.ok(!alles.includes("e@example.com"), "keine Teilnehmer-E-Mail im PDF");
+    assert.ok(alles.includes("Tobi Test"), "weitere Mitarbeiter");
+    assert.ok(alles.includes(sprache === "en" ? "Grabner folder handed over" : "Grabnerordner übergeben"));
+  }
+  const alt: ProtokollDoc = { ...manuellOhneKommission("de"), status: "abgeschlossen", abgeschlossenAt: "2026-11-20T11:30:00Z" };
+  const altText = (await textDerSeiten(await erzeugeProtokollPdf(alt, { fonts: loader, bilder: new Map() }))).join(" ");
+  assert.ok(altText.includes("Abnahmeprotokoll"));
+  assert.ok(!altText.includes("Grabnerordner"), "Altdaten: keine Grabnerordner-Zeile");
+});

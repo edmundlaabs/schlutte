@@ -28,7 +28,7 @@ export function demoModell(): PublicModell {
   const positionen = [pos(1, "Hochschrank", 6), pos(2, "Unterschrank Spüle", 4), pos(3, "Arbeitsplatte", 3), pos(4, "Wandboard", 2), pos(5, "Auszug", 2), pos(6, "Sockel", 1)];
   return {
     sprache: "de", version: 1, kommission: "250148", kunde: "Demo Kunde", projekt: "Küche EG", titel: "", ort: "Kandern",
-    datum: "2026-11-27T10:00:00Z", mitarbeiter: "Max Muster", teilnehmer: [{ name: "Erika Demo", rolle: "Kunde" }], bemerkung: "Alles bis auf den genannten Mangel in Ordnung.",
+    datum: "2026-11-27T10:00:00Z", mitarbeiter: "Max Muster", dokTitel: "Teilabnahme", weitereMitarbeiter: ["Anna Beispiel"], pflegeanleitung: true, grabnerordner: true, teilnehmer: [{ name: "Erika Demo", rolle: "Kunde" }], bemerkung: "Alles bis auf den genannten Mangel in Ordnung.",
     raeume: [{
       id: "r1", name: "Küche", etage: "EG", material: "Eiche furniert, Fronten matt", bemerkung: "",
       zaehler: { gesamt: 6, io: 5, mangel: 1, fehlt: 1, nichtPruefbar: 0, offen: 0 }, positionen,

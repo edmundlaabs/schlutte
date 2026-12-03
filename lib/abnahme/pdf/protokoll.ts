@@ -6,6 +6,7 @@ import type { Mangel, Position, ProtokollDoc, PruefStatus, Raum, Unterschrift } 
 import { A4, bettePng, betteJpg, brass, green, ink, kuerzen, ladeFonts, line, muted, red, Seiten, umbrechen, white, type FontLoader, type Fonts } from "./common.ts";
 import { zeichneLogo } from "./logo.ts";
 import { publicUrl } from "../public-token.ts";
+import { abnahmeArtVon, protokollTitel, rolleEn, teilnehmerText, zeigeGrabnerordner } from "../abschluss-daten.ts";
 
 export type PdfBild = { bytes: Uint8Array; mime: string };
 export type PdfOptionen = {
@@ -41,7 +42,10 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
   const kommissionText = kommissionAnzeige(doc.kommissionNr, doc.sprache);
   const pdf = await PDFDocument.create();
   const f: Fonts = await ladeFonts(pdf, opt.fonts);
-  pdf.setTitle(`${L.protokoll} ${kommissionText} ${doc.kunde}`);
+  // 1.12.0: Titel je Art („Teilabnahme“ / „Partial acceptance“); Altdaten bleiben „Abnahmeprotokoll“.
+  const art = abnahmeArtVon(doc);
+  const titelDok = protokollTitel(art, doc.sprache);
+  pdf.setTitle(`${titelDok} ${kommissionText} ${doc.kunde}`);
   pdf.setAuthor(doc.mitarbeiterName || "Grabner Design GmbH");
   pdf.setCreator("Schlutte");
   const bildCache = new Map<string, PDFImage | null>();
@@ -111,14 +115,14 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     const top = A4.h - M;
     zeichneLogo(page, M, top, 112, ink, brass);
     metaPaar(page, top, [formatDatum(datumDok, doc.sprache), formatDatumZeit(datumDok, doc.sprache).split(", ")[1] ?? ""], [L.kommission, kommissionText]);
-    page.drawText(L.protokoll, { x: M, y: top - 102, font: f.light, size: 21, color: ink });
+    page.drawText(titelDok, { x: M, y: top - 102, font: f.light, size: 21, color: ink });
     if (onlineLink) return zeichneOnlineBlock(page, top);
     return top - 118;
   };
   const kopfFolge = (page: PDFPage): number => {
     const top = A4.h - 36;
     zeichneLogo(page, M, top, 78, ink, brass);
-    metaPaar(page, top, [L.protokoll, doc.sprache === "en" ? "" : ""], [L.kommission, kommissionText]);
+    metaPaar(page, top, [titelDok, ""], [L.kommission, kommissionText]);
     return top - 50;
   };
   const s = new Seiten(pdf, A4, M, 86, BOTTOM, (page, nr) => (nr === 1 ? kopfErste(page) : kopfFolge(page)));
@@ -234,16 +238,18 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     const halb = (A4.w - 2 * M - 28) / 2;
     const xB = M + halb + 28;
     const links = [doc.kunde, doc.projekt, doc.titel, doc.ort].filter((x) => x && x.trim());
-    const teilnehmer = doc.teilnehmer.map((x) => (x.rolle ? `${x.name} (${x.rolle})` : x.name)).join(", ");
+    const teilnehmer = teilnehmerText(doc.teilnehmer, doc.sprache === "en" ? rolleEn : undefined);
+    const weitere = (doc.weitereMitarbeiter ?? []).map((m) => m.name).filter(Boolean).join(", ");
     const rechts = [
       doc.mitarbeiterName ? `${L.mitarbeiter}: ${doc.mitarbeiterName}` : "",
+      weitere ? `${L.weitereMitarbeiter}: ${weitere}` : "",
       teilnehmer ? `${L.teilnehmer}: ${teilnehmer}` : "",
       [doc.ort, formatDatumZeit(datumDok, doc.sprache)].filter(Boolean).join(", "),
       doc.version > 1 ? `${L.version} ${doc.version}` : "",
     ].filter(Boolean);
     const yStart = s.y;
     caps(M, L.kunde);
-    caps(xB, doc.sprache === "en" ? "Acceptance" : "Abnahme");
+    caps(xB, art === "teilabnahme" ? titelDok : doc.sprache === "en" ? "Acceptance" : "Abnahme");
     s.nachUnten(12);
     const yInhalt = s.y;
     for (const [i, z] of links.entries()) zeilen(z, i === 0 ? f.medium : f.regular, 9, ink, M, halb, 1.45);
@@ -481,6 +487,12 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     s.nachUnten(12);
     zeilen(doc.pflegeanleitung ? L.jaWort : L.neinWort, f.regular, 9.5, ink, RX, RW);
     s.nachUnten(8);
+    if (zeigeGrabnerordner(doc)) {
+      text(RX, L.grabnerordner, f.regular, 8.5, muted);
+      s.nachUnten(12);
+      zeilen(doc.grabnerordner ? L.jaWort : L.neinWort, f.regular, 9.5, ink, RX, RW);
+      s.nachUnten(8);
+    }
     text(RX, L.ort_datum, f.regular, 8.5, muted);
     s.nachUnten(12);
     zeilen(`${doc.ort}, ${formatDatumZeit(doc.abgeschlossenAt, doc.sprache)}`, f.regular, 9.5, ink, RX, RW);

@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getActiveEmployees } from "@/lib/data/employees";
+import { isSyntheticLoginEmail } from "@/lib/auth/login-email";
 import { abnahmeNutzer, jsonFehler } from "@/lib/abnahme/server-auth";
 import { rowsToDoc, rowToVorlage } from "@/lib/abnahme/mapping";
 import { wunschFotoPfade } from "@/lib/abnahme/kundenwunsch";
@@ -23,7 +24,8 @@ export async function POST(request: Request) {
   const me = { id: ctx.employee?.id ?? null, name: ctx.employee?.name ?? ctx.email ?? "" };
   const employees = (await getActiveEmployees())
     .filter((e) => e.id && e.is_active !== false)
-    .map((e) => ({ id: e.id as string, name: e.name }));
+    // E-Mail seit 1.12.0 für die Empfängerliste im Abschluss (technische Login-Adressen zählen nicht).
+    .map((e) => ({ id: e.id as string, name: e.name, email: e.email && !isSyntheticLoginEmail(e.email) ? e.email : null }));
   const vorlagenRes = await supabase.from("abnahme_vorlagen").select("*").order("sort");
   const vorlagen = (vorlagenRes.data ?? []).map(rowToVorlage);
   // Prüfpunkt-Vorschläge für offline (ein Fehler hier verhindert das Laden nicht).

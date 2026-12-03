@@ -61,6 +61,8 @@ export function erzeugeNachtrag(alt: ProtokollDoc, erledigteMangelIds: string[],
     // Kundenwünsche gehören zur abgeschlossenen Version; Abschluss-Angaben werden beim neuen Abschluss neu erfasst.
     kundenwuensche: [],
     pflegeanleitung: false,
+    grabnerordner: false,
+    abnahmeArt: undefined,
     pdfMailPath: null,
     unterschriften: [],
   };

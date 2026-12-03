@@ -63,9 +63,20 @@ const KOPF: { id: string; titel: string; wert: (d: ProtokollDoc) => unknown; anz
   { id: "kommission", titel: "Kommission", wert: (d) => [d.commissionId, d.kommissionNr.trim()], anzeige: (d) => d.kommissionNr || "ohne Kommission" },
   {
     id: "teilnehmer", titel: "Teilnehmer",
-    wert: (d) => d.teilnehmer.map((t) => [t.name, t.rolle ?? ""]).sort(),
-    anzeige: (d) => d.teilnehmer.map((t) => t.name).join(", ") || "—",
+    wert: (d) => d.teilnehmer.map((t) => [t.name, t.rolle ?? "", (t.email ?? "").trim().toLowerCase()]).sort(),
+    anzeige: (d) => d.teilnehmer.map((t) => `${t.name}${t.email ? ` <${t.email}>` : ""}`).join(", ") || "—",
   },
+  // Abschluss-Angaben (seit 1.12.0 im Abgleich; vorher galt hier stillschweigend der Server-Stand).
+  { id: "abnehmer", titel: "Kunde / Abnehmer", wert: (d) => (d.abnehmerName ?? "").trim(), anzeige: (d) => d.abnehmerName || "—" },
+  { id: "pflegeanleitung", titel: "Pflegeanleitung übergeben", wert: (d) => d.pflegeanleitung === true, anzeige: (d) => (d.pflegeanleitung ? "ja" : "nein") },
+  { id: "grabnerordner", titel: "Grabnerordner übergeben", wert: (d) => d.grabnerordner === true, anzeige: (d) => (d.grabnerordner ? "ja" : "nein") },
+  {
+    id: "weitereMitarbeiter", titel: "Weitere Mitarbeiter",
+    wert: (d) => (d.weitereMitarbeiter ?? []).map((m) => [m.employeeId, m.name]).sort(),
+    anzeige: (d) => (d.weitereMitarbeiter ?? []).map((m) => m.name).join(", ") || "—",
+  },
+  { id: "abnahmeArt", titel: "Abnahme / Teilabnahme", wert: (d) => d.abnahmeArt ?? null, anzeige: (d) => (d.abnahmeArt === "teilabnahme" ? "Teilabnahme" : d.abnahmeArt === "abnahme" ? "Abnahme" : "automatisch") },
+  { id: "kopieInfo", titel: "Kopie an info@grabner.design", wert: (d) => d.kopieInfo === true, anzeige: (d) => (d.kopieInfo ? "ja" : "nein") },
 ];
 
 function raumEintrag(r: Raum): Eintrag {
@@ -208,6 +219,9 @@ export function fuehreZusammen(basis: ProtokollDoc | null | undefined, lokal: Pr
     mitarbeiterId: kopfVon("mitarbeiter").mitarbeiterId, mitarbeiterName: kopfVon("mitarbeiter").mitarbeiterName,
     commissionId: kopfVon("kommission").commissionId, kommissionNr: kopfVon("kommission").kommissionNr,
     teilnehmer: kopfVon("teilnehmer").teilnehmer,
+    abnehmerName: kopfVon("abnehmer").abnehmerName, pflegeanleitung: kopfVon("pflegeanleitung").pflegeanleitung,
+    grabnerordner: kopfVon("grabnerordner").grabnerordner, weitereMitarbeiter: kopfVon("weitereMitarbeiter").weitereMitarbeiter,
+    abnahmeArt: kopfVon("abnahmeArt").abnahmeArt, kopieInfo: kopfVon("kopieInfo").kopieInfo,
     // Abschlussdaten und das lokal erzeugte PDF gehören zum Tablet-Stand.
     status: lokal.status, abgeschlossenAt: lokal.abgeschlossenAt, pdfPath: lokal.pdfPath ?? server.pdfPath,
   };

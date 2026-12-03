@@ -81,8 +81,9 @@ export async function ladePruefpunktVorschlaegeLokal(): Promise<HaeufigerPruefpu
   const l = await getMeta<unknown>("pruefpunkteHaeufig");
   return Array.isArray(l) ? (l as HaeufigerPruefpunkt[]).filter((x) => x && typeof x.text === "string" && typeof x.n === "number") : [];
 }
-export async function ladeMitarbeiterLokal(): Promise<{ id: string; name: string }[]> {
-  return (await getMeta<{ id: string; name: string }[]>("employees")) ?? [];
+/** Mitarbeiterliste vom letzten Laden; `email` fehlt bei Listen, die vor 1.12.0 gespeichert wurden. */
+export async function ladeMitarbeiterLokal(): Promise<{ id: string; name: string; email?: string | null }[]> {
+  return (await getMeta<{ id: string; name: string; email?: string | null }[]>("employees")) ?? [];
 }
 export async function ladeMe(): Promise<{ id: string | null; name: string } | null> {
   return (await getMeta<{ id: string | null; name: string }>("me")) ?? null;
