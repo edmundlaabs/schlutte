@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   manifest: "/schlutte.webmanifest",
   appleWebApp: { capable: true, title: "Schlutte", statusBarStyle: "default" },
   icons: {
+    icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
     apple: [{ url: "/icons/schlutte-180.png", sizes: "180x180", type: "image/png" }],
   },
   other: { "apple-mobile-web-app-capable": "yes" },

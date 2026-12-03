@@ -31,6 +31,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.14.2",
+    date: "03.12.2026",
+    mail: [
+      { bereich: "Abnahme", text: "Beim Ändern von Raumname und Etage in der Übersicht bleibt der Cursor jetzt in der Etage, statt beim ersten Buchstaben ins Raumfeld zu springen; der Raum ordnet sich erst nach „Fertig“ in seine Etage ein." },
+      "Die Schlutte zeigt im Browser-Tab jetzt das Grabner-Zeichen, so findet man sie zwischen vielen Tabs schneller.",
+    ],
+    changes: [
+      "Abnahme/Begehung: Beim Bearbeiten von Name/Etage in der Übersicht bleibt der Raum bis „Fertig“ in seiner bisherigen Etagen-Gruppe. Vorher wanderte er beim ersten Buchstaben in eine andere Gruppe, die Box wurde neu aufgebaut und der Fokus sprang ins Raumname-Feld",
+      "Favicon: Grabner-„G“ (public/favicon.svg, app/favicon.ico) statt des Next.js-Standard-Icons",
+    ],
+  },
+  {
     version: "1.14.1",
     date: "03.12.2026",
     mail: [],
