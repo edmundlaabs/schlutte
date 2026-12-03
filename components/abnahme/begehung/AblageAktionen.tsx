@@ -8,6 +8,7 @@ import { teileOderLadeHerunter } from "@/lib/abnahme/offline/download";
 import { fuehreVersandAus } from "@/lib/abnahme/offline/versand";
 import { syncDokument } from "@/lib/abnahme/offline/sync";
 import { PdfVorschau } from "../PdfVorschau";
+import { mitFortschritt, starteVorgang } from "@/lib/fortschritt";
 
 type Abnahme = Extract<LokalesDokument, { typ: "abnahme" }>;
 
@@ -28,7 +29,7 @@ export function AblageAktionen({
   async function pdf(): Promise<Blob> {
     const b = await holePdfBlob(doc.id);
     if (b) return b;
-    await speicherePdfLokal(doc);
+    await mitFortschritt("PDF wird erzeugt", (v) => speicherePdfLokal(doc, v));
     return (await holePdfBlob(doc.id))!;
   }
   async function ansehen() {
@@ -65,12 +66,17 @@ export function AblageAktionen({
     if (online) {
       setBusy(true);
       // Erst synchronisieren (PDF muss am Server liegen), dann Versand ausführen.
-      const s = synchron ? { ok: true } : await syncDokument(doc.id);
+      const v = starteVorgang("E-Mail wird gesendet", { schritt: synchron ? "" : "Wird synchronisiert", dauerMs: 4000 });
+      const s = synchron ? { ok: true } : await syncDokument(doc.id, v.bereich(0, 75));
       if (s.ok) {
+        v.melde(80, "Versand läuft");
         const r = await fuehreVersandAus(doc.id);
+        if (r.gesendet > 0) v.fertig();
+        else v.fehler();
         if (r.gesendet > 0) setInfo("Gesendet.");
         else setFehler(r.fehler || "Versand fehlgeschlagen – bleibt vorgemerkt.");
       } else {
+        v.fehler();
         setInfo("Vorgemerkt: wird nach dem Synchronisieren gesendet.");
       }
       setBusy(false);

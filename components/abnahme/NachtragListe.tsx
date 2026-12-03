@@ -9,6 +9,7 @@ import { teileOderLadeHerunter } from "@/lib/abnahme/offline/download";
 import { PdfVorschau } from "./PdfVorschau";
 import { PdfKnopf } from "./PdfKnopf";
 import { EntprelltInput } from "./EntprelltFeld";
+import { starteVorgang } from "@/lib/fortschritt";
 
 export type NachtragAnzeige = { id: string; text: string; ort: string; fotoUrl: string | null };
 type Props = {
@@ -74,8 +75,12 @@ export function NachtragListe(p: Props) {
     setBusy(true);
     setFehler("");
     setInfo("");
+    const v = starteVorgang("Nachtragsliste wird erzeugt", { schritt: "PDF-Generator wird geladen", dauerMs: 5000 });
     try {
       const { erzeugeNachtragslistePdf } = await import("@/lib/abnahme/pdf/nachtragsliste");
+      const mitFoto = p.nachtraege.filter((n) => n.fotoUrl).length;
+      let fotosGeladen = 0;
+      v.melde(5, mitFoto ? `${mitFoto} Fotos werden geladen` : "Liste wird aufgebaut");
       const nachtraege = await Promise.all(
         p.nachtraege.map(async (n) => {
           let foto: { bytes: Uint8Array; mime: string } | null = null;
@@ -89,11 +94,16 @@ export function NachtragListe(p: Props) {
             } catch {
               foto = null; // Foto optional: die Liste entsteht trotzdem
             }
+            fotosGeladen++;
+            v.melde(5 + (55 * fotosGeladen) / mitFoto, `Foto ${fotosGeladen} von ${mitFoto} geladen`);
           }
           return { text: n.text, ort: n.ort, erledigt: Boolean(erledigt[n.id]), foto, zeiten: zeitenZu(zeiten, n.id) };
         })
       );
+      v.melde(62, "PDF wird gesetzt");
+      await new Promise((r) => setTimeout(r, 0)); // Anzeige zeichnen lassen, bevor pdf-lib rechnet
       const bytes = await erzeugeNachtragslistePdf({ ...p.kopf, erstelltAm: new Date().toLocaleDateString("de-DE"), nachtraege }, fontLaden);
+      v.melde(85, "In der Kommission ablegen");
       const blob = new Blob([bytes as BlobPart], { type: "application/pdf" });
       const fd = new FormData();
       fd.set("id", p.protokollId);
@@ -103,7 +113,9 @@ export function NachtragListe(p: Props) {
       setErzeugt(new Date().toISOString());
       setVorschau(blob);
       setInfo("Nachtragsliste erzeugt und in der Kommission abgelegt.");
+      v.fertig();
     } catch (e) {
+      v.fehler();
       console.error(e);
       setFehler(e instanceof Error ? e.message : "PDF konnte nicht erzeugt werden.");
     } finally {

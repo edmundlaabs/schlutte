@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { ordneKommissionZu } from "@/app/(app)/abnahme/actions";
 import { KundeKommissionAuswahl } from "@/components/abnahme/KundeKommissionAuswahl";
 import { LEERE_AUSWAHL, validiereKundeKommission, type KundeKommission } from "@/lib/abnahme/kommission";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 /** Protokoll ohne Kommission: Kommission nachträglich zuordnen (bestehend oder neu anlegen). */
 export function KommissionZuordnen({ id }: { id: string }) {
@@ -13,6 +14,7 @@ export function KommissionZuordnen({ id }: { id: string }) {
   const [kk, setKk] = useState<KundeKommission>(LEERE_AUSWAHL);
   const [fehler, setFehler] = useState("");
   const [pending, start] = useTransition();
+  useWarteAnzeige(pending, "Kommission wird zugeordnet");
 
   // Kunde ist am Protokoll schon vorhanden; geprüft werden nur Nummer bzw. Auswahl.
   const probleme = validiereKundeKommission({ ...kk, kunde: kk.kunde || "x" });

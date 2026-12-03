@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "@/styles/pdf-vorschau.css";
+import { starteVorgang } from "@/lib/fortschritt";
 
 /**
  * PDF-Vorschau direkt auf der Seite (ohne externen PDF-Viewer): rendert die Seiten mit pdf.js als Canvas untereinander,
@@ -33,9 +34,9 @@ export function vorladenPdfVorschau(): void {
   void fetch(PDFJS_WORKER_URL).catch(() => undefined);
 }
 
-export type PdfVorschauTexte = { titel: string; schliessen: string; herunterladen: string; seite: string; von: string; kleiner: string; groesser: string; laedt: string; fehler: string };
-export const PDF_TEXTE_DE: PdfVorschauTexte = { titel: "PDF-Vorschau", schliessen: "Schließen", herunterladen: "Herunterladen", seite: "Seite", von: "von", kleiner: "Verkleinern", groesser: "Vergrößern", laedt: "PDF wird geladen …", fehler: "Das PDF konnte nicht angezeigt werden." };
-export const PDF_TEXTE_EN: PdfVorschauTexte = { titel: "PDF preview", schliessen: "Close", herunterladen: "Download", seite: "Page", von: "of", kleiner: "Zoom out", groesser: "Zoom in", laedt: "Loading PDF …", fehler: "The PDF could not be displayed." };
+export type PdfVorschauTexte = { titel: string; schliessen: string; herunterladen: string; seite: string; von: string; kleiner: string; groesser: string; laedt: string; fehler: string; oeffnen?: string };
+export const PDF_TEXTE_DE: PdfVorschauTexte = { titel: "PDF-Vorschau", schliessen: "Schließen", herunterladen: "Herunterladen", seite: "Seite", von: "von", kleiner: "Verkleinern", groesser: "Vergrößern", laedt: "PDF wird geladen …", fehler: "Das PDF konnte nicht angezeigt werden.", oeffnen: "PDF wird geöffnet" };
+export const PDF_TEXTE_EN: PdfVorschauTexte = { titel: "PDF preview", schliessen: "Close", herunterladen: "Download", seite: "Page", von: "of", kleiner: "Zoom out", groesser: "Zoom in", laedt: "Loading PDF …", fehler: "The PDF could not be displayed.", oeffnen: "Opening PDF" };
 
 const ZOOM_MIN = 1;
 const ZOOM_MAX = 4;
@@ -132,20 +133,26 @@ export function PdfVorschau({
   const pinch = useRef<{ dist: number; zoom: number } | null>(null);
 
   // Dokument laden
+  const oeffnenTitel = texte.oeffnen ?? texte.laedt.replace(/\s*…$/, "");
   useEffect(() => {
     if (!daten) return;
     let abgebrochen = false;
     let ladevorgang: { destroy: () => Promise<void> } | null = null;
     void (async () => {
+      const v = starteVorgang(oeffnenTitel, { dauerMs: 1500 });
       try {
         const bytes = daten instanceof Blob ? new Uint8Array(await daten.arrayBuffer()) : new Uint8Array(daten);
+        v.melde(20);
         const pdfjs = await ladePdfjs();
+        v.melde(50);
         const task = pdfjs.getDocument({ data: bytes });
         ladevorgang = task;
         const d = await task.promise;
+        v.fertig();
         if (abgebrochen) return;
         setDok(d);
       } catch (e) {
+        v.fehler();
         console.error("PDF-Vorschau", e);
         if (!abgebrochen) setFehler(true);
       }
@@ -154,7 +161,7 @@ export function PdfVorschau({
       abgebrochen = true;
       void ladevorgang?.destroy();
     };
-  }, [daten]);
+  }, [daten, oeffnenTitel]);
 
   // Seitenbreite = Breite des Anzeigebereichs (bei Zoom 1 passt die Seite genau hinein)
   useEffect(() => {

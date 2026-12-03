@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useTransition } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { toggleActiveAction, deleteEmployeeAction, approveEmployeeAction } from "./actions";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 export function EmployeeActions({
   id,
@@ -17,6 +18,7 @@ export function EmployeeActions({
   pending?: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
+  useWarteAnzeige(isPending, "Wird ausgeführt");
 
   const handleToggleActive = () => {
     startTransition(async () => {

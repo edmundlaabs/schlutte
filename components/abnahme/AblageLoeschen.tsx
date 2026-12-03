@@ -3,11 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { loescheProtokollAction, loescheRegieAction } from "@/app/(app)/abnahme/actions";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 /** „Löschen“ direkt in der Ablage (Protokoll inkl. Nachträgen bzw. Regiebericht), nach Rückfrage. */
 export function AblageLoeschen({ typ, id, abgeschlossen, bezeichnung }: { typ: "abnahme" | "regie"; id: string; abgeschlossen: boolean; bezeichnung: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  useWarteAnzeige(pending, "Wird gelöscht");
   const [fehler, setFehler] = useState("");
 
   function loeschen() {

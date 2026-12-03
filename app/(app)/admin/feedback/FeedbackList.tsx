@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import type { FeedbackEntry, FeedbackStatus } from "@/lib/types";
 import { updateStatusAction, saveResponseAction } from "../../feedback/actions";
 import { formatDate } from "@/lib/utils";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 const STATUS_LABEL: Record<FeedbackStatus, string> = {
   offen: "Offen",
@@ -47,6 +48,7 @@ function FeedbackRow({ entry }: { entry: FeedbackEntry }) {
   const [expanded, setExpanded] = useState(false);
   const [response, setResponse] = useState(entry.response_text ?? "");
   const [isPending, startTransition] = useTransition();
+  useWarteAnzeige(isPending, "Wird gespeichert");
 
   const handleStatus = (status: FeedbackStatus) => {
     startTransition(async () => {

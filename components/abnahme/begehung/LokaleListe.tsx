@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { alleDokumente, type LokalesDokument } from "@/lib/abnahme/offline/db";
 import { SYNC_EVENT, entferneLokal, gibFrei, istOnline, ladeFuerBaustelle, syncAlle, verwerfeLokal } from "@/lib/abnahme/offline/sync";
+import { starteVorgang } from "@/lib/fortschritt";
 import { speicherStatus } from "@/lib/abnahme/offline/sw-register";
 import { SyncBadge, useAutoSync } from "./SyncBadge";
 import { SpeicherHinweis } from "./SpeicherHinweis";
@@ -69,8 +70,10 @@ export function LokaleListe({ regieOeffnen = false }: { regieOeffnen?: boolean }
     setBusy("alles");
     setMeldung("");
     setInfo("");
+    const v = starteVorgang("Alles wird synchronisiert", { schritt: "Änderungen werden hochgeladen", dauerMs: 6000 });
     try {
-      await syncAlle();
+      await syncAlle(v.bereich(0, 45));
+      v.melde(45, "Liste wird vom Server geholt");
       const res = await fetch("/api/abnahme/liste");
       if (!res.ok || res.redirected) throw new Error("Die Liste konnte nicht geladen werden. Bitte erneut anmelden.");
       const liste = (await res.json()) as { protokolle: ServerEintrag[]; regieberichte: ServerEintrag[] };
@@ -82,8 +85,9 @@ export function LokaleListe({ regieOeffnen = false }: { regieOeffnen?: boolean }
       let geladen = 0;
       const fehler: string[] = [];
       if (neue.length > 0 && window.confirm(`${neue.length} Dokument(e) auf dieses Gerät laden? Sie lassen sich auch auf anderen Geräten bearbeiten; der Sync gleicht Unterschiede ab.`)) {
-        for (const p of neue) {
-          const r = await ladeFuerBaustelle(p.typ, p.id);
+        for (const [i, p] of neue.entries()) {
+          v.melde(50 + (i / neue.length) * 50, `Dokument ${i + 1} von ${neue.length} wird geladen`);
+          const r = await ladeFuerBaustelle(p.typ, p.id, false, v.bereich(50 + (i / neue.length) * 50, 50 + ((i + 1) / neue.length) * 50));
           if (r.ok) geladen++;
           else fehler.push(`${kommissionAnzeige(p.kommission_nr, "de")} · ${p.kunde}: ${r.error}`);
         }
@@ -91,7 +95,9 @@ export function LokaleListe({ regieOeffnen = false }: { regieOeffnen?: boolean }
       const rest = (await alleDokumente()).filter((d) => d.dirty || d.zustand === "fehler").length;
       setInfo(`Synchronisiert: ${geladen} Dokument(e) geladen${neue.length === 0 ? " (nichts Neues auf dem Server)" : ""}${rest > 0 ? `, ${rest} mit offenen Änderungen oder Fehlern` : ", alle Änderungen hochgeladen"}.`);
       if (fehler.length) setMeldung(fehler.join(" · "));
+      v.fertig();
     } catch (e) {
+      v.fehler();
       setMeldung(e instanceof Error ? e.message : "Abgleich fehlgeschlagen.");
     } finally {
       setBusy(null);

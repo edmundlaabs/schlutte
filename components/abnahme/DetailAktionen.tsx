@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { legeNachtragAn, loescheProtokollAction, loescheRegieAction, sendeAction } from "@/app/(app)/abnahme/actions";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 type Mangel = { id: string; text: string; frist: string; wo: string };
 
@@ -22,6 +23,7 @@ export function DetailAktionen({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  useWarteAnzeige(pending, "Wird ausgeführt");
   const [an, setAn] = useState(kundeEmail);
   const [kopie, setKopie] = useState(kopieEmail);
   const [gewaehlt, setGewaehlt] = useState<Set<string>>(new Set());

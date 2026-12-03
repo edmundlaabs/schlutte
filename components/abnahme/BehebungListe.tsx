@@ -14,6 +14,8 @@ import { createClient } from "@/lib/supabase/client";
 import { EntprelltInput } from "./EntprelltFeld";
 import { BehebungGalerie } from "./BehebungGalerie";
 import { useSpeicherSchlange, type Ergebnis } from "./useSpeicherSchlange";
+import { starteVorgang } from "@/lib/fortschritt";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 const ART: Record<BehebungPunkt["art"], string> = { mangel: "Mangel", fehlt: "fehlt", nicht_pruefbar: "nicht prüfbar" };
 type Mitarbeiter = { id: string; name: string };
@@ -90,14 +92,19 @@ function BehobenDialog({ zeile, mitarbeiter, meId, online, onAbbrechen, onFertig
     if (!liste?.length) return;
     setLaeuft(true);
     setFehler("");
+    const dateien = Array.from(liste);
+    const v = starteVorgang(dateien.length === 1 ? "Foto wird vorbereitet" : `${dateien.length} Fotos werden vorbereitet`, { dauerMs: 1500 * dateien.length });
     try {
       const neu: NeuesFoto[] = [];
-      for (const f of Array.from(liste)) {
+      for (const [i, f] of dateien.entries()) {
+        v.anteil(i, dateien.length, `Foto ${i + 1} von ${dateien.length}`);
         const varianten = await erzeugeFotoVarianten(f);
         neu.push({ id: crypto.randomUUID(), varianten, url: URL.createObjectURL(varianten.thumb) });
       }
       setFotos((a) => [...a, ...neu]);
+      v.fertig();
     } catch (e) {
+      v.fehler();
       setFehler(e instanceof Error ? e.message : "Foto konnte nicht gelesen werden.");
     } finally {
       setLaeuft(false);
@@ -188,6 +195,7 @@ export function BehebungListe({ protokollId, kopf, zeilen: start, mitarbeiter, m
   const [auf, setAuf] = useState<Set<string>>(() => new Set());
   const [dialog, setDialog] = useState<BehebungZeile | null>(null);
   const [pending, start_] = useTransition();
+  useWarteAnzeige(pending, "Wird ausgeführt");
   const online = useOnline();
   const { einreihen, erneut, stand, fehlerTexte } = useSpeicherSchlange();
   const knopf = speicherZustand(stand);
@@ -214,9 +222,22 @@ export function BehebungListe({ protokollId, kopf, zeilen: start, mitarbeiter, m
       nachher: fotos.map((f) => ({ id: f.id, vorschau: f.url, original: f.url, breite: f.varianten.pdf.breite, hoehe: f.varianten.pdf.hoehe })),
     });
     void einreihen(`${p.punktKey}|behoben`, `${p.titel}: behoben`, async () => {
-      const eingaben: NachherFotoEingabe[] = [];
-      for (const f of fotos) eingaben.push({ id: f.id, ...(await ladeHoch(protokollId, f)) });
-      return alsErgebnis(await behebeMitFotosAction(protokollId, p.punktKey, { behobenVon, fotos: eingaben }));
+      const v = starteVorgang(fotos.length === 1 ? "Nachher-Foto wird hochgeladen" : `${fotos.length} Nachher-Fotos werden hochgeladen`, { dauerMs: 3000 * Math.max(1, fotos.length) });
+      try {
+        const eingaben: NachherFotoEingabe[] = [];
+        for (const [i, f] of fotos.entries()) {
+          v.anteil(i * 0.9, fotos.length, `Foto ${i + 1} von ${fotos.length}`);
+          eingaben.push({ id: f.id, ...(await ladeHoch(protokollId, f)) });
+        }
+        v.melde(90, "Wird gespeichert");
+        const r = alsErgebnis(await behebeMitFotosAction(protokollId, p.punktKey, { behobenVon, fotos: eingaben }));
+        if (r.ok) v.fertig();
+        else v.fehler();
+        return r;
+      } catch (e) {
+        v.fehler();
+        throw e;
+      }
     });
   }
 

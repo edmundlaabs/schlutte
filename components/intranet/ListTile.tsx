@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { UpcomingItem } from "@/lib/types";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 type Result = { error?: string; success?: boolean };
 
@@ -37,6 +38,7 @@ export function ListTile({
   const [date, setDate] = useState("");
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
+  useWarteAnzeige(isPending, "Wird gespeichert");
 
   const list = items ?? [];
   const visible = expanded ? list : list.slice(0, 3);

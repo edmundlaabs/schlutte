@@ -21,6 +21,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.12.1",
+    date: "03.12.2026",
+    changes: [
+      "Fortschrittsanzeige in allen Apps: Alles, was dauert, zeigt unten eine Karte mit Prozent und aktuellem Schritt (z. B. „Bild 7 von 12 eingefügt“), oben läuft ein dünner Balken mit – auch beim Seitenwechsel",
+      "Abnahme: PDF erzeugen, PDF-Vorschau, Protokoll/Regiebericht abschließen, „PDF neu erzeugen“, Nachtragsliste, ZIP-Paket, Synchronisieren, „Für Baustelle laden“, Foto-Uploads und Senden melden echten Fortschritt",
+      "Auslagen: Antrags-PDF, Belegmappe, PDF je Zahlungsmittel, Beleg-Upload, Abrechnung auslesen und Downloads im Posteingang mit Prozentanzeige",
+      "Speichern, Löschen und Senden in allen Bereichen zeigen, dass im Hintergrund gearbeitet wird",
+    ],
+  },
+  {
     version: "1.12.0",
     date: "03.12.2026",
     changes: [

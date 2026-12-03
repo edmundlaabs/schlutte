@@ -10,6 +10,7 @@ import { publicUrl } from "@/lib/abnahme/public-token";
 import { createClient } from "@/lib/supabase/client";
 import { formatDatumZeit } from "@/lib/abnahme/i18n";
 import { PdfKnopf } from "./PdfKnopf";
+import { starteVorgang } from "@/lib/fortschritt";
 
 type Historie = { id: string; grund: string; ersetzt_at: string; von: string | null; art?: string | null };
 
@@ -76,27 +77,34 @@ export function OnlineLink({
     const ohneLink = !token ? "\n\nDieses Protokoll hat noch keinen Online-Link – er wird dabei angelegt und der QR-Code ins PDF übernommen." : "";
     if (!confirm(`PDF neu erzeugen?\n\nInterne Fassung und Mail-Fassung werden aus dem gespeicherten Protokoll mit dem aktuellen Layout neu erstellt, mit QR-Code zum Online-Link. Inhalt und Unterschriften bleiben unverändert. Die bisherigen PDFs bleiben unter „Ältere Fassungen“ erhalten. Es wird nichts versendet.${ohneLink}`)) return;
     setBusy("pdf"); setFehler(""); setInfo("");
+    const f = starteVorgang("PDF wird neu erzeugt", { schritt: "Protokoll wird vom Server geholt", dauerMs: 8000 });
     try {
       const v = await bereitePdfNeuAction(id);
       if (!v.ok) throw new Error(v.error);
+      f.melde(5, "PDF-Generator wird geladen");
       const { erzeugeBeidePdfAusServer } = await ladeLokalPdf();
-      const pdf = await erzeugeBeidePdfAusServer(v.data.doc, v.data.signed);
+      const pdf = await erzeugeBeidePdfAusServer(v.data.doc, v.data.signed, f.bereich(8, 85));
       const pfade = neuePdfPfade(id);
       const sb = createClient();
       const lade = async (pfad: string, bytes: Uint8Array) => {
         const up = await sb.storage.from("abnahme").upload(pfad, new Blob([bytes as BlobPart], { type: "application/pdf" }), { contentType: "application/pdf", upsert: false });
         if (up.error) throw new Error(`Upload: ${up.error.message}`);
       };
+      f.melde(86, "Interne Fassung wird hochgeladen");
       await lade(pfade.intern, pdf.intern);
+      f.melde(92, "Mail-Fassung wird hochgeladen");
       if (pdf.mail) await lade(pfade.mail, pdf.mail);
+      f.melde(97, "Wird gespeichert");
       const fin = await pdfNeuErsetztAction(id, { intern: pfade.intern, mail: pdf.mail ? pfade.mail : null });
       if (!fin.ok) throw new Error(fin.error);
+      f.fertig();
       setPdfEmpfohlen(false);
       setInfo(fin.data.mailErsetzt
         ? "Interne Fassung und Mail-Fassung neu gespeichert. Die bisherigen stehen unter „Ältere Fassungen“."
         : "Interne Fassung neu gespeichert (die bisherige steht unter „Ältere Fassungen“). Die Mail-Fassung blieb unverändert.");
       router.refresh();
     } catch (e) {
+      f.fehler();
       setFehler(e instanceof Error ? e.message : "PDF konnte nicht erzeugt werden.");
     } finally {
       setBusy("");

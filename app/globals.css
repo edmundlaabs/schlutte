@@ -1,5 +1,6 @@
 @import "../styles/tokens.css";
 @import "../styles/app.css";
+@import "../styles/fortschritt.css";
 
 html, body {
   margin: 0;

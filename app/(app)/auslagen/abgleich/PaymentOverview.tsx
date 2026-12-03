@@ -10,10 +10,13 @@ import type { PaymentGroup, PaymentReceipt } from "@/lib/auslagen/reconciliation
 import { PAYMENT_CHANNEL_LABEL, PAYMENT_CHANNELS, type CreditCard } from "@/lib/auslagen/types";
 import { formatDate } from "@/lib/utils";
 import { autoAssignPaymentCardsAction, classifySubmittedReceiptAction } from "./actions";
+import { starteVorgang } from "@/lib/fortschritt";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 export function PaymentOverview({ cards, receipts }: { cards: CreditCard[]; receipts: PaymentReceipt[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  useWarteAnzeige(pending, "Wird gespeichert");
   const [exportingKey, setExportingKey] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
@@ -44,8 +47,12 @@ export function PaymentOverview({ cards, receipts }: { cards: CreditCard[]; rece
 
   async function exportPdf(group: PaymentGroup) {
     setError(""); setMessage(""); setProgress(0); setExportingKey(group.key);
+    const v = starteVorgang(`PDF ${group.title} wird erstellt`, { schritt: "Deckblatt wird gesetzt", dauerMs: 6000 });
     try {
-      const bytes = await buildPaymentMethodPdf(group, (done, total) => setProgress(total ? Math.round(done / total * 100) : 100));
+      const bytes = await buildPaymentMethodPdf(group, (done, total) => {
+        setProgress(total ? Math.round(done / total * 100) : 100);
+        v.melde(total ? (95 * done) / total : 95, done < total ? `Beleg ${done + 1} von ${total}` : "PDF wird gespeichert");
+      });
       const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }));
       const link = document.createElement("a");
       link.href = url;
@@ -54,7 +61,8 @@ export function PaymentOverview({ cards, receipts }: { cards: CreditCard[]; rece
       document.body.appendChild(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       setMessage(`PDF für ${group.title} mit Deckblatt und Originalbelegen erstellt.`);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "PDF konnte nicht erstellt werden."); }
+      v.fertig();
+    } catch (cause) { v.fehler(); setError(cause instanceof Error ? cause.message : "PDF konnte nicht erstellt werden."); }
     finally { setExportingKey(null); }
   }
 

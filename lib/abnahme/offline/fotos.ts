@@ -1,6 +1,7 @@
 import { blobBytes, blobInfosDesDokuments, BildFehltFehler, holeBlob, holeDokument, loescheBlob, originalId, speichereBlob, speichereDokument, thumbId, type BlobInfo } from "./db";
 import { erzeugeFotoVarianten, type FotoVarianten } from "./images";
 import type { ProtokollDoc } from "../types";
+import { mitFortschritt, starteVorgang, type Vorgang } from "../../fortschritt";
 
 export const FOTO_EVENT = "abnahme-originale";
 const melde = () => typeof window !== "undefined" && window.dispatchEvent(new Event(FOTO_EVENT));
@@ -9,7 +10,7 @@ export type NeueFotoDaten = { breite: number; hoehe: number; blob: Blob; thumb: 
 
 /** Aufnahme in drei Varianten umwandeln (noch nichts speichern; der Mangel-Dialog speichert beim Sichern). */
 export async function verarbeiteFoto(file: File): Promise<NeueFotoDaten> {
-  const v: FotoVarianten = await erzeugeFotoVarianten(file);
+  const v: FotoVarianten = await mitFortschritt("Foto wird vorbereitet", () => erzeugeFotoVarianten(file), { schritt: "Wird verkleinert", dauerMs: 1500 });
   return { blob: v.pdf.blob, breite: v.pdf.breite, hoehe: v.pdf.hoehe, thumb: v.thumb, original: v.original };
 }
 
@@ -75,7 +76,32 @@ async function ladeOriginaleHochIntern(
   const offen = await ausstehendeOriginale(docId);
   let hochgeladen = 0;
   let fehler = "";
+  const anzeige = offen.length ? starteVorgang(offen.length === 1 ? "Originalfoto wird hochgeladen" : `${offen.length} Originalfotos werden hochgeladen`, { dauerMs: 2500 * offen.length }) : null;
+  try {
+    const r = await originaleSchleife(supabase, docId, offen, anzeige, fortschritt);
+    hochgeladen = r.hochgeladen;
+    fehler = r.fehler;
+  } catch (e) {
+    anzeige?.fehler();
+    throw e;
+  }
+  if (fehler) anzeige?.fehler();
+  else anzeige?.fertig();
+  melde();
+  return { hochgeladen, fehler };
+}
+
+async function originaleSchleife(
+  supabase: Parameters<typeof ladeOriginaleHoch>[0],
+  docId: string,
+  offen: BlobInfo[],
+  anzeige: Vorgang | null,
+  fortschritt?: (erledigt: number, gesamt: number) => void
+): Promise<{ hochgeladen: number; fehler: string }> {
+  let hochgeladen = 0;
+  let fehler = "";
   for (const [i, b] of offen.entries()) {
+    anzeige?.anteil(i, offen.length, `Foto ${i + 1} von ${offen.length} (volle Auflösung)`);
     const fotoId = b.id.replace(/:orig$/, "");
     const e = await holeDokument(docId);
     if (!e || e.typ !== "abnahme") break;
@@ -135,6 +161,5 @@ async function ladeOriginaleHochIntern(
     fortschritt?.(i + 1, offen.length);
     melde();
   }
-  melde();
   return { hochgeladen, fehler };
 }

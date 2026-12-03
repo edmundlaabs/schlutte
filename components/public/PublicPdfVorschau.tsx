@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PdfVorschau, PDF_TEXTE_DE, PDF_TEXTE_EN } from "@/components/abnahme/PdfVorschau";
+import { leseMitFortschritt, starteVorgang } from "@/lib/fortschritt";
 
 /**
  * Online-Link für Kunden: PDF direkt auf der Seite ansehen, zusätzlich zum Download. Lädt nur das ohnehin verlinkte PDF
@@ -19,11 +20,15 @@ export function PublicPdfVorschau({ token, sprache, knopf, dateiname }: { token:
     if (daten) return;
     setBusy(true);
     setFehler(false);
+    const en = sprache === "en";
+    const v = starteVorgang(en ? "Loading PDF" : "PDF wird geladen", { dauerMs: 4000 });
     try {
       const r = await fetch(`/p/${token}/pdf?inline=1`, { cache: "no-store", referrerPolicy: "no-referrer" });
       if (!r.ok) throw new Error(String(r.status));
-      setDaten(await r.blob());
+      setDaten(await leseMitFortschritt(r, v, (a, b) => (en ? `${a} of ${b} MB` : `${a} von ${b} MB`)));
+      v.fertig();
     } catch {
+      v.fehler();
       setFehler(true);
       setOffen(false);
     } finally {

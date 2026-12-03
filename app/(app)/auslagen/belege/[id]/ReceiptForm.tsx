@@ -7,12 +7,14 @@ import { formatAmountInput, formatEUR, parseAmount, round2 } from "@/lib/auslage
 import { PAYMENT_CHANNEL_LABEL, PAYMENT_CHANNELS, type CreditCard, type PaymentChannel, type Receipt } from "@/lib/auslagen/types";
 import { deleteReceiptAction, saveReceiptAction } from "../actions";
 import { assignReceiptAction } from "../../abgleich/actions";
+import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
 export function ReceiptForm({ receipt, cards, finance, isOwner, editable, deletable, transactionId, statementId, batchUrl }: {
   receipt: Receipt; cards: Pick<CreditCard, "id" | "label" | "last4">[]; finance: boolean; isOwner: boolean; editable: boolean; deletable: boolean; transactionId?: string; statementId?: string; batchUrl?: string | null;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  useWarteAnzeige(pending, "Beleg wird gespeichert");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(receipt.status === "erfasst");
   const [gross, setGross] = useState(formatAmountInput(receipt.gross_amount));
