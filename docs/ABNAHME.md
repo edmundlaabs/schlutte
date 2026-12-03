@@ -131,6 +131,15 @@ Seite `/abnahme/protokoll/[id]/nachtraege` (Knopf „Nachträge öffnen“ bei d
 
 `lib/abnahme/pfade.ts`: deterministische Pfade (`pfadFuer`), Ableitung fehlender Pfade bei jedem Sync (`leitePfadeAb`), Warnung (`pfadWarnungen`, auch in der Sync-Antwort als `warnungen`), Meldung bei 413 (`uploadFehlerText`). Reparaturskript (nur lesend): `scripts/abnahme-reparatur-pfade.sql`.
 
+## Version 1.12.0 (03.12.2026)
+Voraussetzung: `supabase/migrations/20261203_abnahme_1120.sql` einmal im Supabase SQL-Editor ausführen (idempotent). Rückbau: `Backup/abnahme-1-12-2026-12-03/rollback/20261203_abnahme_1120_rollback.sql`. Bestehende abgeschlossene Protokolle und ihre PDFs werden dabei nicht verändert.
+
+- **Mitarbeiter (Block A):** Vorname und Nachname getrennt im Admin-Formular (gespeichert weiter als `employees.name`), Hinweise „Nachname fehlt“/„E-Mail fehlt“. Regiebericht ausgeblendet (`REGIE_AKTIV`). Kalender mit Feiertagen DE/CH im Header.
+- **Begehung (Block B):** Fotos je Prüfpunkt (`abnahme_objektfotos.pruefpunkt_id`), mehrere Mängel je Prüfpunkt, Position duplizieren (⋯-Menü), Vorschläge aus häufigen Prüfpunkten. Offline wie bisher.
+- **Abschluss (Block C):** Teilnehmer mit Rolle und optionaler E-Mail, weitere Mitarbeiter, Grabnerordner, Abnahme/Teilabnahme (`abnahme_art`, beim Abschluss festgeschrieben), Empfängerliste vor dem Abschluss inkl. optionaler Kopie an info@grabner.design.
+- **Mängelliste (Block D):** Vorher-/Nachher-Fotos, aufklappbare Zeilen mit Lightbox, Druck mit Fotos. „Behoben“ nur online mit Nachher-Foto und Mitarbeiter (Tabelle `abnahme_behebung_fotos`, Dateien unter `protokoll/<id>/behebung/`, auch im ZIP und in der Dateiübersicht). Zurücknehmen verwirft die Fotos, löscht sie nicht. Speichern-Knopf unten rechts.
+- **PDF neu erzeugen (Block E):** Karte „Online-Link und PDF“, CEO/Admin, einzeln mit Bestätigung: interne und Mail-Fassung aus dem gespeicherten Stand mit aktuellem Layout. Alte Dateien bleiben unter „Ältere Fassungen“ (`abnahme_pdf_historie.art`). Die Migration korrigiert außerdem den Sperr-Trigger (Link-Verwaltung bei abgeschlossenen Protokollen).
+
 ## Begehung kompakt (1.11.1)
 
 Reine Oberflächenänderung der Raum-Seite (Design-Variante „1 · Kompakte Liste“). Keine Migration, kein Eingriff in `ProtokollDoc`, `lib/abnahme/offline/*`, Abgleich, Mapping, Sync, `abschluss.ts`; geändert sind nur `components/abnahme/begehung/Protokollansicht.tsx` und `styles/abnahme.css`.

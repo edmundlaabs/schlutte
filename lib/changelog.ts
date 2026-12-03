@@ -21,6 +21,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.12.0",
+    date: "03.12.2026",
+    changes: [
+      "Abnahme Begehung: Fotos direkt an einem Prüfpunkt, mehrere Mängel je Prüfpunkt, Position duplizieren, häufige Prüfpunkte als Vorschläge (Optik, Funktion, LED-Beleuchtung zuerst)",
+      "Abnahme Abschluss: Teilnehmer mit Rolle und E-Mail, Kunde vorbefüllt, weitere Mitarbeiter, Grabnerordner übergeben, Teilabnahme oder Abnahme; vor dem Abschluss steht die Empfängerliste (optional Kopie an info@)",
+      "PDF und Online-Protokoll: Titel „Teilabnahme“, Rollen, weitere Mitarbeiter, Grabnerordner, Prüfpunkt-Fotos unter ihrem Prüfpunkt",
+      "Mängelliste: Text bricht um, Vorher-/Nachher-Fotos als Miniaturen, Zeile aufklappbar mit allen Fotos groß; Druck mit Fotos je Zeile",
+      "Mängelliste: „behoben“ nur mit Nachher-Foto und „Behoben von“; Zurücknehmen mit Rückfrage. Speichern-Knopf unten rechts zeigt, ob alles gespeichert ist, und wiederholt fehlgeschlagene Änderungen",
+      "Protokollseite (CEO/Admin): „PDF neu erzeugen“ erstellt interne und Mail-Fassung neu; die bisherigen PDFs bleiben unter „Ältere Fassungen“",
+    ],
+  },
+  {
     version: "1.11.6",
     date: "03.12.2026",
     changes: [
