@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { ChangelogEntry } from "../changelog.ts";
 import { CHANGELOG } from "../changelog.ts";
-import { mailPunkteVon, punkteAusText, punkteFuer, standardAuswahl, standardBetreff, versionenFuerAuswahl } from "./entwurf.ts";
+import { mailPunkteVon, punkteAlsText, punkteAusText, punkteFuer, standardAuswahl, standardBetreff, versionenFuerAuswahl } from "./entwurf.ts";
 
 const e = (version: string, date: string, extra: Partial<ChangelogEntry> = {}): ChangelogEntry => ({ version, date, changes: ["technisch: Sync, Migration"], ...extra });
 
@@ -17,7 +17,7 @@ const LOG: ChangelogEntry[] = [
 
 test("Quelle: mail vor highlights, sonst ohne Mailtext, nie changes", () => {
   assert.deepEqual(mailPunkteVon(LOG[1]).quelle, "mail");
-  assert.deepEqual(mailPunkteVon(LOG[2]), { quelle: "highlights", punkte: ["Kalender: Feiertage oben rechts."] });
+  assert.deepEqual(mailPunkteVon(LOG[2]), { quelle: "highlights", punkte: [{ bereich: "Allgemein", text: "Kalender: Feiertage oben rechts." }] });
   assert.deepEqual(mailPunkteVon(LOG[3]), { quelle: "ohneMailtext", punkte: [] });
   assert.deepEqual(mailPunkteVon(LOG[4]), { quelle: "keinPunkt", punkte: [] });
 });
@@ -56,6 +56,54 @@ test("Echter Changelog: ab 1.11.0 hat jede Version mail oder bewusst keinen Punk
   for (const info of versionenFuerAuswahl(CHANGELOG)) {
     assert.ok(info.quelle === "mail" || info.quelle === "keinPunkt", `${info.version} ohne mail-Feld`);
     assert.ok(info.punkte.length <= 5, `${info.version}: höchstens 5 Punkte`);
-    for (const p of info.punkte) assert.doesNotMatch(p, verboten, `${info.version}: „${p}“`);
+    for (const p of info.punkte) assert.doesNotMatch(p.text, verboten, `${info.version}: „${p.text}“`);
   }
+});
+
+test("Gruppierung nach Bereich: Reihenfolge des ersten Auftretens, Allgemein zuletzt, Dubletten einmal", () => {
+  const log: ChangelogEntry[] = [
+    e("1.13.0", "03.12.2026", { mail: ["Kalender oben rechts.", { bereich: "Abnahme", text: "Nachträge mit Nummer." }] }),
+    e("1.12.0", "03.12.2026", { mail: [{ bereich: "Urlaub", text: "Anträge per Klick." }, { bereich: "Abnahme", text: "  Nachträge mit   Nummer. " }, { bereich: "Abnahme", text: "Fotos am Prüfpunkt." }] }),
+  ];
+  const infos = versionenFuerAuswahl(log);
+  const p = punkteFuer(infos, ["1.13.0", "1.12.0"]);
+  assert.deepEqual(p, ["# Abnahme", "Nachträge mit Nummer.", "Fotos am Prüfpunkt.", "# Urlaub", "Anträge per Klick.", "# Allgemein", "Kalender oben rechts."]);
+  assert.equal(punkteAlsText(p), "# Abnahme\nNachträge mit Nummer.\nFotos am Prüfpunkt.\n\n# Urlaub\nAnträge per Klick.\n\n# Allgemein\nKalender oben rechts.");
+  // Textfeld wieder einlesen ergibt dieselben Punkte
+  assert.deepEqual(punkteAusText(punkteAlsText(p)), p);
+  // Nur „Allgemein“: keine Überschrift
+  assert.deepEqual(punkteFuer(infos, []), []);
+  assert.deepEqual(punkteFuer(versionenFuerAuswahl([e("1.13.0", "03.12.2026", { mail: ["Eins."] })]), ["1.13.0"]), ["Eins."]);
+});
+
+test("Überschriften im Textfeld: #, ## und Leerzeichen werden vereinheitlicht, leere # fallen weg", () => {
+  assert.deepEqual(punkteAusText("##Abnahme\n• Eins\n#   \n  # Allgemein \n- Zwei"), ["# Abnahme", "Eins", "# Allgemein", "Zwei"]);
+});
+
+test("Echter Changelog: Abnahme-Punkte ab 1.11.1 haben den Bereich Abnahme", () => {
+  const infos = versionenFuerAuswahl(CHANGELOG);
+  const p = punkteFuer(infos, infos.map((i) => i.version));
+  assert.equal(p[0], "# Abnahme");
+  assert.ok(p.includes("# Allgemein"));
+  assert.ok(!p.some((z) => z.startsWith("Abnahme: ")), "„Abnahme:“ steht schon in der Überschrift");
+});
+
+test("Version abwählen: ihre Punkte gehen raus, Überschriften ohne Punkte entfallen", () => {
+  const log: ChangelogEntry[] = [
+    e("1.14.0", "03.12.2026", { mail: [] }),
+    e("1.13.0", "03.12.2026", { mail: [{ bereich: "Abnahme", text: "Nachträge mit Nummer." }, "Kalender oben rechts."] }),
+    e("1.12.0", "02.12.2026", { mail: [{ bereich: "Urlaub", text: "Anträge per Klick." }, { bereich: "Abnahme", text: "Fotos am Prüfpunkt." }] }),
+    e("1.11.6", "01.12.2026", { mail: ["Alt."] }),
+  ];
+  const infos = versionenFuerAuswahl(log);
+  // Letzter Versand 1.11.6 → alle Versionen danach in einer Mail
+  const auswahl = standardAuswahl(infos, ["1.11.6"]);
+  assert.deepEqual(auswahl, ["1.14.0", "1.13.0", "1.12.0"]);
+  assert.deepEqual(punkteFuer(infos, auswahl), ["# Abnahme", "Nachträge mit Nummer.", "Fotos am Prüfpunkt.", "# Urlaub", "Anträge per Klick.", "# Allgemein", "Kalender oben rechts."]);
+  // 1.12.0 abwählen: Urlaub-Überschrift entfällt, Abnahme bleibt mit dem verbliebenen Punkt
+  assert.deepEqual(punkteFuer(infos, ["1.14.0", "1.13.0"]), ["# Abnahme", "Nachträge mit Nummer.", "# Allgemein", "Kalender oben rechts."]);
+  // Nur 1.12.0: kein Allgemein-Abschnitt
+  assert.deepEqual(punkteFuer(infos, ["1.12.0"]), ["# Urlaub", "Anträge per Klick.", "# Abnahme", "Fotos am Prüfpunkt."]);
+  // Nur Version ohne Mailpunkte: leer
+  assert.deepEqual(punkteFuer(infos, ["1.14.0"]), []);
 });

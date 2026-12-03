@@ -3,12 +3,14 @@
  *
  *   Hallo {Vorname},
  *   in der Schlutte hat sich Folgendes geändert:
+ *   Abnahme            (Überschrift wie eingegeben, wenn die Punkte „# Bereich“-Zeilen enthalten)
  *   • {Punkt}
  *   [In der Schlutte ansehen]
  *   Fragen? Einfach auf diese Mail antworten.
  *   {Vorname Nachname des Absenders}
  */
-import { baueMailHtml } from "../mail/layout.ts";
+import { baueMailHtml, type MailAbschnitt } from "../mail/layout.ts";
+import { istUeberschrift } from "./entwurf.ts";
 
 export type UpdateMailInhalt = {
   betreff: string;
@@ -32,10 +34,26 @@ export function anrede(vorname: string | null | undefined): string {
   return v ? `Hallo ${v},` : "Hallo,";
 }
 
+/** Punkte (mit „# Bereich“-Zeilen) → Abschnitte. Leere Abschnitte fallen weg; Punkte vor der ersten Überschrift ohne Titel. */
+export function gliedere(punkte: readonly string[]): MailAbschnitt[] {
+  const out: MailAbschnitt[] = [];
+  let aktuell: MailAbschnitt = { punkte: [] };
+  for (const roh of punkte) {
+    const p = roh.trim();
+    if (!p) continue;
+    if (istUeberschrift(p)) {
+      if (aktuell.punkte.length) out.push(aktuell);
+      aktuell = { titel: p.replace(/^#+\s*/, "").trim() || undefined, punkte: [] };
+    } else aktuell.punkte.push(p);
+  }
+  if (aktuell.punkte.length) out.push(aktuell);
+  return out;
+}
+
 /** Prüft den Entwurf vor dem Senden; Rückgabe = Fehlertext oder null. */
 export function pruefeInhalt(i: UpdateMailInhalt): string | null {
   if (!i.betreff.trim()) return "Bitte einen Betreff eingeben.";
-  if (!i.punkte.some((p) => p.trim())) return "Die Mail hat keine Punkte. Bitte mindestens einen Punkt eintragen.";
+  if (!gliedere(i.punkte).length) return "Die Mail hat keine Punkte. Bitte mindestens einen Punkt eintragen.";
   if (!i.absenderName.trim()) return "Absendername fehlt.";
   return null;
 }
@@ -44,7 +62,7 @@ export function baueUpdateMail(
   i: UpdateMailInhalt,
   opt: { vorname?: string | null; basisUrl: string; test?: boolean }
 ): { subject: string; text: string; html: string } {
-  const punkte = i.punkte.map((p) => p.trim()).filter(Boolean);
+  const abschnitte = gliedere(i.punkte);
   const einleitung = i.einleitung.trim();
   const link = updateLink(opt.basisUrl);
   const hallo = anrede(opt.vorname);
@@ -53,7 +71,11 @@ export function baueUpdateMail(
     hallo,
     "",
     ...(einleitung ? [einleitung, ""] : []),
-    ...punkte.map((p) => `• ${p}`),
+    ...abschnitte.flatMap((a, n) => [
+      ...(n > 0 ? [""] : []),
+      ...(a.titel ? [a.titel] : []),
+      ...a.punkte.map((p) => `• ${p}`),
+    ]),
     "",
     `${LINK_LABEL}: ${link}`,
     "",
@@ -67,7 +89,7 @@ export function baueUpdateMail(
     sprache: "de",
     anrede: hallo,
     absaetze: einleitung ? [einleitung] : [],
-    punkte,
+    abschnitte,
     link,
     linkLabel: LINK_LABEL,
     kontakt: FRAGEN,

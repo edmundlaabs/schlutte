@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { baueUpdateMail, inhaltAlsText, pruefeInhalt, updateLink, type UpdateMailInhalt } from "./mail.ts";
+import { baueUpdateMail, gliedere, inhaltAlsText, pruefeInhalt, updateLink, type UpdateMailInhalt } from "./mail.ts";
+import { punkteAusText } from "./entwurf.ts";
 
 const i: UpdateMailInhalt = { betreff: "Schlutte – was ist neu (03.12.2026)", einleitung: "in der Schlutte hat sich Folgendes geändert:", punkte: ["Eins <b>", "Zwei"], absenderName: "Eddy Laabs" };
 
@@ -30,4 +31,28 @@ test("Prüfung und gespeicherter Text", () => {
   assert.match(pruefeInhalt({ ...i, betreff: "" }) ?? "", /Betreff/);
   assert.ok(inhaltAlsText(i).startsWith("Hallo {Vorname},"));
   assert.equal(updateLink("https://a.de///"), "https://a.de/feedback#update-info");
+});
+
+test("Abschnitte mit Überschrift in Text und HTML", () => {
+  const g: UpdateMailInhalt = { ...i, punkte: ["# Abnahme", "Eins", "Zwei", "# Leer", "# Allgemein", "Drei"] };
+  assert.deepEqual(gliedere(g.punkte), [{ titel: "Abnahme", punkte: ["Eins", "Zwei"] }, { titel: "Allgemein", punkte: ["Drei"] }]);
+  const m = baueUpdateMail(g, { vorname: "Anna", basisUrl: "https://x.de" });
+  assert.match(m.text, /\nAbnahme\n• Eins\n• Zwei\n\nAllgemein\n• Drei\n/);
+  assert.match(m.html, />Abnahme</);
+  assert.ok(m.html.indexOf(">Abnahme<") < m.html.indexOf("Eins") && m.html.indexOf("Zwei") < m.html.indexOf(">Allgemein<"));
+  assert.doesNotMatch(m.html, />Leer</);
+  // Nur Überschriften, keine Punkte → nicht sendbar
+  assert.match(pruefeInhalt({ ...i, punkte: ["# Abnahme"] }) ?? "", /keine Punkte/);
+});
+
+test("Bearbeitete Überschrift landet exakt so in Mail und Verlauf", () => {
+  const g: UpdateMailInhalt = { ...i, punkte: punkteAusText("# iPad-Tipps & Abnahme\nEins\n\n## Für alle\nZwei") };
+  assert.deepEqual(g.punkte, ["# iPad-Tipps & Abnahme", "Eins", "# Für alle", "Zwei"]);
+  const m = baueUpdateMail(g, { vorname: "Anna", basisUrl: "https://x.de" });
+  assert.match(m.text, /\niPad-Tipps & Abnahme\n• Eins\n\nFür alle\n• Zwei\n/);
+  assert.match(m.html, />iPad-Tipps &amp; Abnahme</);
+  assert.match(m.html, />Für alle</);
+  assert.doesNotMatch(m.html, /text-transform:uppercase/);
+  // Verlauf (update_mailings.text) = dieselbe Textfassung
+  assert.match(inhaltAlsText(g), /\niPad-Tipps & Abnahme\n• Eins\n\nFür alle\n• Zwei\n/);
 });

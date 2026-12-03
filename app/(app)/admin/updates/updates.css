@@ -64,6 +64,9 @@
 .upd-meta dd { margin: 0; overflow-wrap: anywhere; }
 .upd-iframe { width: 100%; height: min(70dvh, 760px); border: 1px solid var(--border-strong); background: #F6F2EA; }
 
+.upd-empf-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.upd-empf-kopf .upd-h3 { margin: 0; }
+.upd-alle { min-height: 44px; }
 .upd-empf { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
 .upd-empf li { border-bottom: 1px solid var(--border); }
 .upd-empf label, .upd-empf.is-aus li { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 14px; flex-wrap: wrap; padding: 4px 0; }
