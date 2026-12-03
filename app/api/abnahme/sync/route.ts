@@ -90,14 +90,17 @@ export async function POST(request: Request) {
   // wenn das Gerät (noch) keinen kennt (Originale laufen über /api/abnahme/original).
   for (const [table, list] of [["abnahme_fotos", rows.fotos], ["abnahme_objektfotos", rows.objektfotos ?? []]] as const) {
     if (!list.length) continue;
-    const ex = await supabase.from(table).select("id,path_original,path_thumb").eq("protokoll_id", doc.id);
+    const ex = await supabase.from(table).select("*").eq("protokoll_id", doc.id);
     if (ex.error) return fail(table, ex.error.message);
-    const alt = new Map((ex.data ?? []).map((r) => [r.id as string, r]));
+    const alt = new Map(((ex.data ?? []) as Record<string, unknown>[]).map((r) => [r.id as string, r]));
     for (const r of list) {
       const a = alt.get(r.id as string);
       if (!a) continue;
       if (!r.path_original && a.path_original) r.path_original = a.path_original;
       if (!r.path_thumb && a.path_thumb) r.path_thumb = a.path_thumb;
+      // 1.12.0: Prüfpunkt-Zuordnung nicht durch einen Gerätestand ohne das Feld verlieren.
+      const altPunkt = (a as Record<string, unknown>).pruefpunkt_id;
+      if (table === "abnahme_objektfotos" && !("pruefpunkt_id" in r) && altPunkt) r.pruefpunkt_id = altPunkt;
     }
   }
 

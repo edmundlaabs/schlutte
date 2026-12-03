@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import { hatOffeneOriginale, ladeOriginaleHoch } from "./fotos";
 import {
   alleDokumente, BildFehltFehler, blobBytes, blobInfosDesDokuments, geraeteId, holeBlob, holeDokument, loescheDokument,
-  markiereHochgeladen, setMeta, speichereBlob, speichereDokument, type LokalesDokument,
+  getMeta, markiereHochgeladen, setMeta, speichereBlob, speichereDokument, type LokalesDokument,
 } from "./db";
 import { fordereDauerhaftenSpeicher, precacheShell } from "./sw-register";
 import type { ProtokollDoc, RegieDoc } from "../types";
@@ -77,6 +77,10 @@ export async function ladeFuerBaustelle(typ: "abnahme" | "regie", id: string, fo
   await setMeta("me", res.me);
   await setMeta("vorlagen", res.vorlagen);
   await setMeta("employees", res.employees);
+  if (Array.isArray(res.pruefpunkteHaeufig)) {
+    await setMeta("pruefpunkteHaeufig", res.pruefpunkteHaeufig);
+    await setMeta("pruefpunkteHaeufigAt", Date.now());
+  }
 
   if (typ === "abnahme") {
     const doc = res.doc as ProtokollDoc;
@@ -234,14 +238,32 @@ async function syncDokumentIntern(id: string): Promise<SyncErgebnis> {
   return { ok: true };
 }
 
+/** Prüfpunkt-Vorschläge (häufigste Texte aller Protokolle) höchstens stündlich beim Sync auffrischen; offline bleibt die letzte Liste. */
+async function aktualisierePruefpunktVorschlaege(): Promise<void> {
+  const zuletzt = (await getMeta<number>("pruefpunkteHaeufigAt")) ?? 0;
+  if (Date.now() - zuletzt < 60 * 60 * 1000) return;
+  try {
+    const res = await fetch("/api/abnahme/pruefpunkte-haeufig");
+    if (!res.ok || res.redirected) return;
+    const json = (await res.json().catch(() => null)) as { ok?: boolean; liste?: unknown } | null;
+    if (!json?.ok || !Array.isArray(json.liste)) return;
+    await setMeta("pruefpunkteHaeufig", json.liste);
+    await setMeta("pruefpunkteHaeufigAt", Date.now());
+  } catch {
+    /* offline oder Fehler: alte Liste bleibt */
+  }
+}
+
 export async function syncAlle(): Promise<void> {
   if (laeuft || !istOnline()) return;
   laeuft = true;
   try {
-    for (const d of await alleDokumente()) {
+    const dokumente = await alleDokumente();
+    for (const d of dokumente) {
       if (d.konflikt && !d.archiv) continue; // wartet auf den Abgleich
       if (d.dirty || d.zustand !== "synchronisiert") await syncDokument(d.id);
     }
+    if (dokumente.some((d) => d.typ === "abnahme")) await aktualisierePruefpunktVorschlaege();
   } finally {
     laeuft = false;
   }

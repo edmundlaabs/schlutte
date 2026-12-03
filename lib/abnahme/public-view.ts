@@ -1,5 +1,5 @@
 import type { Mangel, Position, ProtokollDoc, PruefStatus, Raum, Unterschrift } from "./types.ts";
-import { fortschritt, findeUnterschrift, mangelArt, positionStatus, relevantePositionen, type MangelArt } from "./logic.ts";
+import { fortschritt, findeUnterschrift, mangelArt, objektFotosVon, positionStatus, relevantePositionen, type MangelArt } from "./logic.ts";
 import { pfadOriginal, pfadVorschau } from "./foto-pfade.ts";
 
 /**
@@ -7,8 +7,8 @@ import { pfadOriginal, pfadVorschau } from "./foto-pfade.ts";
  * keine E-Mail-Adressen, keine Speicherpfade (Bilder kommen als kurzlebige Signed URLs).
  */
 export type PublicFoto = { id: string; vorschau: string | null; original: string | null; breite: number; hoehe: number; caption: string };
-export type PublicMangel = { nr: string; art: MangelArt; raum: string; position: string; text: string; frist: string; erledigt: boolean; fotos: PublicFoto[] };
-export type PublicPruefpunkt = { text: string; status: PruefStatus };
+export type PublicMangel = { nr: string; art: MangelArt; raum: string; position: string; pruefpunkt: string; text: string; frist: string; erledigt: boolean; fotos: PublicFoto[] };
+export type PublicPruefpunkt = { text: string; status: PruefStatus; fotos: PublicFoto[] };
 export type PublicPosition = {
   nr: string; titel: string; menge: string; einheit: string; langtext: string; bemerkung: string;
   status: PruefStatus; pruefpunkte: PublicPruefpunkt[]; fotos: PublicFoto[];
@@ -52,8 +52,10 @@ export function baueModell(doc: ProtokollDoc, signed: Record<string, string>, ha
   const maengel: PublicMangel[] = maengelSortiert.map((m) => {
     const p = doc.positionen.find((x) => x.id === m.positionId);
     const nr = mangelNr(m);
+    const k = p?.pruefpunkte.find((x) => x.id === m.pruefpunktId);
     return {
-      nr, art: mangelArt(doc, m), raum: raumName(m.raumId ?? p?.raumId ?? null), position: posTitel(p), text: m.text, frist: m.frist, erledigt: Boolean(m.erledigtAt),
+      nr, art: mangelArt(doc, m), raum: raumName(m.raumId ?? p?.raumId ?? null), position: posTitel(p),
+      pruefpunkt: k ? (doc.sprache === "en" ? k.textEn || k.textDe : k.textDe) : "", text: m.text, frist: m.frist, erledigt: Boolean(m.erledigtAt),
       fotos: doc.fotos.filter((f) => f.mangelId === m.id).map((f, i) => ({
         id: f.id, vorschau: url(pfadVorschau(f)), original: url(pfadOriginal(f)), breite: f.breite, hoehe: f.hoehe,
         caption: `${nr}.${i + 1} · ${m.text}`,
@@ -61,14 +63,20 @@ export function baueModell(doc: ProtokollDoc, signed: Record<string, string>, ha
     };
   });
 
+  // Objektfotos: an der Position (pruefpunktId leer) oder seit 1.12.0 an einem Prüfpunkt – dann direkt unter diesem.
+  const objektFotos = (p: Position, raum: Raum, pruefpunktId: string | null, zusatz: string): PublicFoto[] =>
+    objektFotosVon(doc, p.id, pruefpunktId).map((f) => ({
+      id: f.id, vorschau: url(pfadVorschau(f)), original: url(pfadOriginal(f)), breite: f.breite, hoehe: f.hoehe,
+      caption: `${raum.name} · ${posTitel(p)}${zusatz ? ` · ${zusatz}` : ""}`,
+    }));
   const posModell = (p: Position, raum: Raum): PublicPosition => ({
     nr: p.nr, titel: p.titel, menge: p.menge, einheit: p.einheit, langtext: p.langtext, bemerkung: p.bemerkung,
     status: positionStatus(p),
-    pruefpunkte: p.pruefpunkte.map((k) => ({ text: doc.sprache === "en" ? k.textEn || k.textDe : k.textDe, status: k.status })),
-    fotos: (doc.objektFotos ?? []).filter((f) => f.positionId === p.id).map((f) => ({
-      id: f.id, vorschau: url(pfadVorschau(f)), original: url(pfadOriginal(f)), breite: f.breite, hoehe: f.hoehe,
-      caption: `${raum.name} · ${posTitel(p)}`,
-    })),
+    pruefpunkte: p.pruefpunkte.map((k) => {
+      const text = doc.sprache === "en" ? k.textEn || k.textDe : k.textDe;
+      return { text, status: k.status, fotos: objektFotos(p, raum, k.id, text) };
+    }),
+    fotos: objektFotos(p, raum, null, ""),
   });
 
   const raeume: PublicRaum[] = doc.raeume
@@ -95,7 +103,10 @@ export function baueModell(doc: ProtokollDoc, signed: Record<string, string>, ha
     raeume, maengel,
     schluss: [...sig(findeUnterschrift(doc, "schluss_kunde", null), "kunde"), ...sig(findeUnterschrift(doc, "schluss_mitarbeiter", null), "mitarbeiter")],
     hatPdf,
-    objektFotoAnzahl: raeume.reduce((n, r) => n + r.positionen.reduce((m, p) => m + p.fotos.length, 0), 0),
+    objektFotoAnzahl: raeume.reduce(
+      (n, r) => n + r.positionen.reduce((m, p) => m + p.fotos.length + p.pruefpunkte.reduce((a, k) => a + k.fotos.length, 0), 0),
+      0,
+    ),
     maengelFotoAnzahl: maengel.reduce((n, m) => n + m.fotos.length, 0),
   };
 }

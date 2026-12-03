@@ -19,7 +19,10 @@ export function demoModell(): PublicModell {
   const pos = (n: number, titel: string, mit: number): PublicPosition => ({
     nr: String(n), titel, menge: "1", einheit: "Stk", langtext: n === 1 ? "Korpus Eiche furniert, Fronten matt lackiert, Griffe Messing gebürstet." : "", bemerkung: "",
     status: n === 2 ? "mangel" : n === 3 ? "fehlt" : "io",
-    pruefpunkte: [{ text: "Oberfläche", status: n === 2 ? "mangel" : n === 3 ? "fehlt" : "io" }, { text: "Funktion", status: "io" }],
+    pruefpunkte: [
+      { text: "Oberfläche", status: n === 2 ? "mangel" : n === 3 ? "fehlt" : "io", fotos: n === 2 ? [foto(80, `Küche · ${n} ${titel} · Oberfläche`)] : [] },
+      { text: "Funktion", status: "io", fotos: [] },
+    ],
     fotos: Array.from({ length: mit }, (_, k) => foto(n * 10 + k, `Küche · ${n} ${titel}`)),
   });
   const positionen = [pos(1, "Hochschrank", 6), pos(2, "Unterschrank Spüle", 4), pos(3, "Arbeitsplatte", 3), pos(4, "Wandboard", 2), pos(5, "Auszug", 2), pos(6, "Sockel", 1)];
@@ -32,10 +35,10 @@ export function demoModell(): PublicModell {
       ausgeblendet: [{ ...pos(7, "Mehrpreis Lieferung", 0), nr: "7", pruefpunkte: [], status: "io" }],
     }],
     maengel: [{
-      nr: "M1", art: "mangel", raum: "Küche", position: "2 Unterschrank Spüle", text: "Kratzer an der Front links, bitte nacharbeiten.", frist: "2026-12-15", erledigt: false,
+      nr: "M1", art: "mangel", raum: "Küche", position: "2 Unterschrank Spüle", pruefpunkt: "Oberfläche", text: "Kratzer an der Front links, bitte nacharbeiten.", frist: "2026-12-15", erledigt: false,
       fotos: [foto(901, "M1.1 · Kratzer an der Front links"), foto(902, "M1.2 · Kratzer an der Front links")],
     }, {
-      nr: "M2", art: "fehlt", raum: "Küche", position: "3 Arbeitsplatte", text: "Fehlt", frist: "2026-12-20", erledigt: false, fotos: [],
+      nr: "M2", art: "fehlt", raum: "Küche", position: "3 Arbeitsplatte", pruefpunkt: "", text: "Fehlt", frist: "2026-12-20", erledigt: false, fotos: [],
     }],
     schluss: [
       { name: "Erika Demo", rolle: "Kunde", zeitpunkt: "2026-11-27T10:00:00Z", bild: null, titel: "kunde" },

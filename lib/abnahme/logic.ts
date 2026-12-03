@@ -24,8 +24,16 @@ function mitStatus(pos: Position): Position {
   return { ...pos, status: positionStatus(pos) };
 }
 
+/** Erster Mangel eines Punkts (bis 1.11 gab es genau einen je Position/Prüfpunkt). */
 export function findeMangel(doc: ProtokollDoc, ref: ItemRef): Mangel | undefined {
-  return doc.maengel.find((m) => m.positionId === ref.positionId && m.pruefpunktId === ref.pruefpunktId);
+  return maengelVon(doc, ref)[0];
+}
+
+/** Alle Mängel (bzw. „fehlt“-Einträge) eines Punkts, nach Nummer sortiert. Seit 1.12.0 sind mehrere je Prüfpunkt möglich. */
+export function maengelVon(doc: ProtokollDoc, ref: ItemRef): Mangel[] {
+  return doc.maengel
+    .filter((m) => m.positionId === ref.positionId && (m.pruefpunktId ?? null) === (ref.pruefpunktId ?? null))
+    .sort((a, b) => a.sort - b.sort);
 }
 
 function neueMangelNr(doc: ProtokollDoc): number {
@@ -53,11 +61,12 @@ export function setzeStatus(
   ref: ItemRef,
   status: Exclude<PruefStatus, MangelArt>
 ): { doc: ProtokollDoc; entfernteFotos: string[] } {
-  const mangel = findeMangel(doc, ref);
+  // Alle Mängel des Punkts entfallen (seit 1.12.0 können es mehrere sein).
+  const ids = new Set(maengelVon(doc, ref).map((m) => m.id));
   let next = mitItemStatus(doc, ref, status);
-  const entfernte = mangel ? next.fotos.filter((f) => f.mangelId === mangel.id).map((f) => f.id) : [];
-  if (mangel) {
-    next = { ...next, maengel: next.maengel.filter((m) => m.id !== mangel.id), fotos: next.fotos.filter((f) => f.mangelId !== mangel.id) };
+  const entfernte = next.fotos.filter((f) => ids.has(f.mangelId)).map((f) => f.id);
+  if (ids.size) {
+    next = { ...next, maengel: next.maengel.filter((m) => !ids.has(m.id)), fotos: next.fotos.filter((f) => !ids.has(f.mangelId)) };
   }
   return { doc: next, entfernteFotos: entfernte };
 }
@@ -65,11 +74,13 @@ export function setzeStatus(
 /**
  * Legt einen Mangel (oder „fehlt“) an oder aktualisiert ihn. Beim Mangel ist die Bemerkung Pflicht, bei „fehlt“ optional;
  * ohne Text wird „Fehlt“ / „Missing“ gespeichert (die Datenbank verlangt einen nicht-leeren Text).
+ * `eingabe.id`: bestehenden Mangel genau dieser ID ändern bzw. – wenn es ihn noch nicht gibt – einen weiteren Mangel mit
+ * dieser ID anlegen (seit 1.12.0: mehrere Mängel je Prüfpunkt). Ohne ID wird wie bisher der erste Mangel geändert.
  */
 export function setzeMangel(
   doc: ProtokollDoc,
   ref: ItemRef,
-  eingabe: { text: string; frist: string; verantwortlich?: Verantwortlich | null; verantwortlichFirma?: string },
+  eingabe: { id?: string; text: string; frist: string; verantwortlich?: Verantwortlich | null; verantwortlichFirma?: string },
   art: MangelArt = "mangel"
 ): ProtokollDoc {
   let text = eingabe.text.trim();
@@ -77,7 +88,7 @@ export function setzeMangel(
   if (!text) text = doc.sprache === "en" ? "Missing" : "Fehlt";
   const pos = doc.positionen.find((p) => p.id === ref.positionId);
   if (!pos) throw new Error("Position nicht gefunden.");
-  const vorhanden = findeMangel(doc, ref);
+  const vorhanden = eingabe.id ? maengelVon(doc, ref).find((m) => m.id === eingabe.id) : findeMangel(doc, ref);
   // Verantwortlich nur setzen, wenn angegeben (ältere Aufrufer lassen den Wert unberührt).
   const verantw: Partial<Mangel> = eingabe.verantwortlich === undefined ? {} : {
     verantwortlich: eingabe.verantwortlich,
@@ -88,7 +99,7 @@ export function setzeMangel(
     : [
         ...doc.maengel,
         {
-          id: crypto.randomUUID(), raumId: pos.raumId, positionId: ref.positionId, pruefpunktId: ref.pruefpunktId,
+          id: eingabe.id ?? crypto.randomUUID(), raumId: pos.raumId, positionId: ref.positionId, pruefpunktId: ref.pruefpunktId,
           sort: neueMangelNr(doc), text, frist: eingabe.frist, erledigtAt: null, ...verantw,
         },
       ];
@@ -104,7 +115,9 @@ export function loescheMangel(doc: ProtokollDoc, mangelId: string): { doc: Proto
   if (!m) throw new Error("Mangel nicht gefunden.");
   const entfernte = doc.fotos.filter((f) => f.mangelId === m.id).map((f) => f.id);
   let next: ProtokollDoc = { ...doc, maengel: doc.maengel.filter((x) => x.id !== m.id), fotos: doc.fotos.filter((f) => f.mangelId !== m.id) };
-  if (m.positionId) next = mitItemStatus(next, { positionId: m.positionId, pruefpunktId: m.pruefpunktId }, "offen");
+  // Gibt es am Punkt noch weitere Mängel, bleibt der Status; sonst zurück auf „offen“.
+  const ref = m.positionId ? { positionId: m.positionId, pruefpunktId: m.pruefpunktId } : null;
+  if (ref && maengelVon(next, ref).length === 0) next = mitItemStatus(next, ref, "offen");
   return { doc: next, entfernteFotos: entfernte };
 }
 
@@ -310,14 +323,16 @@ export function fuegePruefpunktHinzu(doc: ProtokollDoc, positionId: string, text
 }
 
 export function entfernePruefpunkt(doc: ProtokollDoc, positionId: string, pruefpunktId: string): { doc: ProtokollDoc; entfernteFotos: string[] } {
-  const mangel = findeMangel(doc, { positionId, pruefpunktId });
-  const entfernte = mangel ? doc.fotos.filter((f) => f.mangelId === mangel.id).map((f) => f.id) : [];
+  const ids = new Set(maengelVon(doc, { positionId, pruefpunktId }).map((m) => m.id));
+  const entfernte = doc.fotos.filter((f) => ids.has(f.mangelId)).map((f) => f.id);
   return {
     entfernteFotos: entfernte,
     doc: {
       ...doc,
-      maengel: mangel ? doc.maengel.filter((m) => m.id !== mangel.id) : doc.maengel,
-      fotos: mangel ? doc.fotos.filter((f) => f.mangelId !== mangel.id) : doc.fotos,
+      maengel: doc.maengel.filter((m) => !ids.has(m.id)),
+      fotos: doc.fotos.filter((f) => !ids.has(f.mangelId)),
+      // Objektfotos des Prüfpunkts bleiben an der Position (wie „on delete set null“ in der Datenbank).
+      ...(doc.objektFotos ? { objektFotos: doc.objektFotos.map((f) => (f.pruefpunktId === pruefpunktId ? { ...f, pruefpunktId: null } : f)) } : {}),
       positionen: doc.positionen.map((p) => (p.id === positionId ? mitStatus({ ...p, pruefpunkte: p.pruefpunkte.filter((k) => k.id !== pruefpunktId) }) : p)),
     },
   };
@@ -374,16 +389,47 @@ export function entferneRaum(doc: ProtokollDoc, raumId: string): { doc: Protokol
   };
 }
 
-/** Objektfotos einer Position. */
-export const objektFotosVon = (doc: ProtokollDoc, positionId: string) => (doc.objektFotos ?? []).filter((f) => f.positionId === positionId);
+/**
+ * Objektfotos einer Position. Ohne `pruefpunktId`-Argument: alle Fotos der Position. Mit `null`: nur die Fotos an der
+ * Position selbst (ohne Prüfpunkt oder mit nicht mehr vorhandenem Prüfpunkt). Mit ID: nur die Fotos dieses Prüfpunkts.
+ */
+export function objektFotosVon(doc: ProtokollDoc, positionId: string, pruefpunktId?: string | null) {
+  const alle = (doc.objektFotos ?? []).filter((f) => f.positionId === positionId);
+  if (pruefpunktId === undefined) return alle;
+  if (pruefpunktId) return alle.filter((f) => f.pruefpunktId === pruefpunktId);
+  const punkte = new Set(doc.positionen.find((p) => p.id === positionId)?.pruefpunkte.map((k) => k.id) ?? []);
+  return alle.filter((f) => !f.pruefpunktId || !punkte.has(f.pruefpunktId));
+}
 
-/** Fügt ein Objektfoto an einer Position hinzu (das Bild selbst liegt als Blob lokal). */
-export function fuegeObjektFotoHinzu(doc: ProtokollDoc, positionId: string, foto: { id: string; breite: number; hoehe: number }): ProtokollDoc {
-  if (!doc.positionen.some((p) => p.id === positionId)) throw new Error("Position nicht gefunden.");
+/** Fügt ein Objektfoto an einer Position (optional an einem ihrer Prüfpunkte) hinzu; das Bild selbst liegt als Blob lokal. */
+export function fuegeObjektFotoHinzu(doc: ProtokollDoc, positionId: string, foto: { id: string; breite: number; hoehe: number }, pruefpunktId: string | null = null): ProtokollDoc {
+  const pos = doc.positionen.find((p) => p.id === positionId);
+  if (!pos) throw new Error("Position nicht gefunden.");
+  if (pruefpunktId && !pos.pruefpunkte.some((k) => k.id === pruefpunktId)) throw new Error("Prüfpunkt nicht gefunden.");
   return {
     ...doc,
-    objektFotos: [...(doc.objektFotos ?? []), { id: foto.id, positionId, path: null, breite: foto.breite, hoehe: foto.hoehe, aufgenommenAt: new Date().toISOString() }],
+    objektFotos: [
+      ...(doc.objektFotos ?? []),
+      { id: foto.id, positionId, pruefpunktId, path: null, breite: foto.breite, hoehe: foto.hoehe, aufgenommenAt: new Date().toISOString() },
+    ],
   };
+}
+
+/**
+ * Dupliziert eine Position direkt darunter im selben Raum: nächste freie N-Nummer, Titel/Menge/Einheit/Beschreibung und
+ * alle Prüfpunkt-Texte werden kopiert; Status, Mängel, Fotos und Bemerkungen nicht. Liefert die ID der Kopie.
+ */
+export function duplizierePosition(doc: ProtokollDoc, positionId: string): { doc: ProtokollDoc; neuId: string } {
+  const i = doc.positionen.findIndex((p) => p.id === positionId);
+  if (i < 0) throw new Error("Position nicht gefunden.");
+  const alt = doc.positionen[i];
+  const neuId = crypto.randomUUID();
+  const kopie: Position = mitStatus({
+    ...alt, id: neuId, nr: naechsteNr(doc), artikel: MANUELL, vorlageId: alt.vorlageId, relevant: true, status: "offen", bemerkung: "",
+    pruefpunkte: alt.pruefpunkte.map((k, j) => ({ id: crypto.randomUUID(), sort: j, textDe: k.textDe, textEn: k.textEn, status: "offen" as const, bemerkung: "" })),
+  });
+  const liste = [...doc.positionen.slice(0, i + 1), kopie, ...doc.positionen.slice(i + 1)].map((p, k) => ({ ...p, sort: k }));
+  return { doc: { ...doc, positionen: liste }, neuId };
 }
 
 export function entferneObjektFoto(doc: ProtokollDoc, fotoId: string): ProtokollDoc {

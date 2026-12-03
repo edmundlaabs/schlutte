@@ -3,18 +3,18 @@
 import { kommissionAnzeige } from "@/lib/abnahme/kommission";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ladeVorlagenLokal, useLokalesProtokoll } from "@/lib/abnahme/offline/store";
+import { ladePruefpunktVorschlaegeLokal, ladeVorlagenLokal, useLokalesProtokoll } from "@/lib/abnahme/offline/store";
 import { loescheBlob, speichereBlob } from "@/lib/abnahme/offline/db";
 import { verarbeiteFoto, speichereFotoBlobs } from "@/lib/abnahme/offline/fotos";
 import { neuerRaum } from "@/lib/abnahme/edit";
 import {
   fortschritt, findeMangel, mangelArt, positionStatus, raeumeNachEtage, raumReihenfolge,
   raumAlleIo, relevantePositionen, setzeMangel, setzeStatus, setzeUnterschrift, type ItemRef, type MangelArt,
-  loescheMangel, offenePunkte, naechsterOffenerPunkt, entfernePosition, entfernePruefpunkt, entferneRaum, entferneObjektFoto, fuegeObjektFotoHinzu, fuegePositionHinzu, fuegePruefpunktHinzu, aenderePositionDaten, verschiebePositionInRaum, objektFotosVon,
+  loescheMangel, offenePunkte, naechsterOffenerPunkt, entfernePosition, entfernePruefpunkt, entferneRaum, entferneObjektFoto, fuegeObjektFotoHinzu, fuegePositionHinzu, fuegePruefpunktHinzu, aenderePositionDaten, verschiebePositionInRaum, objektFotosVon, duplizierePosition, maengelVon,
 } from "@/lib/abnahme/logic";
 import { STATUS_LABEL } from "@/lib/abnahme/logic";
 import { hashFuer, nachbarView, viewAusHash, wischRichtung, type View } from "@/lib/abnahme/ansicht";
-import { pruefpunktVorschlaege } from "@/lib/abnahme/pruefpunkt-tags";
+import { englischFuerPruefpunkt, pruefpunktVorschlaege, type HaeufigerPruefpunkt } from "@/lib/abnahme/pruefpunkt-tags";
 import type { Position, ProtokollDoc, Raum, Vorlage } from "@/lib/abnahme/types";
 import { SignaturePad } from "../SignaturePad";
 import { BlobImg } from "./BlobImg";
@@ -27,7 +27,10 @@ import { WunschListe } from "./WunschListe";
 import { PositionDialog } from "./PositionDialog";
 import { KameraOverlay } from "./KameraOverlay";
 
-type MangelCtx = { ref: ItemRef; titel: string; art: MangelArt };
+/** `mangelId`: bestimmten Mangel bearbeiten bzw. (neue ID) einen weiteren Mangel am selben Punkt anlegen. */
+type MangelCtx = { ref: ItemRef; titel: string; art: MangelArt; mangelId?: string };
+/** Rückruf für den Mangel-Dialog aus Listen/Zeilen. */
+type OnMangel = (ref: ItemRef, titel: string, art: MangelArt, mangelId?: string) => void;
 type SigCtx = {
   bezug: "schluss_kunde" | "schluss_mitarbeiter";
   bezugId: string | null;
@@ -48,8 +51,12 @@ export function Protokollansicht({ id }: { id: string }) {
   const [scrollZiel, setScrollZiel] = useState<string | null>(null);
   const gestartet = useRef(false);
   const [vorlagen, setVorlagen] = useState<Vorlage[]>([]);
-  useEffect(() => { void ladeVorlagenLokal().then(setVorlagen); }, []);
-  const vorschlaege = useMemo(() => (doc ? pruefpunktVorschlaege(doc, vorlagen) : []), [doc, vorlagen]);
+  const [haeufig, setHaeufig] = useState<HaeufigerPruefpunkt[]>([]);
+  useEffect(() => {
+    void ladeVorlagenLokal().then(setVorlagen);
+    void ladePruefpunktVorschlaegeLokal().then(setHaeufig);
+  }, []);
+  const vorschlaege = useMemo(() => (doc ? pruefpunktVorschlaege(doc, haeufig, vorlagen) : []), [doc, haeufig, vorlagen]);
   // Schlüssel der Raum-IDs: die Ansicht wird neu aufgelöst, wenn sich die Räume ändern (nicht bei jeder Textänderung).
   const raumIds = doc?.raeume.map((r) => r.id).join("|") ?? "";
 
@@ -110,8 +117,8 @@ export function Protokollansicht({ id }: { id: string }) {
     }
     r.entfernteFotoIds.forEach((f) => void loescheBlob(f));
     aendere((d) => {
-      const n = setzeMangel(d, ctx.ref, { text: r.text, frist: r.frist, verantwortlich: r.verantwortlich, verantwortlichFirma: r.verantwortlichFirma }, ctx.art);
-      const m = findeMangel(n, ctx.ref)!;
+      const n = setzeMangel(d, ctx.ref, { id: ctx.mangelId, text: r.text, frist: r.frist, verantwortlich: r.verantwortlich, verantwortlichFirma: r.verantwortlichFirma }, ctx.art);
+      const m = (ctx.mangelId ? n.maengel.find((x) => x.id === ctx.mangelId) : undefined) ?? findeMangel(n, ctx.ref)!;
       return {
         ...n,
         fotos: [
@@ -166,7 +173,7 @@ export function Protokollansicht({ id }: { id: string }) {
   }
 
   /** Objektfotos (auch bei „i. O.“): komprimiert lokal speichern, der Sync lädt sie hoch. */
-  async function objektFotosHinzu(positionId: string, dateien: File[]) {
+  async function objektFotosHinzu(positionId: string, dateien: File[], pruefpunktId: string | null = null) {
     if (!doc) return;
     setHinweis("");
     try {
@@ -174,7 +181,7 @@ export function Protokollansicht({ id }: { id: string }) {
         const k = await verarbeiteFoto(datei);
         const fid = crypto.randomUUID();
         await speichereFotoBlobs(doc.id, fid, k);
-        aendere((d) => fuegeObjektFotoHinzu(d, positionId, { id: fid, breite: k.breite, hoehe: k.hoehe }));
+        aendere((d) => fuegeObjektFotoHinzu(d, positionId, { id: fid, breite: k.breite, hoehe: k.hoehe }, pruefpunktId));
       }
     } catch (e) {
       setHinweis(e instanceof Error ? e.message : "Das Foto konnte nicht gespeichert werden.");
@@ -224,12 +231,13 @@ export function Protokollansicht({ id }: { id: string }) {
     );
   }
 
+  const dialogMangel = mangelCtx ? (mangelCtx.mangelId ? doc.maengel.find((m) => m.id === mangelCtx.mangelId) : findeMangel(doc, mangelCtx.ref)) ?? null : null;
   const mangelDialog = mangelCtx && (
     <MangelDialog
       titel={mangelCtx.titel}
       art={mangelCtx.art}
-      mangel={findeMangel(doc, mangelCtx.ref) ?? null}
-      fotos={doc.fotos.filter((f) => f.mangelId === findeMangel(doc, mangelCtx.ref)?.id)}
+      mangel={dialogMangel}
+      fotos={dialogMangel ? doc.fotos.filter((f) => f.mangelId === dialogMangel.id) : []}
       komprimiere={(f) => verarbeiteFoto(f)}
       onCancel={() => setMangelCtx(null)}
       onSave={(r) => mangelSpeichern(mangelCtx, r)}
@@ -244,7 +252,7 @@ export function Protokollansicht({ id }: { id: string }) {
         const raumId = posRaum;
         setHinweis("");
         try {
-          const n = fuegePositionHinzu(doc, raumId, p);
+          const n = fuegePositionHinzu(doc, raumId, { ...p, pruefpunkte: p.pruefpunkte?.map((k) => ({ de: k.de, en: k.en || englischFuerPruefpunkt(k.de) })) });
           const neu = n.positionen[n.positionen.length - 1];
           aendere(() => n);
           // Die Ansicht bleibt auf diesem Raum (die ID wurde beim Öffnen festgehalten) und springt zur neuen Position.
@@ -355,7 +363,19 @@ export function Protokollansicht({ id }: { id: string }) {
           letzter={reihenfolge[reihenfolge.length - 1]?.id === aktuellerRaum.id}
           onItem={setzeItem}
           onNeuePosition={() => setPosRaum(aktuellerRaum.id)}
-          onNeuerPunkt={(pid, text) => sicher((d) => fuegePruefpunktHinzu(d, pid, text))}
+          onNeuerPunkt={(pid, text) => sicher((d) => fuegePruefpunktHinzu(d, pid, text, englischFuerPruefpunkt(text)))}
+          onDuplizieren={(pid) => {
+            setHinweis("");
+            try {
+              const r = duplizierePosition(doc, pid);
+              aendere(() => r.doc);
+              setScrollZiel(r.neuId);
+              // Positionsdialog der Kopie öffnen (Titel/Menge anpassen).
+              setPosBearbeiten(r.neuId);
+            } catch (e) {
+              setHinweis(e instanceof Error ? e.message : "Nicht möglich.");
+            }
+          }}
           onPunktWeg={(pid, kid) => {
             const r = entfernePruefpunkt(doc, pid, kid);
             r.entfernteFotos.forEach((f) => void loescheBlob(f));
@@ -375,7 +395,7 @@ export function Protokollansicht({ id }: { id: string }) {
           onObjektFotoWeg={objektFotoWeg}
           onPositionBearbeiten={(pid) => setPosBearbeiten(pid)}
           onPositionVerschieben={(pid, richtung) => aendere((d) => verschiebePositionInRaum(d, pid, richtung))}
-          onMangel={(ref, titel, art) => setMangelCtx({ ref, titel, art })}
+          onMangel={(ref, titel, art, mangelId) => setMangelCtx({ ref, titel, art, mangelId })}
           onMangelWeg={mangelLoeschen}
           onAlleIo={() => aendere((d) => raumAlleIo(d, aktuellerRaum.id))}
           onAlleIoZurueck={(refs) => aendere((d) => {
@@ -673,9 +693,10 @@ function StatusKnoepfe({
 
 function RaumSeite({
   doc, raum, gesperrt, dialogOffen, erster, letzter, onItem, onMangel, onMangelWeg, onAlleIo, onAlleIoZurueck, onWeiter, onAbschluss, onBemerkung, onNavigiere, vorschlaege,
-  onObjektFotos, onObjektFotoWeg, onRaumAendern, onRaumLoeschen, onNeuePosition, onNeuerPunkt, onPunktWeg, onPositionWeg, onPositionBearbeiten, onPositionVerschieben,
+  onObjektFotos, onObjektFotoWeg, onRaumAendern, onRaumLoeschen, onNeuePosition, onNeuerPunkt, onPunktWeg, onPositionWeg, onPositionBearbeiten, onPositionVerschieben, onDuplizieren,
 }: {
-  onObjektFotos: (positionId: string, dateien: File[]) => void;
+  onObjektFotos: (positionId: string, dateien: File[], pruefpunktId?: string | null) => void;
+  onDuplizieren: (positionId: string) => void;
   onObjektFotoWeg: (fotoId: string) => void;
   onRaumAendern: (patch: Partial<Raum>) => void;
   onRaumLoeschen: () => void;
@@ -693,7 +714,7 @@ function RaumSeite({
   erster: boolean;
   letzter: boolean;
   onItem: (ref: ItemRef, status: "io" | "nicht_pruefbar" | "offen") => void;
-  onMangel: (ref: ItemRef, titel: string, art: MangelArt) => void;
+  onMangel: OnMangel;
   onMangelWeg: (mangelId: string) => void;
   onAlleIo: () => void;
   onAlleIoZurueck: (refs: ItemRef[]) => void;
@@ -808,8 +829,9 @@ function RaumSeite({
             onNeuerPunkt={(text) => onNeuerPunkt(p.id, text)}
             onPunktWeg={(kid) => onPunktWeg(p.id, kid)}
             onPositionWeg={() => onPositionWeg(p.id)}
-            onObjektFotos={(dateien) => onObjektFotos(p.id, dateien)}
+            onObjektFotos={(dateien, kid) => onObjektFotos(p.id, dateien, kid ?? null)}
             onObjektFotoWeg={onObjektFotoWeg}
+            onDuplizieren={() => onDuplizieren(p.id)}
           />
         ))}
       </ul>
@@ -869,12 +891,12 @@ function RaumSeite({
   );
 }
 
-function FotoKnopf({ farbe, onDateien }: { farbe: "ok" | "pflicht" | "neutral"; onDateien: (d: File[]) => void }) {
+function FotoKnopf({ farbe, onDateien, klein, label = "Foto aufnehmen" }: { farbe: "ok" | "pflicht" | "neutral"; onDateien: (d: File[]) => void; klein?: boolean; label?: string }) {
   const [kamera, setKamera] = useState(false);
   const fallback = useRef<HTMLInputElement>(null);
   return (
-    <span className={`abn-cam is-${farbe}`}>
-      <button type="button" className="abn-cam-knopf" aria-label="Foto aufnehmen" title="Foto aufnehmen" onClick={() => setKamera(true)}>
+    <span className={`abn-cam is-${farbe}${klein ? " is-klein" : ""}`}>
+      <button type="button" className="abn-cam-knopf" aria-label={label} title={label} onClick={() => setKamera(true)}>
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></svg>
       </button>
       <input
@@ -902,10 +924,12 @@ function FotoKnopf({ farbe, onDateien }: { farbe: "ok" | "pflicht" | "neutral"; 
 }
 
 function PositionZeile({
-  doc, vorschlaege, pos, gesperrt, onItem, onMangel, onMangelWeg, onNeuerPunkt, onPunktWeg, onPositionWeg, onObjektFotos, onObjektFotoWeg, ersteImRaum, letzteImRaum, onBearbeiten, onVerschieben,
+  doc, vorschlaege, pos, gesperrt, onItem, onMangel, onMangelWeg, onNeuerPunkt, onPunktWeg, onPositionWeg, onObjektFotos, onObjektFotoWeg, ersteImRaum, letzteImRaum, onBearbeiten, onVerschieben, onDuplizieren,
 }: {
   vorschlaege: string[];
-  onObjektFotos: (dateien: File[]) => void;
+  /** Fotos vom Objekt; mit `pruefpunktId` am Prüfpunkt, sonst an der Position. */
+  onObjektFotos: (dateien: File[], pruefpunktId?: string | null) => void;
+  onDuplizieren: () => void;
   onObjektFotoWeg: (fotoId: string) => void;
   ersteImRaum: boolean;
   letzteImRaum: boolean;
@@ -918,7 +942,7 @@ function PositionZeile({
   pos: Position;
   gesperrt: boolean;
   onItem: (ref: ItemRef, status: "io" | "nicht_pruefbar" | "offen") => void;
-  onMangel: (ref: ItemRef, titel: string, art: MangelArt) => void;
+  onMangel: OnMangel;
   onMangelWeg: (mangelId: string) => void;
 }) {
   const status = positionStatus(pos);
@@ -927,11 +951,12 @@ function PositionZeile({
   const [neuerPunkt, setNeuerPunkt] = useState("");
   const [punktOffen, setPunktOffen] = useState(false);
   const [langOffen, setLangOffen] = useState(false);
-  const objektFotos = objektFotosVon(doc, pos.id);
+  const objektFotos = objektFotosVon(doc, pos.id, null);
+  const alleObjektFotos = objektFotosVon(doc, pos.id);
   const tags = vorschlaege.filter((t) => !pos.pruefpunkte.some((k) => k.textDe.trim().toLocaleLowerCase("de") === t.toLocaleLowerCase("de"))).slice(0, 16);
   const mitPunkten = pos.pruefpunkte.length > 0;
-  const fotoFehlt = status === "io" && objektFotos.length === 0;
-  const fotoText = objektFotos.length === 1 ? "Foto vorhanden" : objektFotos.length > 1 ? `${objektFotos.length} Fotos` : "";
+  const fotoFehlt = status === "io" && alleObjektFotos.length === 0;
+  const fotoText = alleObjektFotos.length === 1 ? "Foto vorhanden" : alleObjektFotos.length > 1 ? `${alleObjektFotos.length} Fotos` : "";
   const unterzeile: React.ReactNode[] = [];
   if (fotoText) unterzeile.push(<span key="foto">{fotoText}</span>);
   else if (fotoFehlt) unterzeile.push(<span key="foto" className="abn-messing">Foto fehlt</span>);
@@ -940,6 +965,7 @@ function PositionZeile({
   const menuEintraege = [
     { text: "Position bearbeiten", onClick: onBearbeiten },
     { text: "Prüfpunkt hinzufügen", onClick: () => setPunktOffen(true) },
+    { text: "Duplizieren", onClick: onDuplizieren },
     { text: "Nach oben", onClick: () => onVerschieben(-1), disabled: ersteImRaum },
     { text: "Nach unten", onClick: () => onVerschieben(1), disabled: letzteImRaum },
     { text: "Position löschen", gefahr: true, onClick: onPositionWeg },
@@ -1006,6 +1032,9 @@ function PositionZeile({
                     }}>×</button>
                   )}
                 </span>
+                {!gesperrt && (
+                  <FotoKnopf klein farbe={objektFotosVon(doc, pos.id, k.id).length > 0 ? "ok" : "neutral"} label={`Foto zu „${k.textDe}“ aufnehmen`} onDateien={(d) => onObjektFotos(d, k.id)} />
+                )}
                 <StatusKnoepfe
                   kompakt
                   klein
@@ -1016,6 +1045,18 @@ function PositionZeile({
                   onFehlt={() => onMangel(ref, `${pos.titel} – ${k.textDe}`, "fehlt")}
                   onNicht={() => onItem(ref, "nicht_pruefbar")}
                 />
+                {objektFotosVon(doc, pos.id, k.id).length > 0 && (
+                  <div className="abn-pp-fotos">
+                    {objektFotosVon(doc, pos.id, k.id).map((f) => (
+                      <span className="abn-objektfoto-item" key={f.id}>
+                        <BlobImg id={f.id} alt={`Foto ${k.textDe}`} className="abn-foto abn-mini" />
+                        {!gesperrt && (
+                          <button type="button" className="abn-objektfoto-weg" aria-label="Foto entfernen" title="Foto entfernen" onClick={() => onObjektFotoWeg(f.id)}>×</button>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </li>
             );
           })}
@@ -1058,24 +1099,42 @@ function PositionZeile({
         </div>
       )}
 
-      {mangelListe.map((m) => {
+      {mangelListe.map((m, i) => {
         const art = mangelArt(doc, m);
         const fotos = doc.fotos.filter((f) => f.mangelId === m.id);
+        const ref: ItemRef = { positionId: m.positionId!, pruefpunktId: m.pruefpunktId };
+        const geschwister = maengelVon(doc, ref);
+        const nr = geschwister.findIndex((x) => x.id === m.id) + 1;
+        const punkt = m.pruefpunktId ? pos.pruefpunkte.find((k) => k.id === m.pruefpunktId) : undefined;
+        const titel = punkt ? `${pos.titel} – ${punkt.textDe}` : pos.titel;
+        // „+ weiterer Mangel“ nach dem letzten Mangel eines Punkts (nur bei Mangel, nicht bei „fehlt“).
+        const letzterDesPunkts = !mangelListe.slice(i + 1).some((x) => x.pruefpunktId === m.pruefpunktId);
         return (
-          <div className={`abn-zeile-mangel abn-zeile-einzug${art === "fehlt" ? " is-fehlt" : ""}`} key={m.id}>
-            {fotos.length > 0 && (
-              <div className="abn-zeile-mangel-fotos">
-                {fotos.map((f) => <BlobImg key={f.id} id={f.id} alt="Foto zum Mangel" className="abn-foto abn-mini" />)}
+          <div key={m.id}>
+            <div className={`abn-zeile-mangel abn-zeile-einzug${art === "fehlt" ? " is-fehlt" : ""}`}>
+              {fotos.length > 0 && (
+                <div className="abn-zeile-mangel-fotos">
+                  {fotos.map((f) => <BlobImg key={f.id} id={f.id} alt="Foto zum Mangel" className="abn-foto abn-mini" />)}
+                </div>
+              )}
+              <div className="abn-zeile-mangel-text">
+                <p>
+                  <strong>{art === "fehlt" ? "Fehlt" : geschwister.length > 1 ? `Mangel ${nr}:` : "Mangel:"}</strong>
+                  {punkt && <span className="abn-zeile-mangel-punkt"> {punkt.textDe} ·</span>}
+                  {art === "fehlt" && /^(fehlt|missing)$/i.test(m.text.trim()) ? "" : <> {m.text}</>}
+                </p>
+                {m.frist && <p className="abn-zeile-frist">Frist {m.frist}</p>}
               </div>
-            )}
-            <div className="abn-zeile-mangel-text">
-              <p><strong>{art === "fehlt" ? "Fehlt" : "Mangel:"}</strong>{art === "fehlt" && /^(fehlt|missing)$/i.test(m.text.trim()) ? "" : <> {m.text}</>}</p>
-              {m.frist && <p className="abn-zeile-frist">Frist {m.frist}</p>}
+              {!gesperrt && (
+                <div className="abn-zeile-mangel-aktion">
+                  <button type="button" className="abn-text-link" onClick={() => onMangel(ref, titel, art, m.id)}>Bearbeiten</button>
+                  <button type="button" className="abn-text-link is-dezent" onClick={() => onMangelWeg(m.id)}>{art === "fehlt" ? "Eintrag löschen" : "Mangel löschen"}</button>
+                </div>
+              )}
             </div>
-            {!gesperrt && (
-              <div className="abn-zeile-mangel-aktion">
-                <button type="button" className="abn-text-link" onClick={() => onMangel({ positionId: m.positionId!, pruefpunktId: m.pruefpunktId }, pos.titel, art)}>Bearbeiten</button>
-                <button type="button" className="abn-text-link is-dezent" onClick={() => onMangelWeg(m.id)}>{art === "fehlt" ? "Eintrag löschen" : "Mangel löschen"}</button>
+            {!gesperrt && art === "mangel" && letzterDesPunkts && (
+              <div className="abn-zeile-einzug abn-weiterer-mangel">
+                <button type="button" className="abn-link-btn" onClick={() => onMangel(ref, titel, "mangel", crypto.randomUUID())}>+ weiterer Mangel</button>
               </div>
             )}
           </div>

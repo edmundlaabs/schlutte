@@ -83,7 +83,11 @@ export function docToRows(doc: ProtokollDoc): ProtokollRows {
     objektfotos: (doc.objektFotos ?? [])
       .filter((f) => f.path && doc.positionen.some((p) => p.id === f.positionId))
       .map((f) => ({
-        id: f.id, protokoll_id: pid, position_id: f.positionId, path: f.path, path_original: f.pathOriginal ?? null, path_thumb: f.pathThumb ?? null, breite: f.breite,
+        id: f.id, protokoll_id: pid, position_id: f.positionId,
+        // Seit 1.12.0. Nur mitschicken, wenn das Gerät das Feld kennt (ein älterer Stand würde sonst die Zuordnung löschen);
+        // ein Prüfpunkt, den es nicht mehr gibt, wird zu NULL (Foto bleibt an der Position).
+        ...(f.pruefpunktId !== undefined ? { pruefpunkt_id: f.pruefpunktId && doc.positionen.some((p) => p.id === f.positionId && p.pruefpunkte.some((k) => k.id === f.pruefpunktId)) ? f.pruefpunktId : null } : {}),
+        path: f.path, path_original: f.pathOriginal ?? null, path_thumb: f.pathThumb ?? null, breite: f.breite,
         hoehe: f.hoehe, aufgenommen_at: f.aufgenommenAt,
       })),
     kundenwuensche: (doc.kundenwuensche ?? []).map((w, i) => ({
@@ -147,7 +151,7 @@ export function rowsToDoc(rows: ProtokollRows): ProtokollDoc {
     hoehe: Number(r.hoehe ?? 0), aufgenommenAt: s(r.aufgenommen_at),
   }));
   const objektFotos: ObjektFoto[] = (rows.objektfotos ?? []).map((r) => ({
-    id: s(r.id), positionId: s(r.position_id), path: sn(r.path), pathOriginal: sn(r.path_original), pathThumb: sn(r.path_thumb), breite: Number(r.breite ?? 0),
+    id: s(r.id), positionId: s(r.position_id), pruefpunktId: sn(r.pruefpunkt_id), path: sn(r.path), pathOriginal: sn(r.path_original), pathThumb: sn(r.path_thumb), breite: Number(r.breite ?? 0),
     hoehe: Number(r.hoehe ?? 0), aufgenommenAt: s(r.aufgenommen_at),
   }));
   const unterschriften: Unterschrift[] = rows.unterschriften.map((r) => ({

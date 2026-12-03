@@ -3,6 +3,7 @@ import { getActiveEmployees } from "@/lib/data/employees";
 import { abnahmeNutzer, jsonFehler } from "@/lib/abnahme/server-auth";
 import { rowsToDoc, rowToVorlage } from "@/lib/abnahme/mapping";
 import { wunschFotoPfade } from "@/lib/abnahme/kundenwunsch";
+import { haeufigePruefpunkte } from "@/lib/data/abnahme-pruefpunkte";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,8 @@ export async function POST(request: Request) {
     .map((e) => ({ id: e.id as string, name: e.name }));
   const vorlagenRes = await supabase.from("abnahme_vorlagen").select("*").order("sort");
   const vorlagen = (vorlagenRes.data ?? []).map(rowToVorlage);
+  // Prüfpunkt-Vorschläge für offline (ein Fehler hier verhindert das Laden nicht).
+  const pruefpunkteHaeufig = await haeufigePruefpunkte(supabase).catch(() => null);
 
   if (body.typ === "regie") {
     const reg = await supabase.from("abnahme_regieberichte").select("*").eq("id", body.id).single();
@@ -60,5 +63,5 @@ export async function POST(request: Request) {
     for (const e of res.data ?? []) if (e.path && e.signedUrl) signed[e.path] = e.signedUrl;
   }
   if (doc.status === "bereit") doc.status = "in_arbeit";
-  return Response.json({ ok: true, typ: "abnahme", doc, vorlagen, employees, me, signed });
+  return Response.json({ ok: true, typ: "abnahme", doc, vorlagen, employees, me, signed, pruefpunkteHaeufig });
 }

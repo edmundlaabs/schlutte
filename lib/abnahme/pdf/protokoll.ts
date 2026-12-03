@@ -1,7 +1,7 @@
 import { PDFDocument, PDFString, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { formatDatum, formatDatumZeit, t } from "../i18n.ts";
 import { hatKommission, kommissionAnzeige } from "../kommission.ts";
-import { fortschritt, findeUnterschrift, mangelArt, positionStatus, relevantePositionen } from "../logic.ts";
+import { fortschritt, findeUnterschrift, mangelArt, objektFotosVon, positionStatus, relevantePositionen } from "../logic.ts";
 import type { Mangel, Position, ProtokollDoc, PruefStatus, Raum, Unterschrift } from "../types.ts";
 import { A4, bettePng, betteJpg, brass, green, ink, kuerzen, ladeFonts, line, muted, red, Seiten, umbrechen, white, type FontLoader, type Fonts } from "./common.ts";
 import { zeichneLogo } from "./logo.ts";
@@ -347,9 +347,12 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     }
   }
 
-  /** Fotos des Objekts (Position), auch bei „i. O.“: in Dreierreihen unter den Prüfpunkten. */
-  async function objektFotosBlock(p: Position, x: number, w: number) {
-    const liste = (doc.objektFotos ?? []).filter((ff) => ff.positionId === p.id);
+  /**
+   * Fotos des Objekts, auch bei „i. O.“, in Dreierreihen: Fotos an der Position unter den Prüfpunkten, Fotos eines
+   * Prüfpunkts (seit 1.12.0) direkt unter dessen Zeile.
+   */
+  async function objektFotosBlock(p: Position, x: number, w: number, pruefpunktId: string | null = null, beschriftung = "") {
+    const liste = objektFotosVon(doc, p.id, pruefpunktId);
     if (!liste.length) return;
     const gap = 6;
     const zelle = (w - 2 * gap) / 3;
@@ -369,7 +372,7 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
         } else {
           s.page.drawRectangle({ x: bx, y: yOben - h, width: zelle, height: h, color: line });
         }
-        s.page.drawText(`${p.nr} · ${doc.sprache === "en" ? "Photo" : "Foto"} ${i + k + 1}`, { x: bx, y: yOben - h - 9, font: f.mono, size: 6.8, color: muted });
+        s.page.drawText(kuerzen(`${p.nr}${beschriftung ? ` · ${beschriftung}` : ""} · ${doc.sprache === "en" ? "Photo" : "Foto"} ${i + k + 1}`, f.mono, 6.8, zelle), { x: bx, y: yOben - h - 9, font: f.mono, size: 6.8, color: muted });
       }
       s.nachUnten(h + 14);
     }
@@ -397,6 +400,10 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
           text(RX, kuerzen(kt, f.regular, 9, RW - 90), f.regular, 9, ink, 11.5);
           textRechts(R, L.status[k.status], k.status === "mangel" || k.status === "fehlt" ? f.medium : f.regular, 9, statusFarbe(k.status), 11.5);
           s.nachUnten(16);
+          if (objektFotosVon(doc, p.id, k.id).length) {
+            await objektFotosBlock(p, RX, RW, k.id, kt);
+            s.nachUnten(2);
+          }
           hairline(RX, R);
         }
       }

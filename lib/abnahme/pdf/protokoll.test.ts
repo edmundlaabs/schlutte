@@ -132,3 +132,28 @@ test("PDF: Objektfoto bei einer i. O.-Position wird gezeichnet", async () => {
   const alles = (await textDerSeiten(bytes)).join(" ").replace(/\s+/g, " ");
   assert.ok(alles.includes("1 · Foto 1"), "Bildunterschrift Position · Foto 1");
 });
+
+test("PDF 1.12: Foto unter seinem Prüfpunkt, mehrere Mängel je Prüfpunkt einzeln nummeriert", async () => {
+  let d = manuellOhneKommission("de");
+  const p = d.positionen[0];
+  const k = p.pruefpunkte[0];
+  const k2 = p.pruefpunkte[1];
+  d = setzeMangel(d, { positionId: p.id, pruefpunktId: k.id }, { text: "Erster Mangel am Punkt", frist: "" });
+  d = setzeMangel(d, { positionId: p.id, pruefpunktId: k.id }, { id: "m-zwei", text: "Zweiter Mangel am Punkt", frist: "" });
+  const mit: ProtokollDoc = {
+    ...d,
+    objektFotos: [
+      { id: "ofk", positionId: p.id, pruefpunktId: k.id, path: null, breite: 1, hoehe: 1, aufgenommenAt: "" },
+      { id: "ofp", positionId: p.id, pruefpunktId: null, path: null, breite: 1, hoehe: 1, aufgenommenAt: "" },
+    ],
+  };
+  const bilder = new Map([["ofk", { bytes: PNG, mime: "image/png" }], ["ofp", { bytes: PNG, mime: "image/png" }]]);
+  const alles = (await textDerSeiten(await erzeugeProtokollPdf(mit, { fonts: loader, bilder }))).join(" ").replace(/\s+/g, " ");
+  const kText = k.textDe;
+  const iFotoK = alles.indexOf(`${p.nr} · ${kText} · Foto 1`);
+  assert.ok(iFotoK > 0, "Bildunterschrift mit Prüfpunkt");
+  assert.ok(iFotoK < alles.indexOf(k2.textDe, iFotoK), "Prüfpunkt-Foto steht vor dem nächsten Prüfpunkt");
+  assert.ok(alles.includes(`${p.nr} · Foto 1`), "Positionsfoto weiterhin unter den Prüfpunkten");
+  assert.ok(/M1 · Mangel[^]*Erster Mangel am Punkt/.test(alles));
+  assert.ok(/M2 · Mangel[^]*Zweiter Mangel am Punkt/.test(alles));
+});

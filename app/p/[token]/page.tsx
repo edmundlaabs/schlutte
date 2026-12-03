@@ -156,7 +156,7 @@ function MangelKarte({ x, L, T, sprache }: { x: PublicMangel; L: L; T: P; sprach
     <article className={`pub-mangel${x.erledigt ? " is-erledigt" : ""}${x.art === "fehlt" ? " is-fehlt" : ""}`}>
       <header>
         <strong className="pub-mangel-nr">{x.nr}</strong>
-        <span className="pub-mangel-ort">{[x.raum, x.position].filter(Boolean).join(" · ")}</span>
+        <span className="pub-mangel-ort">{[x.raum, x.position, x.pruefpunkt].filter(Boolean).join(" · ")}</span>
         <span className={`pub-chip ${x.erledigt ? "is-io" : `is-${x.art}`}`}>{x.erledigt ? T.erledigt : L.status[x.art]}</span>
       </header>
       <p className="pub-text">{x.text}</p>
@@ -178,11 +178,16 @@ function PositionBlock({ p, L, T }: { p: PublicPosition; L: L; T: P }) {
       {p.pruefpunkte.length > 0 && (
         <ul className="pub-pp">
           {p.pruefpunkte.map((k, i) => (
-            <li key={i}><span>{k.text}</span><Chip status={k.status} L={L} /></li>
+            <li key={i}>
+              <span>{k.text}</span>
+              <Chip status={k.status} L={L} />
+              <FotoRaster fotos={k.fotos} art="objekt" T={T} />
+            </li>
           ))}
         </ul>
       )}
       {p.bemerkung && <p className="pub-text"><em>{L.bemerkung}:</em> {p.bemerkung}</p>}
+      {p.fotos.length > 0 && p.pruefpunkte.some((k) => k.fotos.length > 0) && <p className="pub-meta pub-fotos-position">{T.fotosPosition}</p>}
       <FotoRaster fotos={p.fotos} art="objekt" T={T} />
     </article>
   );
