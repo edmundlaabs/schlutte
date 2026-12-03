@@ -5,7 +5,7 @@ import { ladeProtokollDoc } from "@/lib/data/abnahme";
 import { ladeNachtragsDaten } from "@/lib/data/abnahme-nachtraege";
 import { getActiveEmployees } from "@/lib/data/employees";
 import { kommissionAnzeige } from "@/lib/abnahme/kommission";
-import { kundenwuenscheVon } from "@/lib/abnahme/kundenwunsch";
+import { kundenwuenscheVon, ntLabel } from "@/lib/abnahme/kundenwunsch";
 import { NachtragListe } from "@/components/abnahme/NachtragListe";
 
 export const metadata = { title: "Nachtragsliste" };
@@ -18,6 +18,8 @@ export default async function NachtraegeSeite({ params }: { params: Promise<{ id
   const [daten, mitarbeiter] = await Promise.all([ladeNachtragsDaten(doc), getActiveEmployees()]);
   const nachtraege = kundenwuenscheVon(doc).map((w) => ({
     id: w.id,
+    // 1.13.0: feste NT-Nummer (gleich wie im Kunden-PDF); Altdaten ohne Nummer → leer, die Liste zählt dann selbst.
+    nr: ntLabel(w),
     text: w.text,
     ort: [doc.raeume.find((r) => r.id === w.raumId)?.name, w.position].filter(Boolean).join(" · "),
     fotoUrl: w.foto?.path ? (daten.fotoUrls[w.foto.path] ?? null) : null,

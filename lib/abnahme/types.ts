@@ -75,8 +75,8 @@ export type Mangel = {
 
 export type Verantwortlich = "intern" | "extern";
 
-/** Foto eines Kundenwunsches (ein Foto je Eintrag, 1600-px-Variante + Vorschau). */
-export type KundenwunschFoto = { id: string; path: string | null; pathThumb?: string | null; breite: number; hoehe: number; aufgenommenAt: string };
+/** Foto eines Kundenwunsches/Nachtrags (1600-px-Variante + Vorschau; seit 1.13.0 auch Original). */
+export type KundenwunschFoto = { id: string; path: string | null; pathThumb?: string | null; pathOriginal?: string | null; breite: number; hoehe: number; aufgenommenAt: string };
 
 /** Zusatzwunsch des Kunden während der Abnahme („Nachtrag kundenseitig“) – kein Mangel, nicht in der Mängelstatistik. */
 export type Kundenwunsch = {
@@ -86,7 +86,16 @@ export type Kundenwunsch = {
   raumId: string | null;
   /** Position/Stelle als Freitext (optional). */
   position: string;
+  /** Altes Einzelfoto (Spalten foto_* am Kundenwunsch). Neue Fotos kommen nach `fotos`. */
   foto: KundenwunschFoto | null;
+  /** Seit 1.13.0: weitere Fotos (Tabelle abnahme_kundenwunsch_fotos). Fehlt bei älteren Geräten → Server behält seine Fotos. */
+  fotos?: KundenwunschFoto[];
+  /** Seit 1.13.0: Nachtragsnummer (NT<nr>), fest je Kommission. null/fehlt = noch keine. */
+  nr?: number | null;
+  /** true = auf dem Gerät vergeben, vom Server noch nicht bestätigt. */
+  nrVorlaeufig?: boolean;
+  /** Ursprünglicher Nachtrag (Übernahme in die 2. Abnahme behält die Nummer). Fehlt = eigene ID. */
+  ursprungId?: string | null;
 };
 
 export type Foto = {
@@ -159,6 +168,8 @@ export type ProtokollDoc = {
   rev: number;
   /** Seit 1.9.0 (alle optional: Altdaten lesen sie als leer/false). */
   kundenwuensche?: Kundenwunsch[];
+  /** Seit 1.13.0, nur auf dem Gerät: höchste NT-Nummer des Zählschlüssels beim letzten Laden/Sync (vorläufige Nummern offline). */
+  ntHoechste?: number;
   /** Name des Kunden / Abnehmers (Abschluss); leer = Kunde aus dem Kopf. */
   abnehmerName?: string;
   pflegeanleitung?: boolean;

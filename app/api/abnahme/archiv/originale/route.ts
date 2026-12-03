@@ -29,8 +29,10 @@ export async function POST(request: Request) {
   if (!st.kannLoeschen) return jsonFehler(409, st.grund);
 
   // Zuerst die Pfade zurücksetzen (der Online-Link fällt auf das 1600-px-Foto zurück), dann die Dateien löschen. (Service-Role; die Sperr-Trigger gelten nur für Nutzer-Sitzungen). Nur path_original ändert sich.
-  for (const tabelle of ["abnahme_fotos", "abnahme_objektfotos"]) {
+  for (const tabelle of ["abnahme_fotos", "abnahme_objektfotos", "abnahme_kundenwunsch_fotos"]) {
     const u = await admin.from(tabelle).update({ path_original: null }).in("protokoll_id", ids).not("path_original", "is", null);
+    // 1.13.0: Nachtragsfotos; vor der Migration fehlt die Tabelle (dann gibt es dort auch keine Originale).
+    if (u.error && tabelle === "abnahme_kundenwunsch_fotos" && /schema cache|does not exist/i.test(u.error.message)) continue;
     if (u.error) return jsonFehler(500, `Pfade nicht zurückgesetzt: ${u.error.message}`);
   }
   const namen = orig.map((o) => o.name);

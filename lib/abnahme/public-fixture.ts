@@ -40,6 +40,10 @@ export function demoModell(): PublicModell {
     }, {
       nr: "M2", art: "fehlt", raum: "Küche", position: "3 Arbeitsplatte", pruefpunkt: "", text: "Fehlt", frist: "2026-12-20", erledigt: false, fotos: [],
     }],
+    nachtraege: [
+      { nr: "NT1", text: "Schubladeneinsätze Besteck statt Standard, Eiche massiv.", bezug: "Küche · Unterschrank links", fotos: [foto(950, "NT1.1 · Schubladeneinsätze"), foto(951, "NT1.2 · Schubladeneinsätze")] },
+      { nr: "NT2", text: "Zusätzliche Steckdosenleiste unter dem Hängeschrank.", bezug: "Küche", fotos: [] },
+    ],
     schluss: [
       { name: "Erika Demo", rolle: "Kunde", zeitpunkt: "2026-11-27T10:00:00Z", bild: null, titel: "kunde" },
       { name: "Max Muster", rolle: "Mitarbeiter", zeitpunkt: "2026-11-27T10:01:00Z", bild: null, titel: "mitarbeiter" },

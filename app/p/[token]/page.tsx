@@ -9,7 +9,7 @@ import { formatDatum, formatDatumZeit, t } from "@/lib/abnahme/i18n";
 import { pt } from "@/lib/abnahme/public-texte";
 import { FotoGalerie } from "@/components/public/FotoGalerie";
 import { PublicPdfVorschau } from "@/components/public/PublicPdfVorschau";
-import type { PublicFoto, PublicMangel, PublicPosition, PublicRaum, PublicSignatur } from "@/lib/abnahme/public-view";
+import type { PublicFoto, PublicMangel, PublicNachtrag, PublicPosition, PublicRaum, PublicSignatur } from "@/lib/abnahme/public-view";
 
 export const dynamic = "force-dynamic";
 
@@ -106,9 +106,17 @@ export default async function PublicProtokollSeite({ params }: { params: Promise
           {/* 3. Räume */}
           {m.raeume.map((r, i) => <RaumBlock key={r.id} r={r} nr={i + 3} L={L} T={T} />)}
 
+          {/* Nachträge (seit 1.13.0; nur NT-Nummer, Beschreibung, Bezug, Fotos) */}
+          {m.nachtraege.length > 0 && (
+            <section className="pub-sek" id="nachtraege" aria-labelledby="pub-nachtraege">
+              <h2 id="pub-nachtraege" className="pub-h2"><span>{m.raeume.length + 3}</span> {L.nachtraege}</h2>
+              {m.nachtraege.map((n, i) => <NachtragKarte key={n.nr || i} n={n} T={T} />)}
+            </section>
+          )}
+
           {/* Schluss */}
           <section className="pub-sek" aria-labelledby="pub-schluss">
-            <h2 id="pub-schluss" className="pub-h2"><span>{m.raeume.length + 3}</span> {L.schluss}</h2>
+            <h2 id="pub-schluss" className="pub-h2"><span>{m.raeume.length + 3 + (m.nachtraege.length > 0 ? 1 : 0)}</span> {L.schluss}</h2>
             {m.bemerkung && (<><p className="pub-caps">{L.gesamtbemerkung}</p><p className="pub-text">{m.bemerkung}</p></>)}
             <dl className="pub-kv">
               <dt>{L.pflegeanleitung}</dt><dd>{m.pflegeanleitung ? L.jaWort : L.neinWort}</dd>
@@ -136,7 +144,7 @@ function Chip({ status, L }: { status: keyof L["status"]; L: L }) {
   return <span className={`pub-chip is-${status}`}>{L.status[status]}</span>;
 }
 
-function FotoRaster({ fotos, art, T }: { fotos: PublicFoto[]; art: "maengel" | "objekt"; T: P }) {
+function FotoRaster({ fotos, art, T }: { fotos: PublicFoto[]; art: "maengel" | "objekt" | "nachtrag"; T: P }) {
   if (!fotos.length) return null;
   return (
     <ul className="pub-raster">
@@ -167,6 +175,19 @@ function MangelKarte({ x, L, T, sprache }: { x: PublicMangel; L: L; T: P; sprach
       <p className="pub-text">{x.text}</p>
       {x.frist && <p className="pub-meta">{T.fristBis}: {formatDatum(x.frist, sprache)}</p>}
       <FotoRaster fotos={x.fotos} art="maengel" T={T} />
+    </article>
+  );
+}
+
+function NachtragKarte({ n, T }: { n: PublicNachtrag; T: P }) {
+  return (
+    <article className="pub-mangel pub-nachtrag">
+      <header>
+        {n.nr && <strong className="pub-mangel-nr">{n.nr}</strong>}
+        {n.bezug && <span className="pub-mangel-ort">{n.bezug}</span>}
+      </header>
+      <p className="pub-text">{n.text}</p>
+      <FotoRaster fotos={n.fotos} art="nachtrag" T={T} />
     </article>
   );
 }

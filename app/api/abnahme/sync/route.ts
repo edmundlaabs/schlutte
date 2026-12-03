@@ -8,7 +8,7 @@ import { ladeProtokollDoc } from "@/lib/data/abnahme";
 import type { RegieStandArchiv, StandArchiv } from "@/lib/abnahme/staende";
 import { istPublicToken } from "@/lib/abnahme/public-token";
 import { erzeugeBehebungsListe } from "@/lib/data/abnahme-behebung";
-import { wunschFotoPfade } from "@/lib/abnahme/kundenwunsch";
+import { ntEintraege, wunschFotoPfade } from "@/lib/abnahme/kundenwunsch";
 
 export const dynamic = "force-dynamic";
 
@@ -88,9 +88,42 @@ export async function POST(request: Request) {
 
   // Foto-Varianten nie durch einen älteren Gerätestand wegschreiben: ein auf dem Server vorhandener Pfad bleibt,
   // wenn das Gerät (noch) keinen kennt (Originale laufen über /api/abnahme/original).
-  for (const [table, list] of [["abnahme_fotos", rows.fotos], ["abnahme_objektfotos", rows.objektfotos ?? []]] as const) {
+  // 1.13.0: NT-Nummern vergibt allein der Server (Sperre je Kommission). Vorläufige Nummern des Geräts bleiben, wenn frei;
+  // beim Abschluss-Sync bleibt die Nummer des Geräts immer (das PDF ist schon unterschrieben).
+  const ntNummern: Record<string, number> = {};
+  let ntHoechste: number | undefined;
+  let ntKonflikte = 0;
+  if (mitWuenschen && (rows.kundenwuensche ?? []).length) {
+    const eintraege = ntEintraege(doc);
+    const v = await supabase.rpc("abnahme_nt_vergeben", { p_protokoll: doc.id, p_eintraege: eintraege.map((e) => ({ ursprung: e.ursprung, nr: e.nr })), p_erzwingen: abschluss });
+    if (v.error) {
+      // Vor der Migration gibt es weder Funktion noch Spalten: ohne Nummern weiter (wie bisher).
+      if (!/abnahme_nt_vergeben|function|schema cache/i.test(v.error.message)) return fail("Nachtragsnummern", v.error.message);
+      for (const r of rows.kundenwuensche ?? []) { delete r.nt_nr; delete r.ursprung_id; }
+    } else {
+      const erg = (v.data ?? []) as { ursprung: string; nr: number; konflikt: boolean }[];
+      eintraege.forEach((e, i) => {
+        const nr = erg[i]?.nr;
+        if (typeof nr === "number") ntNummern[e.wunschId] = nr;
+        if (erg[i]?.konflikt) ntKonflikte++;
+      });
+      for (const r of rows.kundenwuensche ?? []) {
+        const id = r.id as string;
+        if (id in ntNummern) { r.nt_nr = ntNummern[id]; r.ursprung_id = eintraege.find((e) => e.wunschId === id)?.ursprung ?? id; }
+      }
+      const h = await supabase.rpc("abnahme_nt_hoechste", { p_protokoll: doc.id });
+      if (!h.error && typeof h.data === "number") ntHoechste = h.data;
+      if (ntKonflikte) console.warn("Sync: NT-Nummer beim Abschluss doppelt vergeben (Gerätenummer beibehalten)", { protokoll: doc.id, ntKonflikte });
+    }
+  }
+  // 1.13.0: weitere Nachtragsfotos nur für Nachträge, deren Gerät das Feld `fotos` kennt.
+  const wunschFotosVerwaltet = mitWuenschen ? (doc.kundenwuensche ?? []).filter((w) => w.fotos !== undefined).map((w) => w.id) : [];
+  const wunschFotoRows = mitWuenschen ? (rows.kundenwunschFotos ?? []) : [];
+
+  for (const [table, list] of [["abnahme_fotos", rows.fotos], ["abnahme_objektfotos", rows.objektfotos ?? []], ["abnahme_kundenwunsch_fotos", wunschFotoRows]] as const) {
     if (!list.length) continue;
     const ex = await supabase.from(table).select("*").eq("protokoll_id", doc.id);
+    if (ex.error && table === "abnahme_kundenwunsch_fotos") continue; // vor der Migration
     if (ex.error) return fail(table, ex.error.message);
     const alt = new Map(((ex.data ?? []) as Record<string, unknown>[]).map((r) => [r.id as string, r]));
     for (const r of list) {
@@ -130,6 +163,26 @@ export async function POST(request: Request) {
       if (r.error) return fail(table, r.error.message);
     }
   }
+  // Weitere Nachtragsfotos (nach den Kundenwünschen, Fremdschlüssel). Nur Fotos verwalteter Nachträge werden gelöscht.
+  let wunschFotoWarnung = false;
+  if (wunschFotosVerwaltet.length) {
+    if (wunschFotoRows.length) {
+      const r = await supabase.from("abnahme_kundenwunsch_fotos").upsert(wunschFotoRows);
+      if (r.error) {
+        if (!/abnahme_kundenwunsch_fotos|schema cache|does not exist/i.test(r.error.message)) return fail("Nachtragsfotos", r.error.message);
+        wunschFotoWarnung = true; // Migration fehlt: Fotos bleiben im Gerät und kommen mit dem nächsten Sync
+      }
+    }
+    if (!wunschFotoWarnung) {
+      const ids = wunschFotoRows.map((r) => r.id as string);
+      let q = supabase.from("abnahme_kundenwunsch_fotos").delete().eq("protokoll_id", doc.id).in("wunsch_id", wunschFotosVerwaltet);
+      if (ids.length) q = q.not("id", "in", `(${ids.join(",")})`);
+      const r = await q;
+      if (r.error && !/abnahme_kundenwunsch_fotos|schema cache|does not exist/i.test(r.error.message)) return fail("Nachtragsfotos", r.error.message);
+    }
+  }
+  if (wunschFotoWarnung) console.warn("Sync: Tabelle abnahme_kundenwunsch_fotos fehlt (Migration 20261205 ausführen)", { protokoll: doc.id });
+
   // Gelöschtes entfernen (umgekehrte Reihenfolge wegen Fremdschlüsseln).
   for (const [table, list] of [...tables].reverse()) {
     const ids = list.map((r) => r.id as string);
@@ -153,5 +206,11 @@ export async function POST(request: Request) {
   // ältere App-Versionen ignorieren es.
   const warnungen = pfadWarnungen(doc);
   if (warnungen.fotos > 0 || warnungen.unterschriften > 0) console.warn("Sync-Warnung: Einträge ohne Speicherpfad", { protokoll: doc.id, ...warnungen });
-  return Response.json({ ok: true, rev: nextRev, abgeschlossen: abschluss, ...(warnungen.fotos > 0 || warnungen.unterschriften > 0 ? { warnungen } : {}) });
+  return Response.json({
+    ok: true, rev: nextRev, abgeschlossen: abschluss,
+    ...(warnungen.fotos > 0 || warnungen.unterschriften > 0 ? { warnungen } : {}),
+    // 1.13.0: bestätigte NT-Nummern (Wunsch-ID → Nummer) und höchste Nummer des Zählschlüssels. Ältere Geräte ignorieren das.
+    ...(Object.keys(ntNummern).length ? { ntNummern } : {}),
+    ...(ntHoechste !== undefined ? { ntHoechste } : {}),
+  });
 }

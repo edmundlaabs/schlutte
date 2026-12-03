@@ -375,3 +375,19 @@ Auftrag: `docs/PROMPT_Abnahme_1_12.md`. Umsetzung in fünf Blöcken (A–E), je 
 - **Playwright ohne Projekt-Abhängigkeit:** Für Screenshots `playwright-core` im Scratchpad installieren und das vorhandene Chromium aus `~/Library/Caches/ms-playwright` per `executablePath` nutzen; die passende Browser-Revision der installierten Version fehlte.
 - **Neuer Code vor einer bestehenden Funktion:** Beim Einfügen von `behebeMitFotosAction` direkt vor `legeZweiteAbnahmeAn` landete deren JSDoc über dem neuen Typ. Neuen Code vor dem Doc-Kommentar der Nachbarfunktion einfügen, nicht direkt vor `export`.
 - **`create or replace function` in einer späteren Migration überschreibt still:** 1.9.0 schrieb den Sperr-Trigger aus der 1.6-Vorlage neu und verlor so die 1.7-Ausnahmen. Vor jeder Neudefinition einer Funktion die letzte Fassung über alle Migrationen suchen (`grep -n "function public.<name>" supabase/migrations/*.sql`) und, wenn möglich, die Live-Definition lesen (`pg_get_functiondef`).
+
+## 2026-12-03 – Abnahme: Nachträge in PDF und Online-Link, neuer Mailtext (1.13.0)
+
+- **Kundenwünsche sind die Nachträge** (Befund): keine zweite Tabelle, sondern `abnahme_kundenwuensche` erweitert (`nt_nr`, `ursprung_id`, Fotos-Tabelle). Bisherige Nummern („W1“ im PDF, „N1“ in der Liste) waren nur berechnet und änderten sich beim Löschen.
+- **NT-Vergabe serverseitig mit Register** statt `max()+1` auf der Kindertabelle: gelöschte Nummern dürfen nie wiederkommen, und die Nummer gilt je Kommission über 1./2. Abnahme und Teilabnahmen. Register nur über `security definer`-Funktion beschreibbar (RLS nur lesend), Advisory-Lock je Schlüssel gegen parallele Syncs.
+- **Offline vorläufig, Abschluss gewinnt:** Ein unterschriebenes PDF darf seine Nummer nicht nachträglich ändern, deshalb behält der Abschluss-Sync die Gerätenummer (`p_erzwingen`) und markiert eine Doppelung als Konflikt. Bewusster Kompromiss gegenüber einer Nummernreservierung vorab, die offline nicht geht.
+- **Whitelist statt Blacklist** für alles, was Kunden sehen (`nachtraegeFuerKunde`); ein Test serialisiert das Modell und sucht nach internen Feldern.
+- **Abgleich kennt Nachträge** (vorher gewann still der Server). Gruppe „Nachtrag“, Server-Nummer schlägt vorläufige.
+- **Mail:** zentrale Vorlage mit Tests; Reply-To pro Mitarbeiter. `employees` hat keine Telefonspalte → auf Wunsch pauschal die Zentrale (+49 (0) 76 26 / 977 21–0) statt Mitarbeitertelefon. /p/ hat keinen Originale-Download → Variante ohne „herunterladen“ (Schalter `ORIGINALE_DOWNLOAD`).
+- **Migration lokal geprüft** mit PGlite: idempotent, Altdaten nur offene Protokolle, zwei Geräte mit vorläufiger NT3 → 3 und 4, Erzwingen behält, Kette ohne Kommission, Rollback.
+
+### Lessons
+
+- **ReleasePopup-SSR:** `createPortal(…, document.body)` im Render brach das Server-Rendering („document is not defined“, Seite 500), sichtbar erst durch die Versionserhöhung. Browser-only-Zustand über `useSyncExternalStore(…, () => true, () => false)` statt direktem `document`-Zugriff.
+- **Ausgabepfade relativ zum cwd prüfen:** Screenshots landeten eine Ebene zu hoch (`../../Claude outputs`). Pfade vor dem Schreiben mit `realpath` bestätigen.
+- **Grenzfall dokumentieren:** Wird einem Protokoll ohne Kommission später eine zugewiesen, wechselt der Schlüssel von `p:` zu `k:`; Doppelungen sind dann möglich (selten, im Register sichtbar).

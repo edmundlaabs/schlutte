@@ -8,7 +8,7 @@ export type NachtragslisteDaten = {
   kunde: string;
   titel: string;
   erstelltAm: string; // schon formatiert
-  nachtraege: { text: string; ort: string; erledigt: boolean; foto: { bytes: Uint8Array; mime: string } | null; zeiten: NachtragZeit[] }[];
+  nachtraege: { nr?: string; text: string; ort: string; erledigt: boolean; foto: { bytes: Uint8Array; mime: string } | null; zeiten: NachtragZeit[] }[];
 };
 
 const M = 48;
@@ -47,7 +47,7 @@ export async function erzeugeNachtragslistePdf(d: NachtragslisteDaten, fonts: Fo
     s.platz(70);
     s.page.drawLine({ start: { x: M, y: s.y }, end: { x: A4.w - M, y: s.y }, thickness: 0.5, color: line });
     s.nachUnten(12);
-    s.page.drawText(`N${i + 1}`, { x: M, y: s.y - 10, font: f.regular, size: 10, color: brass });
+    s.page.drawText(n.nr || `#${i + 1}`, { x: M, y: s.y - 10, font: f.regular, size: 10, color: brass });
     const x = M + 36;
     const b = s.width - 36;
     const kopf = n.erledigt ? "erledigt" : "offen";
@@ -95,7 +95,7 @@ async function finalisiereMitFotos(
       const sc = bw / img.width;
       const bh = img.height * sc;
       s.platz(bh + 24);
-      s.page.drawText(`N${i + 1}`, { x: M, y: s.y - 9, font: f.regular, size: 9, color: brass });
+      s.page.drawText(n.nr || `#${i + 1}`, { x: M, y: s.y - 9, font: f.regular, size: 9, color: brass });
       s.page.drawImage(img, { x: M + 36, y: s.y - bh, width: bw, height: bh });
       s.nachUnten(bh + 12);
     }

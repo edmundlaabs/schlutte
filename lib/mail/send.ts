@@ -17,6 +17,8 @@ export type MailInput = {
   text: string;
   /** Optional: HTML-Fassung (der Text bleibt als Fallback). */
   html?: string;
+  /** Optional: Antwortadresse (Reply-To), z. B. der durchführende Mitarbeiter – der Absender ist noreply. */
+  replyTo?: string;
   attachments?: MailAnhang[];
 };
 export type MailResult = { ok: true; id: string; umgeleitetAn?: string } | { ok: false; error: string; nichtKonfiguriert?: boolean };
@@ -73,6 +75,7 @@ export async function sendeMail(input: MailInput): Promise<MailResult> {
         subject: ziel.subject,
         text: input.text,
         html: input.html,
+        ...(input.replyTo && istEmail(input.replyTo) ? { reply_to: input.replyTo.trim() } : {}),
         attachments: input.attachments?.map((a) => ({ filename: a.filename, content: base64(a.content) })),
       }),
     });

@@ -1,9 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
-import { protokollTitel } from "./abschluss-daten";
 import { interneKopie, istEmail, mailKonfiguriert, sendeMail } from "@/lib/mail/send";
 import { abnahmeDateiname, regieDateiname } from "@/lib/abnahme/filename";
 import { formatDatum } from "@/lib/abnahme/i18n";
-import { baueMailHtml, hinweisKeineAntwort, mailKontakt } from "@/lib/mail/layout";
+import { baueMailHtml } from "@/lib/mail/layout";
+import { abnahmeMail, anredeNameVon, ANTWORT_STANDARD, type MailAbsender } from "@/lib/abnahme/mail-text";
+import { isSyntheticLoginEmail } from "@/lib/auth/login-email";
 import { MAIL_MAX_BYTES } from "@/lib/abnahme/mail-pdf";
 import { publicUrl, istPublicToken, STANDARD_BASIS_URL } from "@/lib/abnahme/public-token";
 
@@ -83,48 +84,70 @@ export async function versendeDokument(args: {
   const sprache = d.sprache === "en" ? "en" : "de";
   const datum = args.typ === "abnahme" ? (d.abgeschlossen_at ?? d.created_at) : d.datum;
   const dateiname = args.typ === "abnahme" ? abnahmeDateiname(d.kommission_nr, d.kunde, String(datum).slice(0, 10)) : regieDateiname(d.kommission_nr, d.kunde, String(datum).slice(0, 10));
-  // 1.12.0: Teilabnahme im Betreff („Teilabnahme“ / „Partial acceptance“); Spalte fehlt vor der Migration → Abnahmeprotokoll.
-  const art = args.typ === "abnahme" ? protokollTitel(d.abnahme_art === "teilabnahme" ? "teilabnahme" : "abnahme", sprache) : (sprache === "en" ? "Time sheet" : "Regiebericht");
-  const nr = String(d.kommission_nr ?? "").trim(); // leer = Protokoll ohne Kommission
-  const subject = nr
-    ? `${art} – ${sprache === "en" ? "Commission" : "Kommission"} ${nr} – ${d.kunde}`
-    : `${art} – ${d.kunde}`;
-  const bezug = (en: boolean) =>
-    nr ? `${en ? " for commission " : " zur Kommission "}${nr}${d.projekt ? ` (${d.projekt})` : ""}` : d.projekt ? `${en ? " for " : " zum Projekt "}${d.projekt}` : "";
   // Online-Link nur für Abnahmeprotokolle mit aktivem Link; der Regiebericht hat keine Fotos und keinen Link.
   const link = args.typ === "abnahme" && d.public_aktiv !== false && istPublicToken(d.public_token) ? publicUrl(d.public_token) : null;
   const en = sprache === "en";
-  const kontakt = mailKontakt(sprache);
-  const datumText = formatDatum(String(datum), sprache);
-  const absaetze = en
-    ? [`please find attached the ${art.toLowerCase()}${bezug(true)} dated ${datumText} as a PDF.`]
-    : [`anbei erhalten Sie das Dokument „${art}“${bezug(false)} vom ${datumText} als PDF im Anhang.`];
-  const anrede = en ? `Dear ${d.kunde},` : "Guten Tag,";
-  const text = [
-    anrede,
-    "",
-    ...absaetze,
-    ...(link ? ["", `${en ? "View record and photos online" : "Protokoll und Fotos online ansehen"}:`, link] : []),
-    "",
-    en ? "Kind regards" : "Mit freundlichen Grüßen",
-    "Grabner Design GmbH",
-    "Tüchlinger Weg 1, 79400 Kandern",
-    "",
-    hinweisKeineAntwort(sprache, kontakt),
-  ].join("\n");
-  const html = baueMailHtml({ sprache, anrede, absaetze, link, kontakt, basisUrl: process.env.NEXT_PUBLIC_PUBLIC_BASE_URL?.trim() || STANDARD_BASIS_URL });
+  const zuGrossVorab = bytes.length > MAIL_MAX_BYTES;
+  const basisUrl = process.env.NEXT_PUBLIC_PUBLIC_BASE_URL?.trim() || STANDARD_BASIS_URL;
+  // 1.13.0: Absender im Text und Reply-To = durchführender Mitarbeiter (Name, E-Mail); Telefon = Zentrale.
+  const absender = await ladeAbsender(supabase, d.mitarbeiter_id ?? null, d.mitarbeiter_name ?? null);
+  let subject: string;
+  let text: string;
+  let html: string;
+  let replyTo: string;
+  if (args.typ === "abnahme") {
+    // Zentrale Vorlage (lib/abnahme/mail-text.ts): gleicher Text für alle Empfänger.
+    const m = abnahmeMail({
+      sprache, teilabnahme: d.abnahme_art === "teilabnahme", projekt: d.projekt, kommission: d.kommission_nr, kunde: d.kunde, datum: String(datum),
+      anredeName: anredeNameVon(Array.isArray(d.teilnehmer) ? d.teilnehmer : [], d.kunde), absender, link, ohneAnhang: zuGrossVorab,
+    });
+    subject = m.subject;
+    text = m.text;
+    replyTo = m.replyTo;
+    html = baueMailHtml({ sprache, anrede: m.anrede, absaetze: m.absaetze, link, linkLabel: m.linkLabel, kopierenLabel: m.kopierenLabel, kontakt: m.kontakt, firma: m.firma, fussnote: m.antwortHinweis, basisUrl });
+  } else {
+    // Regiebericht (derzeit ausgeblendet): bisheriger Text, Antworten ebenfalls an den Mitarbeiter.
+    const art = en ? "Time sheet" : "Regiebericht";
+    const nr = String(d.kommission_nr ?? "").trim();
+    subject = nr ? `${art} – ${en ? "Commission" : "Kommission"} ${nr} – ${d.kunde}` : `${art} – ${d.kunde}`;
+    const datumText = formatDatum(String(datum), sprache);
+    const absaetze = [en ? `please find attached the time sheet dated ${datumText} as a PDF.` : `anbei erhalten Sie den Regiebericht vom ${datumText} als PDF.`];
+    const anrede = en ? "Hello," : "Guten Tag,";
+    replyTo = absender?.email || ANTWORT_STANDARD;
+    const antwortAn = absender?.email && absender.name ? absender.name : `Grabner Design (${ANTWORT_STANDARD})`;
+    const fussnote = en ? `Replies to this email go to ${antwortAn}.` : `Antworten auf diese E-Mail gehen an ${antwortAn}.`;
+    text = [anrede, "", ...absaetze, "", "Grabner Design GmbH", "Tüchlinger Weg 1, 79400 Kandern", "", fussnote].join("\n");
+    html = baueMailHtml({ sprache, anrede, absaetze, link: null, fussnote, basisUrl });
+  }
 
   // Über 10 MB (auch nach allen Verkleinerungsstufen): ohne Anhang, nur mit Online-Link; im Versandprotokoll vermerkt.
-  const zuGross = bytes.length > MAIL_MAX_BYTES;
+  const zuGross = zuGrossVorab;
   if (zuGross && !link) {
     await abschluss("fehler", "Mail-PDF über 10 MB und kein Online-Link aktiv.");
     return { ok: false, error: "Das Mail-PDF ist größer als 10 MB und es gibt keinen aktiven Online-Link." };
   }
-  const res = await sendeMail({ to: an, bcc, subject, text, html, attachments: zuGross ? [] : [{ filename: dateiname, content: bytes }] });
+  const res = await sendeMail({ to: an, bcc, subject, text, html, replyTo, attachments: zuGross ? [] : [{ filename: dateiname, content: bytes }] });
   if (!res.ok) {
     await abschluss("fehler", res.error);
     return { ok: false, error: res.error };
   }
   await abschluss("gesendet", [res.umgeleitetAn ? `umgeleitet an ${res.umgeleitetAn}` : "", zuGross ? "ohne Anhang (PDF über 10 MB), nur Online-Link" : ""].filter(Boolean).join("; ") || undefined);
   return { ok: true };
+}
+
+/**
+ * Durchführender Mitarbeiter für Mailtext und Reply-To (Name, E-Mail). Telefon ist pauschal die Zentrale (TELEFON_GRABNER).
+ * Technische Login-Adressen (Anmeldung per Name) zählen nicht als E-Mail.
+ */
+async function ladeAbsender(supabase: Awaited<ReturnType<typeof createClient>>, id: string | null, nameFallback: string | null): Promise<MailAbsender | null> {
+  let e: Record<string, unknown> | null = null;
+  if (id) {
+    const r = await supabase.from("employees").select("name, email").eq("id", id).maybeSingle();
+    e = (r.data as Record<string, unknown> | null) ?? null;
+  }
+  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  const name = text(e?.name) || text(nameFallback);
+  if (!name) return null;
+  const email = text(e?.email);
+  return { name, email: email && !isSyntheticLoginEmail(email) ? email : null };
 }

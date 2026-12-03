@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -19,6 +19,8 @@ function isExcluded(pathname: string): boolean {
   return EXCLUDED.some((p) => (p === "/app" ? pathname === p || pathname.startsWith("/app/") : pathname.startsWith(p)));
 }
 
+const nieAbonnieren = () => () => {};
+
 /** „Was ist neu“ nach einem Versionswechsel. Einmal pro Version, Stand liegt in der Datenbank. */
 export function ReleasePopup({ data, isAdmin }: { data: ReleasePopupData; isAdmin: boolean }) {
   const pathname = usePathname() ?? "/";
@@ -28,6 +30,8 @@ export function ReleasePopup({ data, isAdmin }: { data: ReleasePopupData; isAdmi
   const praesentation = findePraesentation(data.praesentation);
   const dialogRef = useRef<HTMLDivElement>(null);
   const visible = !dismissed && !isExcluded(pathname);
+  // Portal erst im Browser: Beim Server-Rendering gibt es kein `document` (sonst 500 bei jedem Versionswechsel).
+  const imBrowser = useSyncExternalStore(nieAbonnieren, () => true, () => false);
 
   const close = useCallback(() => {
     setDismissed(true); // optimistisch
@@ -82,7 +86,7 @@ export function ReleasePopup({ data, isAdmin }: { data: ReleasePopupData; isAdmi
   if (praesOffen && praesentation) {
     return <PraesentationViewer praesentation={praesentation} onClose={schliessePraesentation} />;
   }
-  if (!visible) return null;
+  if (!visible || !imBrowser) return null;
 
   return createPortal(
     <div className="release-backdrop" onClick={close}>

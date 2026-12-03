@@ -659,15 +659,17 @@ export async function uebernehmeNachtraegeAction(protokollId: string, zielId: st
     if (ziel.folgeVon !== protokollId) return { ok: false, error: "Das Ziel ist keine 2. Abnahme zu diesem Protokoll." };
     if (ziel.status === "abgeschlossen") return { ok: false, error: "Die 2. Abnahme ist bereits abgeschlossen." };
     const vorhanden = new Set((ziel.kundenwuensche ?? []).map((w) => `${w.text}|${w.position}`));
+    // 1.13.0: Die Übernahme ist derselbe Nachtrag → gleicher Ursprung und gleiche NT-Nummer (bleibt über die Abnahmen stabil).
     const neu = (quelle.kundenwuensche ?? [])
-      .map((w) => wunschFuerUebernahme(w, quelle.raeume.find((r) => r.id === w.raumId)?.name ?? null))
+      .map((w) => ({ ...wunschFuerUebernahme(w, quelle.raeume.find((r) => r.id === w.raumId)?.name ?? null), nr: w.nr ?? null, ursprung: w.ursprungId || w.id }))
       .filter((w) => !vorhanden.has(`${w.text}|${w.position}`));
     if (neu.length === 0) return { ok: false, error: "Alle Nachträge sind in der 2. Abnahme bereits vorhanden." };
     const supabase = await createClient();
     const start = (ziel.kundenwuensche ?? []).length;
-    const ins = await supabase.from("abnahme_kundenwuensche").insert(
-      neu.map((w, i) => ({ id: crypto.randomUUID(), protokoll_id: zielId, sort: start + i, text: w.text, raum_id: null, position_text: w.position || null }))
-    );
+    const zeilen = neu.map((w, i) => ({ id: crypto.randomUUID(), protokoll_id: zielId, sort: start + i, text: w.text, raum_id: null, position_text: w.position || null }));
+    let ins = await supabase.from("abnahme_kundenwuensche").insert(zeilen.map((z, i) => ({ ...z, nt_nr: neu[i].nr, ursprung_id: neu[i].ursprung })));
+    // Vor der Migration 20261205 gibt es die Spalten nicht: wie bisher ohne Nummer übernehmen.
+    if (ins.error && /nt_nr|ursprung_id|schema cache/i.test(ins.error.message)) ins = await supabase.from("abnahme_kundenwuensche").insert(zeilen);
     if (ins.error) return { ok: false, error: ins.error.message };
     await supabase.from("abnahme_protokolle").update({ rev: ziel.rev + 1 }).eq("id", zielId);
     revalidatePath(`/abnahme/protokoll/${zielId}`);

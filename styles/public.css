@@ -89,6 +89,9 @@
 .pub-mangel-nr { color: var(--pub-danger); font-size: 18px; }
 .pub-mangel.is-erledigt .pub-mangel-nr { color: var(--accent); }
 .pub-mangel-ort { flex: 1; min-width: 0; font-size: 14px; color: var(--fg-muted); }
+/* Nachträge (1.13.0): gleiche Karte wie ein Mangel, aber neutral (Messing statt Rot) */
+.pub-nachtrag { border-left-color: var(--accent); }
+.pub-nachtrag .pub-mangel-nr { color: var(--fg); }
 
 .pub-pos { padding: 14px 0; border-bottom: 1px solid var(--border); }
 .pub-pos.is-fehlt { background: var(--pub-fehlt-bg); padding: 14px; border-left: 4px solid var(--pub-fehlt-solid); }

@@ -2,6 +2,7 @@ import type { Mangel, Position, ProtokollDoc, PruefStatus, Raum, Unterschrift } 
 import { fortschritt, findeUnterschrift, mangelArt, objektFotosVon, positionStatus, relevantePositionen, type MangelArt } from "./logic.ts";
 import { pfadOriginal, pfadVorschau } from "./foto-pfade.ts";
 import { abnahmeArtVon, protokollTitel, rolleEn, zeigeGrabnerordner } from "./abschluss-daten.ts";
+import { nachtraegeFuerKunde } from "./nachtraege-kunde.ts";
 
 /**
  * Reduziertes Datenmodell der öffentlichen Seite. Enthält nur, was auch im PDF steht – keine IDs von Mitarbeitern,
@@ -14,6 +15,8 @@ export type PublicPosition = {
   nr: string; titel: string; menge: string; einheit: string; langtext: string; bemerkung: string;
   status: PruefStatus; pruefpunkte: PublicPruefpunkt[]; fotos: PublicFoto[];
 };
+/** Seit 1.13.0: Nachtrag für den Kunden – nur NT-Nummer, Beschreibung, Bezug und Fotos (Whitelist, nachtraege-kunde.ts). */
+export type PublicNachtrag = { nr: string; text: string; bezug: string; fotos: PublicFoto[] };
 export type PublicSignatur = { name: string; rolle: string; zeitpunkt: string; bild: string | null; titel: string };
 export type PublicRaum = {
   id: string; name: string; etage: string; material: string; bemerkung: string;
@@ -25,7 +28,7 @@ export type PublicModell = {
   datum: string | null; mitarbeiter: string; teilnehmer: { name: string; rolle: string }[]; bemerkung: string;
   /** Seit 1.12.0: „Abnahmeprotokoll“ bzw. „Teilabnahme“ (in der Sprache des Protokolls). */
   dokTitel: string; weitereMitarbeiter: string[]; pflegeanleitung: boolean; grabnerordner: boolean | null;
-  raeume: PublicRaum[]; maengel: PublicMangel[]; schluss: PublicSignatur[]; hatPdf: boolean;
+  raeume: PublicRaum[]; maengel: PublicMangel[]; nachtraege: PublicNachtrag[]; schluss: PublicSignatur[]; hatPdf: boolean;
   objektFotoAnzahl: number; maengelFotoAnzahl: number;
 };
 
@@ -37,6 +40,14 @@ export function sammlePfade(doc: ProtokollDoc): string[] {
     const b = pfadOriginal(f);
     if (a) set.add(a);
     if (b) set.add(b);
+  }
+  for (const n of nachtraegeFuerKunde(doc)) {
+    for (const f of n.fotos) {
+      const a = pfadVorschau(f);
+      const b = pfadOriginal(f);
+      if (a) set.add(a);
+      if (b) set.add(b);
+    }
   }
   for (const u of doc.unterschriften) if (u.bildPath) set.add(u.bildPath);
   return [...set];
@@ -99,6 +110,15 @@ export function baueModell(doc: ProtokollDoc, signed: Record<string, string>, ha
     })
     .filter((r) => r.positionen.length > 0 || r.ausgeblendet.length > 0);
 
+  // Nachträge: ausschließlich über die Whitelist (keine Stunden, Mitarbeiter, Erledigt-Stände).
+  const nachtraege: PublicNachtrag[] = nachtraegeFuerKunde(doc).map((n) => ({
+    nr: n.nr, text: n.text, bezug: n.bezug,
+    fotos: n.fotos.map((f, i) => ({
+      id: f.id, vorschau: url(pfadVorschau(f)), original: url(pfadOriginal(f)), breite: f.breite, hoehe: f.hoehe,
+      caption: `${n.nr ? `${n.nr}.${i + 1} · ` : ""}${n.text}`,
+    })),
+  }));
+
   return {
     sprache: doc.sprache, version: doc.version, kommission: doc.kommissionNr, kunde: doc.kunde, projekt: doc.projekt, titel: doc.titel, ort: doc.ort,
     datum: doc.abgeschlossenAt ?? doc.beginnAt, mitarbeiter: doc.mitarbeiterName,
@@ -108,7 +128,7 @@ export function baueModell(doc: ProtokollDoc, signed: Record<string, string>, ha
     weitereMitarbeiter: (doc.weitereMitarbeiter ?? []).map((m) => m.name).filter(Boolean),
     pflegeanleitung: doc.pflegeanleitung === true,
     grabnerordner: zeigeGrabnerordner(doc) ? doc.grabnerordner === true : null,
-    raeume, maengel,
+    raeume, maengel, nachtraege,
     schluss: [...sig(findeUnterschrift(doc, "schluss_kunde", null), "kunde"), ...sig(findeUnterschrift(doc, "schluss_mitarbeiter", null), "mitarbeiter")],
     hatPdf,
     objektFotoAnzahl: raeume.reduce(

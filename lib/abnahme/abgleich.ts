@@ -1,5 +1,6 @@
 import { positionStatus } from "./logic.ts";
-import type { Foto, Mangel, ObjektFoto, Position, ProtokollDoc, PruefStatus, Pruefpunkt, Raum, Unterschrift } from "./types.ts";
+import type { Foto, Kundenwunsch, Mangel, ObjektFoto, Position, ProtokollDoc, PruefStatus, Pruefpunkt, Raum, Unterschrift } from "./types.ts";
+import { ntLabel, wunschFotosVon } from "./kundenwunsch.ts";
 
 /**
  * Abgleich zweier Stände desselben Protokolls (Tablet = „lokal“, Datenbank = „server“), wenn beide seit dem letzten
@@ -12,7 +13,7 @@ import type { Foto, Mangel, ObjektFoto, Position, ProtokollDoc, PruefStatus, Pru
  */
 
 export type Seite = "lokal" | "server";
-export type Gruppe = "Kopf" | "Raum" | "Position" | "Prüfpunkt" | "Mangel" | "Foto" | "Objektfoto" | "Unterschrift" | "Arbeitszeile";
+export type Gruppe = "Kopf" | "Raum" | "Position" | "Prüfpunkt" | "Mangel" | "Foto" | "Objektfoto" | "Nachtrag" | "Unterschrift" | "Arbeitszeile";
 
 export type Aenderung = {
   /** Stabiler Schlüssel (z. B. „pos:<id>“, „kopf:ort“). */
@@ -132,6 +133,16 @@ function objektFotoEintrag(f: { positionId: string; pruefpunktId?: string | null
   };
 }
 
+/** 1.13.0: Nachträge (Kundenwünsche) im Abgleich. Die NT-Nummer zählt nicht als Änderung (sie vergibt der Server). */
+function wunschEintrag(w: Kundenwunsch): Eintrag {
+  const fotos = wunschFotosVon(w).map((f) => f.id).sort();
+  return {
+    gruppe: "Nachtrag", titel: `Nachtrag ${ntLabel(w) || ""}: ${w.text.slice(0, 50)}`.replace("  ", " "),
+    norm: j([w.text, w.raumId, w.position, fotos]),
+    anzeige: [w.text, w.position, fotos.length ? `${fotos.length} Foto${fotos.length > 1 ? "s" : ""}` : null].filter(Boolean).join(" · "),
+  };
+}
+
 function sigEintrag(u: Unterschrift): Eintrag {
   return {
     gruppe: "Unterschrift", titel: `Unterschrift ${u.name} (${u.bezug.replace("_", " ")})`,
@@ -153,6 +164,7 @@ function katalog(d: ProtokollDoc): Map<string, Eintrag> {
   for (const x of d.maengel) m.set(`mangel:${x.id}`, mangelEintrag(x, d));
   for (const f of d.fotos) m.set(`foto:${f.id}`, fotoEintrag(f, d));
   for (const f of d.objektFotos ?? []) m.set(`objfoto:${f.id}`, objektFotoEintrag(f, d));
+  for (const w of d.kundenwuensche ?? []) m.set(`wunsch:${w.id}`, wunschEintrag(w));
   for (const u of d.unterschriften) m.set(`sig:${u.id}`, sigEintrag(u));
   return m;
 }
@@ -185,7 +197,7 @@ export function berechneAenderungen(basis: ProtokollDoc | null | undefined, loka
     const ref = l ?? s!;
     out.push({ key, gruppe: ref.gruppe, titel: ref.titel, von, lokal: l ? l.anzeige : null, server: s ? s.anzeige : null });
   }
-  const reihenfolge: Record<Gruppe, number> = { Kopf: 0, Raum: 1, Position: 2, "Prüfpunkt": 3, Mangel: 4, Foto: 5, Objektfoto: 5, Unterschrift: 6, Arbeitszeile: 7 };
+  const reihenfolge: Record<Gruppe, number> = { Kopf: 0, Raum: 1, Position: 2, "Prüfpunkt": 3, Mangel: 4, Foto: 5, Objektfoto: 5, Nachtrag: 6, Unterschrift: 7, Arbeitszeile: 8 };
   return out.sort((a, b) => reihenfolge[a.gruppe] - reihenfolge[b.gruppe]);
 }
 
@@ -307,9 +319,36 @@ export function fuehreZusammen(basis: ProtokollDoc | null | undefined, lokal: Pr
     unterschriften.push({ ...u, bildPath: u.bildPath ?? alt?.bildPath ?? null });
   }
 
+  // Nachträge (1.13.0): je Eintrag gewählter Stand; die Nummer kommt bevorzugt vom Server (endgültig), Fotopfade vom Stand,
+  // der sie schon kennt. Ein Gerätestand ohne Kundenwünsche (vor 1.9.0) lässt die Liste des Servers stehen.
+  const raumOk = (id: string | null) => (id && raumVorhanden.has(id) ? id : null);
+  let kundenwuensche = server.kundenwuensche;
+  if (lokal.kundenwuensche !== undefined || server.kundenwuensche !== undefined) {
+    const lw = lokal.kundenwuensche ?? [];
+    const sw = server.kundenwuensche ?? [];
+    const ids = [...new Set([...sw.map((w) => w.id), ...lw.map((w) => w.id)])];
+    const liste: Kundenwunsch[] = [];
+    for (const id of ids) {
+      const q = quelle(`wunsch:${id}`);
+      const w = (q.kundenwuensche ?? []).find((x) => x.id === id);
+      if (!w) continue;
+      const sv = sw.find((x) => x.id === id);
+      const lv = lw.find((x) => x.id === id);
+      const pfad = <F extends { id: string; path: string | null }>(f: F): F => {
+        const alle = [...(sv ? wunschFotosVon(sv) : []), ...(lv ? wunschFotosVon(lv) : [])];
+        return { ...f, path: f.path ?? alle.find((x) => x.id === f.id && x.path)?.path ?? null };
+      };
+      const nr = sv?.nr && !sv.nrVorlaeufig ? { nr: sv.nr, nrVorlaeufig: false } : { nr: w.nr, nrVorlaeufig: w.nrVorlaeufig };
+      liste.push({ ...w, ...nr, raumId: raumOk(w.raumId), foto: w.foto ? pfad(w.foto) : null, ...(w.fotos ? { fotos: w.fotos.map(pfad) } : {}) });
+    }
+    kundenwuensche = nummeriert(liste);
+  }
+
   return {
     ...doc,
     rev: server.rev,
+    ...(kundenwuensche !== undefined ? { kundenwuensche } : {}),
+    ntHoechste: Math.max(lokal.ntHoechste ?? 0, server.ntHoechste ?? 0) || undefined,
     raeume: nummeriert(raeume),
     positionen: nummeriert(positionen.map((p) => ({ ...p, raumId: p.raumId && raumVorhanden.has(p.raumId) ? p.raumId : null }))),
     maengel: nummeriert(maengel),
