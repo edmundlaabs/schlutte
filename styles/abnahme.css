@@ -775,6 +775,18 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
   .abn-side-toggle.is-offen { top: auto; bottom: 16px; }
 }
 
+/* ── Ein-/Ausblenden-Knopf schwebt: immer sichtbar am unteren Bildschirmrand, auch beim Scrollen ──
+   Ausgeklappt sitzt er mittig auf der rechten Kante der Seitenleiste, eingeklappt links unten. */
+@media (min-width: 768px) {
+  .abn-side .abn-side-toggle,
+  .abn-side-toggle.is-offen {
+    position: fixed; top: auto; right: auto; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40;
+    margin: 0; box-shadow: 0 2px 10px rgba(14, 14, 13, 0.18);
+  }
+  .abn-side .abn-side-toggle { left: calc(var(--abn-side-w) - var(--abn-touch) / 2); }
+  .abn-side-toggle.is-offen { left: calc(16px + env(safe-area-inset-left)); }
+}
+
 /* ── Mangel-Dialog: füllt den sichtbaren Bereich (bei Tastatur die obere Hälfte) komplett aus ── */
 .abn-mangel-modal { align-items: stretch; justify-content: center; padding: 0; overflow: hidden; }
 .abn-mangel-modal .abn-mangel-card { width: min(980px, 100%); height: 100%; max-height: none; box-sizing: border-box; display: flex; flex-direction: column; overflow-y: auto; gap: 12px; }
