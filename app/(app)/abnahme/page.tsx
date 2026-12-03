@@ -125,7 +125,7 @@ export default async function AblagePage({ searchParams }: { searchParams: Promi
                     <div>{[(e.projekt || e.titel || "").trim(), (e.ort ?? "").trim()].filter(Boolean).join(" • ")}</div>
                   )}
                   <div className="abn-muted">
-                    {e.status === "abgeschlossen" ? "Abgeschlossen" : "Erstellt"} {formatDatum(e.datum, "de")}
+                    {formatDatum(e.datum, "de")}
                     {e.mitarbeiter_name && <> • {e.mitarbeiter_name}</>}
                   </div>
                 </div>
