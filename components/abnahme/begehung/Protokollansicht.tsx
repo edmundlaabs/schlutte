@@ -501,9 +501,17 @@ function Uebersicht({
   onRaumLoeschen: (raumId: string) => void;
   onRaumNeu: () => string;
 }) {
-  const [offenId, setOffenId] = useState<string | null>(null);
+  // Raum in Bearbeitung: seine Etage zum Öffnen-Zeitpunkt bleibt für die Gruppierung stehen, bis „Fertig“. Sonst
+  // wandert der Raum beim Tippen in „Etage“ in eine andere Etagen-Gruppe, die Box wird neu aufgebaut und der Cursor
+  // springt ins Raumname-Feld.
+  const [offen, setOffen] = useState<{ id: string; etage: string } | null>(null);
+  const offenId = offen?.id ?? null;
+  const setOffenId = (id: string | null) =>
+    setOffen(id ? { id, etage: doc.raeume.find((r) => r.id === id)?.etage ?? "" } : null);
   const gesamt = fortschritt(relevantePositionen(doc));
-  const gruppen = raeumeNachEtage(doc);
+  const gruppen = raeumeNachEtage(
+    offen ? { ...doc, raeume: doc.raeume.map((r) => (r.id === offen.id ? { ...r, etage: offen.etage } : r)) } : doc,
+  );
   return (
     <section className="abn-uebersicht">
       <div className="aus-card">
@@ -556,7 +564,7 @@ function Uebersicht({
                           </label>
                           <label className="aus-field">
                             <span className="aus-label">Etage</span>
-                            <EntprelltInput className="aus-input" wert={r.etage} placeholder="EG, OG …" onWert={(v) => onRaumAendern(r.id, { etage: v })} />
+                            <EntprelltInput className="aus-input" wert={doc.raeume.find((x) => x.id === r.id)?.etage ?? ""} placeholder="EG, OG …" onWert={(v) => onRaumAendern(r.id, { etage: v })} />
                           </label>
                           <span className="abn-vorlage-zeile">
                             <button type="button" className="aus-btn aus-btn-primary aus-btn-sm" onClick={() => setOffenId(null)}>Fertig</button>
