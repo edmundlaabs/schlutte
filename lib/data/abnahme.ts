@@ -111,6 +111,7 @@ export type AblageEintrag = {
   kunde: string;
   projekt: string | null;
   titel: string | null;
+  ort?: string | null;
   status: string;
   version: number;
   mitarbeiter_name: string | null;
@@ -150,7 +151,7 @@ export async function listAblage(filter: AblageFilter): Promise<AblageEintrag[]>
     }
     for (const d of data ?? []) {
       out.push({
-        typ: "abnahme", id: d.id, kommission_nr: d.kommission_nr, kunde: d.kunde, projekt: d.projekt, titel: d.titel,
+        typ: "abnahme", id: d.id, kommission_nr: d.kommission_nr, kunde: d.kunde, projekt: d.projekt, titel: d.titel, ort: d.ort ?? null,
         status: d.status, version: d.version, mitarbeiter_name: d.mitarbeiter_name,
         datum: d.abgeschlossen_at ?? d.created_at, pdf_path: d.pdf_path,
         offeneMaengel: d.status === "abgeschlossen" ? (offen.get(d.id) ?? 0) : 0,
@@ -163,7 +164,7 @@ export async function listAblage(filter: AblageFilter): Promise<AblageEintrag[]>
   if ((!filter.typ || filter.typ === "regie") && filter.kommission !== "ohne") {
     let qb = supabase
       .from("abnahme_regieberichte")
-      .select("id,kommission_nr,kunde,status,mitarbeiter_name,datum,created_at,pdf_path")
+      .select("id,kommission_nr,kunde,ort,status,mitarbeiter_name,datum,created_at,pdf_path")
       .order("created_at", { ascending: false })
       .limit(300);
     if (q) qb = qb.or(`kommission_nr.ilike.%${q}%,kunde.ilike.%${q}%`);
@@ -174,7 +175,7 @@ export async function listAblage(filter: AblageFilter): Promise<AblageEintrag[]>
     const { data } = await qb;
     for (const d of data ?? []) {
       out.push({
-        typ: "regie", id: d.id, kommission_nr: d.kommission_nr, kunde: d.kunde, projekt: null, titel: null,
+        typ: "regie", id: d.id, kommission_nr: d.kommission_nr, kunde: d.kunde, projekt: null, titel: null, ort: d.ort ?? null,
         status: d.status, version: 1, mitarbeiter_name: d.mitarbeiter_name, datum: d.datum ?? d.created_at,
         pdf_path: d.pdf_path, offeneMaengel: 0,
       });
