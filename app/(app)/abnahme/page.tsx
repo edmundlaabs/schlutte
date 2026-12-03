@@ -93,13 +93,16 @@ export default async function AblagePage({ searchParams }: { searchParams: Promi
       {!fehler && eintraege.length === 0 && <p className="aus-muted">Keine Dokumente gefunden.</p>}
 
       <ol className="abn-eintraege">
-        {eintraege.map((e, i) => {
+        {eintraege.map((e) => {
           const href = e.typ === "abnahme" ? `/abnahme/protokoll/${e.id}` : `/abnahme/regie/ansicht/${e.id}`;
+          const art = e.typ === "abnahme" ? (e.abnahme_art === "teilabnahme" ? "Teilabnahme" : "Abnahmeprotokoll") : "Regiebericht";
+          const nr = (e.kommission_nr ?? "").trim();
           return (
             <li key={`${e.typ}-${e.id}`} className="abn-eintrag">
               <div className="abn-eintrag-kopf">
                 <Link className="abn-eintrag-titel" href={href}>
-                  <span className="abn-nr">{i + 1}.</span> {e.typ === "abnahme" ? (e.abnahme_art === "teilabnahme" ? "Teilabnahme" : "Abnahmeprotokoll") : "Regiebericht"} {kommissionAnzeige(e.kommission_nr, "de")}
+                  {nr ? <span className="abn-nr">{nr}</span> : kommissionAnzeige(nr, "de")}
+                  {e.kunde && <> • {e.kunde}</>} • {art}
                 </Link>
                 <div className="abn-eintrag-chips">
                   <Link className={`abn-chip abn-chip-knopf${e.status === "abgeschlossen" ? " is-ok" : ""}`} href={href} title={e.typ === "abnahme" ? "Abnahmeprotokoll öffnen" : "Regiebericht öffnen"}>{statusText(e.status)}</Link>
