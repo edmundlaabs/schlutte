@@ -24,6 +24,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "1.12.0",
     date: "03.12.2026",
     changes: [
+      "Abnahme Begehung: Positionsnummer und -name im Raum stehen linksbündig, gleich groß und auf einer Höhe",
       "Abnahme Begehung: Fotos direkt an einem Prüfpunkt, mehrere Mängel je Prüfpunkt, Position duplizieren, häufige Prüfpunkte als Vorschläge (Optik, Funktion, LED-Beleuchtung zuerst)",
       "Abnahme Abschluss: Teilnehmer mit Rolle und E-Mail, Kunde vorbefüllt, weitere Mitarbeiter, Grabnerordner übergeben, Teilabnahme oder Abnahme; vor dem Abschluss steht die Empfängerliste (optional Kopie an info@)",
       "PDF und Online-Protokoll: Titel „Teilabnahme“, Rollen, weitere Mitarbeiter, Grabnerordner, Prüfpunkt-Fotos unter ihrem Prüfpunkt",
