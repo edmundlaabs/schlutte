@@ -99,10 +99,11 @@ export default async function AblagePage({ searchParams }: { searchParams: Promi
             <li key={`${e.typ}-${e.id}`} className="abn-eintrag">
               <div className="abn-eintrag-kopf">
                 <Link className="abn-eintrag-titel" href={href}>
-                  <span className="abn-nr">{i + 1}.</span> {e.typ === "abnahme" ? "Abnahmeprotokoll" : "Regiebericht"} {kommissionAnzeige(e.kommission_nr, "de")}
+                  <span className="abn-nr">{i + 1}.</span> {e.typ === "abnahme" ? (e.abnahme_art === "teilabnahme" ? "Teilabnahme" : "Abnahmeprotokoll") : "Regiebericht"} {kommissionAnzeige(e.kommission_nr, "de")}
                 </Link>
                 <div className="abn-eintrag-chips">
                   <Link className={`abn-chip abn-chip-knopf${e.status === "abgeschlossen" ? " is-ok" : ""}`} href={href} title={e.typ === "abnahme" ? "Abnahmeprotokoll öffnen" : "Regiebericht öffnen"}>{statusText(e.status)}</Link>
+                  {e.abnahme_art === "teilabnahme" && <span className="abn-chip abn-chip-teil" title="Teilabnahme: offene Punkte in der Mängelliste">Teilabnahme</span>}
                   {e.offeneMaengel > 0 && (
                     <Link
                       className="abn-chip abn-chip-knopf is-bad"

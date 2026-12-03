@@ -2,7 +2,8 @@ import type { LokalesDokument } from "./offline/db";
 import { ladeLokalPdf } from "./pdf/lade";
 import type { ProtokollDoc } from "./types";
 import { erzeugePublicToken } from "./public-token";
-import { gueltigeEmails } from "./emails";
+import { abnahmeArtVon, empfaengerListe } from "./abschluss-daten";
+import { ladeMitarbeiterLokal } from "./offline/store";
 
 type Abnahme = Extract<LokalesDokument, { typ: "abnahme" }>;
 
@@ -21,6 +22,8 @@ export async function schliesseProtokollAb(
     ...doc,
     status: "abgeschlossen",
     abgeschlossenAt: jetzt,
+    // Art wird beim Abschluss festgeschrieben (Vorauswahl Teilabnahme bei offenen Punkten).
+    abnahmeArt: abnahmeArtVon(doc),
     publicToken: doc.publicToken ?? erzeugePublicToken(),
     publicAktiv: true,
     publicErstelltAt: doc.publicToken ? doc.publicErstelltAt ?? jetzt : jetzt,
@@ -28,9 +31,9 @@ export async function schliesseProtokollAb(
   const { speicherePdfLokal } = await ladeLokalPdf();
   await speicherePdfLokal(geschlossen);
   aendere(() => geschlossen);
-  // Automatischer Versand nach dem Sync, falls bei Abschluss eine Kunden-E-Mail angegeben wurde.
-  // Eine Vormerkung je Empfänger-Adresse (mehrere möglich); der Schlüssel macht den Versand je Adresse idempotent.
-  const adressen = gueltigeEmails(geschlossen.kundeEmail);
+  // Automatischer Versand nach dem Sync an alle Empfänger (Teilnehmer, Mitarbeiter, optional info@, Altfeld kundeEmail).
+  // Eine Vormerkung je Adresse; der Schlüssel (unverändert seit 1.10) macht den Versand je Adresse idempotent.
+  const { adressen } = empfaengerListe(geschlossen, await ladeMitarbeiterLokal());
   if (adressen.length > 0) {
     aendereEintrag((e) => ({
       ...e,

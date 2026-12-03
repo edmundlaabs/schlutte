@@ -1,6 +1,7 @@
 import type { Mangel, Position, ProtokollDoc, PruefStatus, Raum, Unterschrift } from "./types.ts";
 import { fortschritt, findeUnterschrift, mangelArt, objektFotosVon, positionStatus, relevantePositionen, type MangelArt } from "./logic.ts";
 import { pfadOriginal, pfadVorschau } from "./foto-pfade.ts";
+import { abnahmeArtVon, protokollTitel, rolleEn, zeigeGrabnerordner } from "./abschluss-daten.ts";
 
 /**
  * Reduziertes Datenmodell der öffentlichen Seite. Enthält nur, was auch im PDF steht – keine IDs von Mitarbeitern,
@@ -22,6 +23,8 @@ export type PublicRaum = {
 export type PublicModell = {
   sprache: "de" | "en"; version: number; kommission: string; kunde: string; projekt: string; titel: string; ort: string;
   datum: string | null; mitarbeiter: string; teilnehmer: { name: string; rolle: string }[]; bemerkung: string;
+  /** Seit 1.12.0: „Abnahmeprotokoll“ bzw. „Teilabnahme“ (in der Sprache des Protokolls). */
+  dokTitel: string; weitereMitarbeiter: string[]; pflegeanleitung: boolean; grabnerordner: boolean | null;
   raeume: PublicRaum[]; maengel: PublicMangel[]; schluss: PublicSignatur[]; hatPdf: boolean;
   objektFotoAnzahl: number; maengelFotoAnzahl: number;
 };
@@ -99,7 +102,12 @@ export function baueModell(doc: ProtokollDoc, signed: Record<string, string>, ha
   return {
     sprache: doc.sprache, version: doc.version, kommission: doc.kommissionNr, kunde: doc.kunde, projekt: doc.projekt, titel: doc.titel, ort: doc.ort,
     datum: doc.abgeschlossenAt ?? doc.beginnAt, mitarbeiter: doc.mitarbeiterName,
-    teilnehmer: doc.teilnehmer.map((t) => ({ name: t.name, rolle: t.rolle ?? "" })), bemerkung: doc.bemerkung,
+    // Keine E-Mail-Adressen der Teilnehmer auf der öffentlichen Seite.
+    teilnehmer: doc.teilnehmer.map((t) => ({ name: t.name, rolle: t.rolle ? (doc.sprache === "en" ? rolleEn(t.rolle) : t.rolle) : "" })), bemerkung: doc.bemerkung,
+    dokTitel: protokollTitel(abnahmeArtVon(doc), doc.sprache),
+    weitereMitarbeiter: (doc.weitereMitarbeiter ?? []).map((m) => m.name).filter(Boolean),
+    pflegeanleitung: doc.pflegeanleitung === true,
+    grabnerordner: zeigeGrabnerordner(doc) ? doc.grabnerordner === true : null,
     raeume, maengel,
     schluss: [...sig(findeUnterschrift(doc, "schluss_kunde", null), "kunde"), ...sig(findeUnterschrift(doc, "schluss_mitarbeiter", null), "mitarbeiter")],
     hatPdf,

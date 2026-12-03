@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { abnahmeArtVon, empfaengerListe, protokollTitel, teilnehmerText } from "@/lib/abnahme/abschluss-daten";
+import { isSyntheticLoginEmail } from "@/lib/auth/login-email";
 import { notFound } from "next/navigation";
 import { ladeProtokollDoc, listPdfHistorie, listStaende, listVersand, listVersionen } from "@/lib/data/abnahme";
 import { OnlineLink } from "@/components/abnahme/OnlineLink";
@@ -33,13 +35,17 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
   const f = fortschritt(relevantePositionen(doc));
   const offene = doc.maengel.filter((m) => !m.erledigtAt);
   const istAdmin = ctx.isFinance;
-  const mitarbeiterListe = (await getActiveEmployees().catch(() => [])).filter((e) => e.id && e.is_active !== false).map((e) => ({ id: e.id as string, name: e.name }));
+  const mitarbeiterAlle = (await getActiveEmployees().catch(() => [])).filter((e) => e.id && e.is_active !== false);
+  const mitarbeiterListe = mitarbeiterAlle.map((e) => ({ id: e.id as string, name: e.name }));
+  // 1.12.0: Vorschlag für „erneut senden“ = dieselben Empfänger wie beim Abschluss (Teilnehmer, Mitarbeiter, Kopie, Altfeld).
+  const empfaenger = empfaengerListe(doc, mitarbeiterAlle.map((e) => ({ id: e.id as string, name: e.name, email: e.email && !isSyntheticLoginEmail(e.email) ? e.email : null })));
+  const art = abnahmeArtVon(doc);
 
   return (
     <>
       <header className="aus-head">
         <Link className="aus-back" href="/abnahme">← Ablage</Link>
-        <span className="aus-eyebrow">Abnahmeprotokoll{doc.version > 1 ? ` · Version ${doc.version}` : ""}</span>
+        <span className="aus-eyebrow">{protokollTitel(art, "de")}{doc.version > 1 ? ` · Version ${doc.version}` : ""}</span>
         <h1 className="aus-h1">{kommissionAnzeige(doc.kommissionNr, "de")} · {doc.kunde}</h1>
         {doc.titel && <p className="aus-lede">{doc.titel}</p>}
       </header>
@@ -51,7 +57,10 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
           {doc.ort && (<><dt>Ort</dt><dd>{doc.ort}</dd></>)}
           <dt>Herkunft</dt><dd>{doc.quelle === "manuell" ? "manuell angelegt" : doc.quelle === "vorlage" ? "aus Protokoll-Vorlage" : "Profacto-Import"}</dd>
           <dt>Mitarbeiter</dt><dd>{doc.mitarbeiterName || "—"} {doc.status !== "abgeschlossen" && <MitarbeiterAendern id={id} aktuell={doc.mitarbeiterName} mitarbeiter={mitarbeiterListe} />}</dd>
-          {doc.teilnehmer.length > 0 && (<><dt>Teilnehmer</dt><dd>{doc.teilnehmer.map((t) => t.name).join(", ")}</dd></>)}
+          {(doc.weitereMitarbeiter ?? []).length > 0 && (<><dt>Weitere Mitarbeiter</dt><dd>{doc.weitereMitarbeiter!.map((m) => m.name).join(", ")}</dd></>)}
+          {doc.teilnehmer.length > 0 && (<><dt>Teilnehmer</dt><dd>{teilnehmerText(doc.teilnehmer)}</dd></>)}
+          <dt>Art</dt><dd>{art === "teilabnahme" ? "Teilabnahme" : "Abnahme"}{doc.status !== "abgeschlossen" && <span className="aus-muted"> (wird beim Abschluss festgelegt)</span>}</dd>
+          {doc.status === "abgeschlossen" && (<><dt>Übergeben</dt><dd>{[doc.pflegeanleitung ? "Pflegeanleitung" : "", doc.grabnerordner ? "Grabnerordner" : ""].filter(Boolean).join(", ") || "—"}</dd></>)}
           <dt>Datum</dt><dd>{formatDatumZeit(doc.abgeschlossenAt ?? doc.beginnAt, "de") || "—"}</dd>
           <dt>Sprache</dt><dd>{doc.sprache === "en" ? "English" : "Deutsch"}</dd>
           <dt>Positionen</dt><dd>{f.gesamt} · i. O. {f.io} · Mangel {f.mangel} · fehlt {f.fehlt} · nicht prüfbar {f.nichtPruefbar} · offen {f.offen}</dd>
@@ -128,7 +137,7 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
         id={id}
         abgeschlossen={doc.status === "abgeschlossen"}
         hatPdf={Boolean(doc.pdfPath)}
-        kundeEmail={doc.kundeEmail}
+        kundeEmail={empfaenger.adressen.join(", ")}
         kopieEmail={doc.kopieEmail}
         istAdmin={istAdmin}
         nachtraege={versionen.filter((v) => v.version > doc.version).length}

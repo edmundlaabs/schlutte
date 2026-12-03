@@ -13,7 +13,15 @@ export type Quelle = "profacto" | "manuell" | "vorlage";
 /** „raum“ und „position“ gibt es seit 1.8.0 nicht mehr neu; Altdaten werden weiter gelesen (aber nicht angezeigt/verlangt). */
 export type Bezug = "raum" | "position" | "schluss_kunde" | "schluss_mitarbeiter";
 
-export type Teilnehmer = { name: string; rolle?: string; employeeId?: string };
+/** Rollen der Teilnehmer im Abschluss (seit 1.12.0). Ältere Einträge haben freie Rollen („Monteur“, „Kunde / Gast“). */
+export const TEILNEHMER_ROLLEN = ["Kunde", "Bauherr", "Projektleiter", "Architekt", "Sonstige"] as const;
+export type TeilnehmerRolle = (typeof TEILNEHMER_ROLLEN)[number];
+/** E-Mail seit 1.12.0 (optional): Empfänger des Protokolls. */
+export type Teilnehmer = { name: string; rolle?: string; employeeId?: string; email?: string };
+/** Weitere Mitarbeiter bei der Abnahme (seit 1.12.0): erscheinen im PDF, unterschreiben nicht. */
+export type WeitererMitarbeiter = { employeeId: string | null; name: string };
+/** Abnahme oder Teilabnahme (seit 1.12.0); Altdaten = „abnahme“. */
+export type AbnahmeArt = "abnahme" | "teilabnahme";
 
 export type Raum = {
   id: string;
@@ -154,6 +162,12 @@ export type ProtokollDoc = {
   /** Name des Kunden / Abnehmers (Abschluss); leer = Kunde aus dem Kopf. */
   abnehmerName?: string;
   pflegeanleitung?: boolean;
+  /** Seit 1.12.0 (optional, Altdaten = leer/false/„abnahme“). */
+  grabnerordner?: boolean;
+  weitereMitarbeiter?: WeitererMitarbeiter[];
+  abnahmeArt?: AbnahmeArt;
+  /** Kopie des Versands an info@grabner.design. */
+  kopieInfo?: boolean;
   /** 2. Abnahme: ID des ursprünglichen Protokolls (nicht zu verwechseln mit `parentId` der Nachtrags-Versionen). */
   folgeVon?: string | null;
   /** Komprimiertes PDF für den E-Mail-Versand. */

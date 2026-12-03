@@ -40,7 +40,7 @@ export default async function PublicProtokollSeite({ params }: { params: Promise
             <img className="pub-logo" src="/brand/grabner-logo.svg" alt="Grabner Design" />
             {m.hatPdf && (
               <span className="pub-kopf-aktionen">
-                <PublicPdfVorschau token={token} sprache={m.sprache} knopf={T.pdfAnsehen} dateiname={`${L.protokoll} ${komm}.pdf`} />
+                <PublicPdfVorschau token={token} sprache={m.sprache} knopf={T.pdfAnsehen} dateiname={`${m.dokTitel} ${komm}.pdf`} />
                 <a className="pub-btn" href={`/p/${token}/pdf`} rel="nofollow">
                   {T.pdf}
                 </a>
@@ -50,7 +50,7 @@ export default async function PublicProtokollSeite({ params }: { params: Promise
         </header>
 
         <main className="pub-wrap">
-          <p className="pub-eyebrow">{L.protokoll}{m.version > 1 ? ` · ${T.version} ${m.version}` : ""}</p>
+          <p className="pub-eyebrow">{m.dokTitel}{m.version > 1 ? ` · ${T.version} ${m.version}` : ""}</p>
           <h1 className="pub-h1">{m.kunde}</h1>
           {m.titel && <p className="pub-lede">{m.titel}</p>}
 
@@ -61,6 +61,7 @@ export default async function PublicProtokollSeite({ params }: { params: Promise
             {m.ort && (<><dt>{L.ort}</dt><dd>{m.ort}</dd></>)}
             <dt>{L.datum}</dt><dd>{formatDatumZeit(m.datum, m.sprache)}</dd>
             {m.mitarbeiter && (<><dt>{L.mitarbeiter}</dt><dd>{m.mitarbeiter}</dd></>)}
+            {m.weitereMitarbeiter.length > 0 && (<><dt>{L.weitereMitarbeiter}</dt><dd>{m.weitereMitarbeiter.join(", ")}</dd></>)}
             {m.teilnehmer.length > 0 && (
               <>
                 <dt>{L.teilnehmer}</dt>
@@ -109,6 +110,10 @@ export default async function PublicProtokollSeite({ params }: { params: Promise
           <section className="pub-sek" aria-labelledby="pub-schluss">
             <h2 id="pub-schluss" className="pub-h2"><span>{m.raeume.length + 3}</span> {L.schluss}</h2>
             {m.bemerkung && (<><p className="pub-caps">{L.gesamtbemerkung}</p><p className="pub-text">{m.bemerkung}</p></>)}
+            <dl className="pub-kv">
+              <dt>{L.pflegeanleitung}</dt><dd>{m.pflegeanleitung ? L.jaWort : L.neinWort}</dd>
+              {m.grabnerordner !== null && (<><dt>{L.grabnerordner}</dt><dd>{m.grabnerordner ? L.jaWort : L.neinWort}</dd></>)}
+            </dl>
             <div className="pub-sigs">
               {m.schluss.map((s) => <Signatur key={s.titel} s={s} titel={s.titel === "kunde" ? L.kundeRolle : L.mitarbeiterRolle} L={L} sprache={m.sprache} />)}
             </div>

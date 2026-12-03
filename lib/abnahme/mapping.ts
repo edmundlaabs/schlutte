@@ -38,7 +38,8 @@ export function docToRows(doc: ProtokollDoc): ProtokollRows {
       parent_id: doc.parentId,
       mitarbeiter_id: doc.mitarbeiterId,
       mitarbeiter_name: nn(doc.mitarbeiterName),
-      teilnehmer: doc.teilnehmer.map((t) => ({ name: t.name, rolle: t.rolle ?? null, employee_id: t.employeeId ?? null })),
+      // E-Mail seit 1.12.0 nur, wenn vorhanden (JSON; ältere Einträge bleiben unverändert).
+      teilnehmer: doc.teilnehmer.map((t) => ({ name: t.name, rolle: t.rolle ?? null, employee_id: t.employeeId ?? null, ...(t.email?.trim() ? { email: t.email.trim() } : {}) })),
       kunde_email: nn(doc.kundeEmail),
       kopie_email: nn(doc.kopieEmail),
       bemerkung: nn(doc.bemerkung),
@@ -52,6 +53,11 @@ export function docToRows(doc: ProtokollDoc): ProtokollRows {
       abnehmer_name: nn((doc.abnehmerName ?? "").trim()),
       pflegeanleitung: doc.pflegeanleitung === true,
       folge_von: doc.folgeVon ?? null,
+      // Seit 1.12.0: nur senden, wenn das Dokument das Feld kennt. Ältere Geräte lassen die Spalten so unangetastet.
+      ...(doc.grabnerordner !== undefined ? { grabnerordner: doc.grabnerordner === true } : {}),
+      ...(doc.weitereMitarbeiter !== undefined ? { weitere_mitarbeiter: doc.weitereMitarbeiter.map((m) => ({ employee_id: m.employeeId, name: m.name })) } : {}),
+      ...(doc.abnahmeArt !== undefined ? { abnahme_art: doc.abnahmeArt } : {}),
+      ...(doc.kopieInfo !== undefined ? { kopie_info: doc.kopieInfo === true } : {}),
       // pdf_mail_path setzt nur der Abschluss-Sync (siehe sync-Route), nie ein Dokument-Upsert.
     },
     raeume: doc.raeume.map((r) => ({
@@ -168,7 +174,7 @@ export function rowsToDoc(rows: ProtokollRows): ProtokollDoc {
     .sort((a, b) => a.sort - b.sort);
   const teilnehmer: Teilnehmer[] = Array.isArray(p.teilnehmer)
     ? (p.teilnehmer as Row[]).map((t) => ({
-        name: s(t.name), rolle: s(t.rolle) || undefined, employeeId: s(t.employee_id) || undefined,
+        name: s(t.name), rolle: s(t.rolle) || undefined, employeeId: s(t.employee_id) || undefined, ...(s(t.email) ? { email: s(t.email) } : {}),
       }))
     : [];
   return {
@@ -182,6 +188,12 @@ export function rowsToDoc(rows: ProtokollRows): ProtokollDoc {
     publicToken: sn(p.public_token), publicAktiv: p.public_aktiv !== false, publicErstelltAt: sn(p.public_erstellt_at), publicWiderrufenAt: sn(p.public_widerrufen_at),
     rev: Number(p.rev ?? 0), raeume, positionen, maengel, fotos, objektFotos, unterschriften, kundenwuensche,
     abnehmerName: s(p.abnehmer_name), pflegeanleitung: p.pflegeanleitung === true, folgeVon: sn(p.folge_von), pdfMailPath: sn(p.pdf_mail_path),
+    grabnerordner: p.grabnerordner === true,
+    weitereMitarbeiter: Array.isArray(p.weitere_mitarbeiter)
+      ? (p.weitere_mitarbeiter as Row[]).map((m) => ({ employeeId: sn(m.employee_id), name: s(m.name) })).filter((m) => m.name)
+      : [],
+    abnahmeArt: p.abnahme_art === "teilabnahme" ? "teilabnahme" : p.abnahme_art === "abnahme" ? "abnahme" : undefined,
+    kopieInfo: p.kopie_info === true,
   };
 }
 

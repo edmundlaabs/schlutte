@@ -40,6 +40,8 @@ export function erzeugeZweiteAbnahme(alt: ProtokollDoc, punkte: PunktRef[], neue
     beginnAt: null, abgeschlossenAt: null, originalPath: null, pdfPath: null, pdfMailPath: null,
     publicToken: null, publicAktiv: true, publicErstelltAt: null, publicWiderrufenAt: null, rev: 0,
     bemerkung: "", teilnehmer: [], pflegeanleitung: false, abnehmerName: "",
+    // 1.12.0: Abschluss-Angaben neu erfassen; Art ergibt sich beim Abschluss (auch die 2. Abnahme kann Teilabnahme sein).
+    grabnerordner: false, weitereMitarbeiter: [], abnahmeArt: undefined,
     raeume, positionen, maengel: [], fotos: [], objektFotos: [], unterschriften: [], kundenwuensche: [],
   };
 }

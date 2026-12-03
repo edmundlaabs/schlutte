@@ -5,7 +5,8 @@ import { ladeLokalPdf } from "@/lib/abnahme/pdf/lade";
 import { findeUnterschrift, fortschritt, kannAbschliessen, mangelArt, relevantePositionen } from "@/lib/abnahme/logic";
 import { ladeMitarbeiterLokal } from "@/lib/abnahme/offline/store";
 import type { LokalesDokument } from "@/lib/abnahme/offline/db";
-import type { ProtokollDoc } from "@/lib/abnahme/types";
+import { TEILNEHMER_ROLLEN, type ProtokollDoc, type Teilnehmer } from "@/lib/abnahme/types";
+import { abnahmeArtVon, empfaengerListe, hatOffenePunkte, INFO_ADRESSE, mitKundeAlsTeilnehmer, pruefeTeilnehmerEmail, type MitarbeiterKurz } from "@/lib/abnahme/abschluss-daten";
 import { BlobImg } from "./BlobImg";
 import { EntprelltInput, EntprelltTextarea } from "../EntprelltFeld";
 import { EmailListe } from "../EmailListe";
@@ -30,14 +31,23 @@ export function AbschlussView({
 }) {
   const doc = eintrag.doc;
   const gesperrt = doc.status === "abgeschlossen";
-  const [mitarbeiter, setMitarbeiter] = useState<{ id: string; name: string }[]>([]);
+  const [mitarbeiter, setMitarbeiter] = useState<MitarbeiterKurz[]>([]);
   const [neuerName, setNeuerName] = useState("");
+  const [neueRolle, setNeueRolle] = useState<string>("Sonstige");
+  const [neueEmail, setNeueEmail] = useState("");
+  const [teilnehmerFehler, setTeilnehmerFehler] = useState("");
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState("");
   const [vorschauPdf, setVorschauPdf] = useState<Blob | null>(null);
   useEffect(() => {
     void ladeMitarbeiterLokal().then(setMitarbeiter);
   }, []);
+  // 1.12.0: Kunde als Teilnehmer (Rolle „Kunde“) vorbefüllen – nur solange noch niemand eingetragen ist, damit ein
+  // bewusst entfernter Kunde beim nächsten Öffnen nicht zurückkommt.
+  const vorbefuellen = !gesperrt && doc.teilnehmer.length === 0 && Boolean(doc.kunde.trim());
+  useEffect(() => {
+    if (vorbefuellen) onAendere((d) => (d.teilnehmer.length === 0 ? mitKundeAlsTeilnehmer(d) : d));
+  }, [vorbefuellen, onAendere]);
 
   const pruefung = kannAbschliessen(doc);
   const kunde = findeUnterschrift(doc, "schluss_kunde", null);
@@ -48,11 +58,30 @@ export function AbschlussView({
   const abnehmerName = (doc.abnehmerName ?? "").trim() || doc.kunde;
   const letzterKunde = kunde?.name ?? [...doc.unterschriften].reverse().find((u) => u.rolle === "Kunde" && u.bezug.startsWith("schluss"))?.name ?? abnehmerName;
 
-  function teilnehmerHinzu(name: string, rolle: string, employeeId?: string) {
+  function teilnehmerHinzu(name: string, rolle: string, email: string) {
     const n = name.trim();
-    if (!n) return;
-    onAendere((d) => (d.teilnehmer.some((t) => t.name === n) ? d : { ...d, teilnehmer: [...d.teilnehmer, { name: n, rolle, employeeId }] }));
+    if (!n) return false;
+    const f = pruefeTeilnehmerEmail(email);
+    if (f) {
+      setTeilnehmerFehler(f);
+      return false;
+    }
+    if (doc.teilnehmer.some((t) => t.name.trim().toLowerCase() === n.toLowerCase())) {
+      setTeilnehmerFehler(`„${n}“ ist schon eingetragen.`);
+      return false;
+    }
+    setTeilnehmerFehler("");
+    const t: Teilnehmer = { name: n, rolle, ...(email.trim() ? { email: email.trim() } : {}) };
+    onAendere((d) => ({ ...d, teilnehmer: [...d.teilnehmer, t] }));
+    return true;
   }
+  function teilnehmerAendern(i: number, neu: Partial<Teilnehmer>) {
+    onAendere((d) => ({ ...d, teilnehmer: d.teilnehmer.map((t, k) => (k === i ? { ...t, ...neu } : t)) }));
+  }
+  const offenePunkte = hatOffenePunkte(doc);
+  const art = abnahmeArtVon(doc);
+  const empfaenger = empfaengerListe(doc, mitarbeiter);
+  const weitere = doc.weitereMitarbeiter ?? [];
 
   async function vorschau() {
     setBusy(true);
@@ -121,6 +150,33 @@ export function AbschlussView({
               )}
               {mitarbeiter.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
+            {weitere.length > 0 && (
+              <ul className="abn-chips abn-weitere-ma" aria-label="Weitere Mitarbeiter">
+                {weitere.map((m) => (
+                  <li key={`${m.employeeId ?? ""}-${m.name}`} className="abn-chip">
+                    {m.name}
+                    {!gesperrt && (
+                      <button type="button" className="abn-chip-weg" aria-label={`${m.name} entfernen`} onClick={() => onAendere((d) => ({ ...d, weitereMitarbeiter: (d.weitereMitarbeiter ?? []).filter((x) => x !== m && !(x.employeeId === m.employeeId && x.name === m.name)) }))}>×</button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!gesperrt && (
+              <select
+                className="aus-select abn-weitere-ma-add"
+                aria-label="Weiteren Mitarbeiter hinzufügen"
+                value=""
+                onChange={(e) => {
+                  const m = mitarbeiter.find((x) => x.id === e.target.value);
+                  if (m) onAendere((d) => ((d.weitereMitarbeiter ?? []).some((x) => x.employeeId === m.id) ? d : { ...d, weitereMitarbeiter: [...(d.weitereMitarbeiter ?? []), { employeeId: m.id, name: m.name }] }));
+                }}
+              >
+                <option value="">+ weiterer Mitarbeiter</option>
+                {mitarbeiter.filter((m) => m.id !== doc.mitarbeiterId && !weitere.some((x) => x.employeeId === m.id)).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              </select>
+            )}
+            <span className="aus-muted abn-hinweis-klein">Weitere Mitarbeiter stehen im Protokoll, unterschreiben aber nicht.</span>
           </div>
           <label className="aus-field">
             <span className="aus-label">Kunde / Abnehmer (Name) <span className="aus-req">*</span></span>
@@ -132,41 +188,89 @@ export function AbschlussView({
             <input type="checkbox" disabled={gesperrt} checked={doc.pflegeanleitung === true} onChange={(e) => onAendere((d) => ({ ...d, pflegeanleitung: e.target.checked }))} />
             <span>Pflegeanleitung übergeben</span>
           </label>
-          <EmailListe label="E-Mail-Empfänger (Versand des Protokolls)" disabled={gesperrt} wert={doc.kundeEmail} onWert={(v) => onAendere((d) => ({ ...d, kundeEmail: v }))} />
+          <label className="abn-checkzeile">
+            <input type="checkbox" disabled={gesperrt} checked={doc.grabnerordner === true} onChange={(e) => onAendere((d) => ({ ...d, grabnerordner: e.target.checked }))} />
+            <span>Grabnerordner übergeben</span>
+          </label>
+          <fieldset className="abn-art" disabled={gesperrt}>
+            <legend className="aus-label">Art</legend>
+            {offenePunkte || gesperrt ? (
+              <div className="abn-art-wahl" role="radiogroup">
+                {(["teilabnahme", "abnahme"] as const).filter((a) => !gesperrt || a === art).map((a) => (
+                  <label key={a} className={`abn-art-knopf${art === a ? " is-aktiv" : ""}`}>
+                    <input type="radio" name="abnahme-art" value={a} checked={art === a} onChange={() => onAendere((d) => ({ ...d, abnahmeArt: a }))} />
+                    {a === "teilabnahme" ? "Teilabnahme" : "Abnahme"}
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="abn-readonly">Abnahme <span className="aus-muted">(keine offenen Punkte)</span></p>
+            )}
+            {offenePunkte && !gesperrt && <span className="aus-muted abn-hinweis-klein">Es gibt offene Punkte – deshalb ist Teilabnahme vorausgewählt. Die offenen Punkte stehen in der Mängelliste.</span>}
+          </fieldset>
         </div>
       </div>
 
       <div className="aus-card">
         <h3 className="aus-card-title">Teilnehmer</h3>
         <ul className="abn-teilnehmer">
-          {doc.teilnehmer.map((t) => (
-            <li key={t.name}>
-              {t.name}{t.rolle && <span className="aus-muted"> · {t.rolle}</span>}
-              {!gesperrt && (
-                <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm" onClick={() => onAendere((d) => ({ ...d, teilnehmer: d.teilnehmer.filter((x) => x.name !== t.name) }))}>Entfernen</button>
-              )}
-            </li>
+          {doc.teilnehmer.map((t, i) => (
+            <TeilnehmerZeile
+              key={`${i}-${t.name}`}
+              t={t}
+              gesperrt={gesperrt}
+              onAendern={(neu) => teilnehmerAendern(i, neu)}
+              onEntfernen={() => onAendere((d) => ({ ...d, teilnehmer: d.teilnehmer.filter((_, k) => k !== i) }))}
+            />
           ))}
           {doc.teilnehmer.length === 0 && <li className="aus-muted">Noch keine Teilnehmer.</li>}
         </ul>
         {!gesperrt && (
           <div className="abn-teilnehmer-add">
-            <select
-              className="aus-select"
-              aria-label="Monteur hinzufügen"
-              value=""
-              onChange={(e) => {
-                const m = mitarbeiter.find((x) => x.id === e.target.value);
-                if (m) teilnehmerHinzu(m.name, "Monteur", m.id);
+            <input className="aus-input" placeholder="Name" aria-label="Name des Teilnehmers" value={neuerName} onChange={(e) => setNeuerName(e.target.value)} />
+            <select className="aus-select" aria-label="Rolle" value={neueRolle} onChange={(e) => setNeueRolle(e.target.value)}>
+              {TEILNEHMER_ROLLEN.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+            <input className="aus-input" type="email" inputMode="email" autoComplete="off" placeholder="E-Mail (optional)" aria-label="E-Mail des Teilnehmers" value={neueEmail} onChange={(e) => setNeueEmail(e.target.value)} />
+            <button
+              type="button"
+              className="aus-btn aus-btn-secondary"
+              disabled={!neuerName.trim()}
+              onClick={() => {
+                if (teilnehmerHinzu(neuerName, neueRolle, neueEmail)) {
+                  setNeuerName("");
+                  setNeueEmail("");
+                }
               }}
             >
-              <option value="">Mitarbeiter hinzufügen …</option>
-              {mitarbeiter.filter((m) => m.id !== doc.mitarbeiterId).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-            </select>
-            <input className="aus-input" placeholder="Name (Kunde, weitere Person)" value={neuerName} onChange={(e) => setNeuerName(e.target.value)} />
-            <button type="button" className="aus-btn aus-btn-secondary" disabled={!neuerName.trim()} onClick={() => { teilnehmerHinzu(neuerName, "Kunde / Gast"); setNeuerName(""); }}>Hinzufügen</button>
+              Hinzufügen
+            </button>
           </div>
         )}
+        {teilnehmerFehler && <p className="aus-field-error" role="alert">{teilnehmerFehler}</p>}
+      </div>
+
+      <div className="aus-card abn-empfaenger">
+        <h3 className="aus-card-title">{gesperrt ? "Versand an" : "Versand nach dem Abschluss an"}</h3>
+        {empfaenger.zeilen.length === 0 ? (
+          <p className="aus-muted">Keine Empfänger – das Protokoll wird nicht automatisch verschickt.</p>
+        ) : (
+          <ul className="abn-empfaenger-liste">
+            {empfaenger.zeilen.map((z, i) => (
+              <li key={`${z.herkunft}-${z.name}-${i}`} className={z.email ? undefined : "is-ohne"}>
+                <span className="abn-empf-name">{z.name}</span>
+                <span className="aus-muted abn-empf-herkunft">{z.herkunft}</span>
+                <span className={z.email ? "aus-mono abn-empf-mail" : "abn-empf-hinweis"}>{z.email ?? z.hinweis}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <label className="abn-checkzeile">
+          <input type="checkbox" disabled={gesperrt} checked={doc.kopieInfo === true} onChange={(e) => onAendere((d) => ({ ...d, kopieInfo: e.target.checked }))} />
+          <span>Kopie an {INFO_ADRESSE}</span>
+        </label>
+        <EmailListe label="Weitere E-Mail-Empfänger" disabled={gesperrt} wert={doc.kundeEmail} onWert={(v) => onAendere((d) => ({ ...d, kundeEmail: v }))} />
+        <p className="aus-muted abn-hinweis-klein">Jede Adresse bekommt eine eigene E-Mail mit dem PDF. Doppelte Adressen werden nur einmal angeschrieben.</p>
       </div>
 
       <div className="aus-card">
@@ -216,6 +320,48 @@ export function AbschlussView({
 
       {gesperrt && <AblageAktionen eintrag={eintrag} online={online} onAendereEintrag={onAendereEintrag} />}
     </section>
+  );
+}
+
+/** Ein Teilnehmer: Rolle und E-Mail direkt änderbar (E-Mail wird geprüft, ungültige Eingabe nicht übernommen). */
+function TeilnehmerZeile({ t, gesperrt, onAendern, onEntfernen }: { t: Teilnehmer; gesperrt: boolean; onAendern: (neu: Partial<Teilnehmer>) => void; onEntfernen: () => void }) {
+  const [email, setEmail] = useState(t.email ?? "");
+  const fehler = pruefeTeilnehmerEmail(email);
+  const rollen: string[] = [...TEILNEHMER_ROLLEN];
+  if (t.rolle && !rollen.includes(t.rolle)) rollen.push(t.rolle);
+  if (gesperrt) {
+    return (
+      <li className="abn-tn">
+        <span className="abn-tn-name">{t.name}</span>
+        {t.rolle && <span className="aus-muted"> · {t.rolle}</span>}
+        {t.email && <span className="aus-mono abn-empf-mail">{t.email}</span>}
+      </li>
+    );
+  }
+  return (
+    <li className="abn-tn">
+      <span className="abn-tn-name">{t.name}</span>
+      <select className="aus-select" aria-label={`Rolle von ${t.name}`} value={t.rolle ?? ""} onChange={(e) => onAendern({ rolle: e.target.value || undefined })}>
+        {!t.rolle && <option value="">— Rolle —</option>}
+        {rollen.map((r) => <option key={r} value={r}>{r}</option>)}
+      </select>
+      <input
+        className={`aus-input${fehler ? " is-fehler" : ""}`}
+        type="email"
+        inputMode="email"
+        autoComplete="off"
+        placeholder={t.employeeId ? "E-Mail aus Mitarbeiterliste" : "E-Mail (optional)"}
+        aria-label={`E-Mail von ${t.name}`}
+        aria-invalid={Boolean(fehler)}
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        onBlur={() => {
+          if (!pruefeTeilnehmerEmail(email)) onAendern({ email: email.trim() || undefined });
+        }}
+      />
+      <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm" onClick={onEntfernen}>Entfernen</button>
+      {fehler && <span className="aus-field-error abn-tn-fehler">{fehler}</span>}
+    </li>
   );
 }
 

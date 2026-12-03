@@ -117,6 +117,8 @@ export type AblageEintrag = {
   datum: string;
   pdf_path: string | null;
   offeneMaengel: number;
+  /** Seit 1.12.0; null bei Altdaten/Regieberichten (= Abnahme). */
+  abnahme_art?: "abnahme" | "teilabnahme" | null;
 };
 
 export type AblageFilter = { q?: string; typ?: string; status?: string; mitarbeiter?: string; von?: string; bis?: string; kommission?: string };
@@ -129,7 +131,8 @@ export async function listAblage(filter: AblageFilter): Promise<AblageEintrag[]>
   if (!filter.typ || filter.typ === "abnahme") {
     let qb = supabase
       .from("abnahme_protokolle")
-      .select("id,kommission_nr,kunde,projekt,titel,status,version,mitarbeiter_name,abgeschlossen_at,created_at,pdf_path")
+      // "*" statt Spaltenliste: neue Spalten (abnahme_art, 1.12.0) dürfen vor der Migration fehlen, ohne dass die Ablage leer bleibt.
+      .select("*")
       .order("created_at", { ascending: false })
       .limit(300);
     if (q) qb = qb.or(`kommission_nr.ilike.%${q}%,kunde.ilike.%${q}%`);
@@ -151,6 +154,7 @@ export async function listAblage(filter: AblageFilter): Promise<AblageEintrag[]>
         status: d.status, version: d.version, mitarbeiter_name: d.mitarbeiter_name,
         datum: d.abgeschlossen_at ?? d.created_at, pdf_path: d.pdf_path,
         offeneMaengel: d.status === "abgeschlossen" ? (offen.get(d.id) ?? 0) : 0,
+        abnahme_art: d.abnahme_art === "teilabnahme" ? "teilabnahme" : null,
       });
     }
   }
