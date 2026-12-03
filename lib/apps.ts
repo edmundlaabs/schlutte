@@ -12,6 +12,7 @@
  */
 
 import type { BadgeKey } from "@/lib/inbox/counts";
+import { REGIE_AKTIV } from "./abnahme/regie-aktiv.ts";
 
 export type AppKey =
   | "gerda"
@@ -89,7 +90,8 @@ export const APPS: readonly AppDefinition[] = [
       { label: "Ablage", href: "/abnahme", exact: true, icon: "archive", match: ["/abnahme/protokoll", "/abnahme/regie/ansicht"] },
       { label: "Neues Protokoll", href: "/abnahme/neu", icon: "doc-stripe", match: ["/abnahme/import"] },
       { label: "Begehung", href: "/abnahme/begehung", icon: "list", nichtBei: "neu=regie" },
-      { label: "Regiebericht", href: "/abnahme/begehung?neu=regie", icon: "receipt", match: ["/abnahme/regie"] },
+      // Regiebericht ausgeblendet, solange REGIE_AKTIV = false (lib/abnahme/regie-aktiv.ts).
+      ...(REGIE_AKTIV ? [{ label: "Regiebericht", href: "/abnahme/begehung?neu=regie", icon: "receipt", match: ["/abnahme/regie"] } satisfies AppNavItem] : []),
     ],
   },
   {

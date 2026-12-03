@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BrandMark } from "@/components/ui/BrandMark";
@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/client";
 import { CHANGELOG } from "@/lib/changelog";
 import { InstallInfo } from "@/components/install/InstallInfo";
 import { PraesentationViewer } from "@/components/news/PraesentationViewer";
+import { KalenderPanel } from "@/components/shell/KalenderPanel";
 import { findePraesentation, type Praesentation } from "@/lib/news/praesentationen";
 import "@/styles/install-info.css";
 
@@ -54,7 +55,9 @@ export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAp
   const [newsUnread, setNewsUnread] = useState(false);
   const [praes, setPraes] = useState<Praesentation | null>(null);
   const [dark, setDark] = useState(false);
+  const [kalender, setKalender] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
+  const schliesseKalender = useCallback(() => setKalender(false), []);
   const section = sectionName(pathname);
   const current = appForPath(pathname);
 
@@ -241,6 +244,20 @@ export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAp
             </div>
           )}
         </div>
+        <button
+          type="button"
+          className="shell-iconbtn"
+          aria-label="Kalender öffnen"
+          title="Kalender mit Kalenderwochen und Feiertagen"
+          aria-haspopup="dialog"
+          aria-expanded={kalender}
+          onClick={() => {
+            setOpen(null);
+            setKalender(true);
+          }}
+        >
+          <Icon name="calendar" size={18} />
+        </button>
         <Link href="/feedback" className="shell-iconbtn" aria-label="Feedback" title="Feedback an Eddy">
           <Icon name="mail" size={18} />
         </Link>
@@ -288,6 +305,7 @@ export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAp
           )}
         </div>
       </div>
+      {kalender && <KalenderPanel onClose={schliesseKalender} />}
       {praes && <PraesentationViewer praesentation={praes} onClose={() => setPraes(null)} />}
     </header>
   );

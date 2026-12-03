@@ -1,0 +1,81 @@
+/* Kalender-Seitenpanel im Schlutte-Header (components/shell/KalenderPanel.tsx). Nur Tokens, damit Light/Dark passen. */
+/* Feiertagsrot: hell #A52A1F (≥ 6:1 auf Papier), dunkel #F2A99C (≥ 8:1 auf Graphit) – Oxblut allein ist im Dunkeln zu schwach. */
+.kal-panel { --kal-rot: #A52A1F; }
+:root[data-theme="dark"] .kal-panel { --kal-rot: #F2A99C; }
+.kal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(14, 14, 13, 0.32);
+  display: flex;
+  justify-content: flex-end;
+}
+.kal-panel {
+  width: min(420px, 100vw);
+  height: 100dvh;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--fg);
+  border-left: 1px solid var(--border-strong);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.18);
+  padding: 20px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-family: var(--font-sans);
+  outline: none;
+}
+@media (max-width: 600px) {
+  .kal-panel { width: 100vw; border-left: 0; }
+}
+.kal-kopf { display: flex; align-items: center; justify-content: space-between; }
+.kal-kopf h2 { margin: 0; font-size: var(--fs-20); font-weight: 600; }
+.kal-x {
+  width: 44px; height: 44px; font-size: 26px; line-height: 1;
+  background: none; border: 1px solid var(--border); color: var(--fg); cursor: pointer;
+}
+.kal-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.kal-nav strong { flex: 1 1 auto; text-align: center; font-size: var(--fs-16); min-width: 9em; }
+.kal-nav button {
+  min-width: 40px; height: 40px; padding: 0 10px;
+  background: var(--bg-alt); border: 1px solid var(--border-strong); color: var(--fg);
+  font: inherit; font-size: var(--fs-16); cursor: pointer;
+}
+.kal-nav .kal-heute { font-size: var(--fs-14); }
+.kal-nav button:focus-visible, .kal-x:focus-visible, .kal-einst-knopf:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.kal-tabelle { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.kal-tabelle th { font-size: var(--fs-12); font-weight: 600; color: var(--fg-muted); padding: 6px 0; text-align: center; }
+.kal-tabelle td { position: relative; text-align: center; height: 44px; border: 1px solid var(--hairline); font-size: var(--fs-15); }
+.kal-tabelle .kal-kw { width: 36px; font-family: var(--font-mono); font-size: var(--fs-12); color: var(--fg-subtle); font-weight: 400; }
+.kal-tabelle .is-we { color: var(--fg-muted); background: var(--bg-alt); }
+.kal-tabelle td.is-fremd { color: var(--fg-subtle); opacity: 0.55; }
+.kal-tabelle td.is-feiertag { color: var(--kal-rot); font-weight: 600; }
+.kal-tabelle td.is-heute .kal-zahl {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--fg); color: var(--bg); font-weight: 600;
+}
+.kal-punkt {
+  position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%);
+  width: 6px; height: 6px; border-radius: 50%; background: var(--kal-rot);
+}
+
+.kal-liste h3, .kal-einst legend { margin: 0 0 8px; font-size: var(--fs-12); text-transform: uppercase; letter-spacing: 0.12em; color: var(--fg-muted); font-weight: 600; }
+.kal-liste ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.kal-liste li { display: grid; grid-template-columns: 3.4em 1fr auto; gap: 8px; align-items: baseline; font-size: var(--fs-14); }
+.kal-ldatum { font-family: var(--font-mono); color: var(--fg-muted); }
+.kal-tag { font-family: var(--font-mono); font-size: var(--fs-12); padding: 1px 6px; border: 1px solid var(--border-strong); white-space: nowrap; }
+.kal-leer, .kal-hinweis { margin: 0; font-size: var(--fs-14); color: var(--fg-muted); }
+
+.kal-einst { border-top: 1px solid var(--border); padding-top: 12px; }
+.kal-einst-knopf { background: none; border: 0; padding: 8px 0; font: inherit; font-weight: 600; color: var(--fg); cursor: pointer; min-height: 44px; }
+.kal-einst-inhalt { display: flex; flex-direction: column; gap: 12px; }
+.kal-schalter { display: flex; align-items: center; gap: 10px; font-size: var(--fs-15); min-height: 36px; }
+.kal-schalter input, .kal-kantone input { width: 20px; height: 20px; accent-color: var(--accent); }
+.kal-feld { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-14); color: var(--fg-muted); }
+.kal-feld select { font: inherit; font-size: 16px; padding: 8px 10px; background: var(--bg-alt); color: var(--fg); border: 1px solid var(--border-strong); border-radius: 0; }
+.kal-kantone { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+.kal-kantone label { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: var(--fs-14); min-height: 32px; }
+
+@media print { .kal-overlay { display: none; } }
