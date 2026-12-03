@@ -8,6 +8,13 @@ export type ChangelogEntry = {
   version: string;
   date: string; // "TT.MM.JJJJ"
   changes: string[];
+  /**
+   * Optional: Punkte für die Update-Mail an alle Mitarbeiter (/admin/updates). Je Punkt ein Satz, was neu ist, plus warum
+   * (Nutzen für die Arbeit), ohne Technikbegriffe (Sync, Migration, Server, Cache, Version …). Max. 3–5 Punkte, Wichtiges zuerst.
+   * `[]` = bewusst kein Mailpunkt (nur Büro/Admin/Technik). Fehlt das Feld, nimmt die Mail die `highlights`, sonst gilt die
+   * Version als „ohne Mailtext“. Regel: Jeder neue Eintrag mit Wirkung für Mitarbeiter bekommt `mail`-Punkte.
+   */
+  mail?: string[];
   /** Optional: Inhalt des Release-Popups „Was ist neu“. Ohne highlights erscheint kein Popup. */
   highlights?: { title: string; text: string }[];
   /** Titel und Einleitung des Popups. */
@@ -21,8 +28,22 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.14.0",
+    date: "03.12.2026",
+    mail: [],
+    changes: [
+      "Admin: neue Seite „Update-Mails“ – CEO/Admin verschicken die Neuigkeiten der letzten Versionen als kurze Mail an alle Mitarbeiter (Vorschau, Testmail, Bestätigung mit Empfängerliste, Verlauf, „Erneut senden an Fehlgeschlagene“). Kein automatischer Versand",
+      "Changelog: Einträge können eigene, verständliche Mailpunkte haben; für die Versionen ab 1.11.0 nachgetragen",
+    ],
+  },
+  {
     version: "1.13.0",
     date: "03.12.2026",
+    mail: [
+      "Abnahme: Kundenwünsche heißen jetzt Nachträge und bekommen eine feste Nummer (NT1, NT2 …). So reden Büro und Baustelle immer über denselben Nachtrag.",
+      "Abnahme: Zu jedem Nachtrag lassen sich mehrere Fotos machen. Das Büro sieht dann genau, was der Kunde zusätzlich möchte.",
+      "Der Kunde sieht die Nachträge mit Nummer und Fotos in seinem Protokoll. Stunden und interne Notizen bleiben intern.",
+    ],
     changes: [
       "Abnahme: Kundenwünsche heißen jetzt „Nachträge“ und bekommen eine feste Nummer je Kommission (NT1, NT2 …). Die Nummer bleibt auch nach dem Löschen anderer Nachträge und in der 2. Abnahme gleich; offline ist sie vorläufig, bis das Gerät synchronisiert",
       "Abnahme Nachträge: mehrere Fotos je Nachtrag, per Kamera oder Dateiauswahl",
@@ -40,6 +61,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.12.1",
     date: "03.12.2026",
+    mail: [
+      "Wenn etwas länger dauert, etwa Fotos hochladen oder ein PDF erstellen, zeigt unten eine Anzeige, wie weit es ist. So ist klar, dass noch gearbeitet wird und nichts hängt.",
+    ],
     changes: [
       "Fortschrittsanzeige in allen Apps: Alles, was dauert, zeigt unten eine Karte mit Prozent und aktuellem Schritt (z. B. „Bild 7 von 12 eingefügt“), oben läuft ein dünner Balken mit – auch beim Seitenwechsel",
       "Abnahme: PDF erzeugen, PDF-Vorschau, Protokoll/Regiebericht abschließen, „PDF neu erzeugen“, Nachtragsliste, ZIP-Paket, Synchronisieren, „Für Baustelle laden“, Foto-Uploads und Senden melden echten Fortschritt",
@@ -50,6 +74,12 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.12.0",
     date: "03.12.2026",
+    mail: [
+      "Abnahme: Fotos lassen sich jetzt direkt am Prüfpunkt machen. So ist klar, welches Foto zu welchem Mangel gehört.",
+      "Mängelliste: „Behoben“ geht nur noch mit einem Foto danach und dem Namen, wer es behoben hat. So ist die Behebung später belegt.",
+      "Abnahme: An einem Prüfpunkt lassen sich mehrere Mängel eintragen, und eine Position lässt sich kopieren. Das spart Tipparbeit bei gleichen Möbeln.",
+      "Abschluss: Teilnehmer, weitere Mitarbeiter und „Grabnerordner übergeben“ werden mit eingetragen. Sind noch Punkte offen, wird es eine Teilabnahme.",
+    ],
     changes: [
       "Abnahme Begehung: Positionsnummer und -name im Raum stehen linksbündig, gleich groß und auf einer Höhe",
       "Abnahme Begehung: Fotos direkt an einem Prüfpunkt, mehrere Mängel je Prüfpunkt, Position duplizieren, häufige Prüfpunkte als Vorschläge (Optik, Funktion, LED-Beleuchtung zuerst)",
@@ -63,6 +93,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.11.6",
     date: "03.12.2026",
+    mail: [
+      "Oben rechts gibt es jetzt einen Kalender mit Kalenderwochen und Feiertagen für Deutschland und die Schweiz. Praktisch, um Montagetermine zu planen.",
+      "Abnahme: Der Regiebericht ist vorerst ausgeblendet. Bestehende Regieberichte bleiben in der Ablage.",
+    ],
     changes: [
       "Kalender oben rechts im Header (alle Apps): Monatsansicht mit Kalenderwochen, Feiertage Deutschland (Bundesland wählbar, Standard Baden-Württemberg) und Schweiz (Bundesfeiertag und Kantone wählbar), auch offline",
       "Mitarbeiterverwaltung: Vorname und Nachname als getrennte Pflichtfelder; Hinweis „Nachname fehlt“ bzw. „E-Mail fehlt“ bei aktiven Mitarbeitern",
@@ -72,6 +106,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.11.5",
     date: "02.12.2026",
+    mail: [
+      "Abnahme-PDF: Jeder Mangel steht nur noch einmal mit seinen Fotos drin. Das Protokoll wird dadurch kürzer und übersichtlicher.",
+      "Abnahme: PDFs öffnen in einer eigenen Ansicht mit Schließen-Knopf. Auf dem iPad kommt man so immer zurück in die Schlutte.",
+      "Abnahme: Selbst angelegte Positionen heißen einheitlich N1, N2, N3. So gibt es keine doppelten Nummern.",
+    ],
     changes: [
       "Abnahme-PDF: Jeder Mangel erscheint nur noch einmal mit Fotos (beim Raum). Die separate „Mängelliste mit Fotos“ am Ende entfällt; vorne bleibt die Kurzliste „Offene Mängel“ mit dem Link zu den Fotos in voller Auflösung",
       "Abnahme-PDF: Die Kurzliste zeigt die Etage vor dem Raum (z. B. „UG · Flur“), beim Mangel im Raumteil steht jetzt auch „Verantwortlich“",
@@ -82,6 +121,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.11.4",
     date: "02.12.2026",
+    mail: [
+      "Unter NEWS oben rechts gibt es eine kurze Präsentation zu allen Neuerungen der Abnahme. Gut zum Nachschauen vor der nächsten Abnahme.",
+    ],
     changes: [
       "NEWS: Kurz-Präsentation „Abnahmeprotokoll – was ist neu“ mit allen Abnahme-Updates vom 02.12. (10 Folien, Wischen oder Pfeile). Zu öffnen über NEWS oben rechts und einmalig im „Was ist neu“-Fenster",
     ],
@@ -98,6 +140,12 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.11.3",
     date: "03.12.2026",
+    mail: [
+      "Abnahme: Beim Fotografieren gibt es „Abbrechen“ und „Fertig“, mehrere Fotos gehen nacheinander. Die Kamera muss nicht für jedes Foto neu geöffnet werden.",
+      "Abnahme: Das Mangel-Fenster bleibt über der iPad-Tastatur sichtbar. Beim Schreiben ist immer zu sehen, was man tippt.",
+      "Abnahme: Die Räume sind nach Etage geordnet. Der richtige Raum ist schneller gefunden.",
+      "Abnahme: Menge und Einheit fallen bei den Positionen weg. Die Liste wird dadurch kürzer.",
+    ],
     changes: [
       "Abnahme: Positionen sind nicht mehr einzeln auswählbar, Menge und Einheit entfallen in Eingabe, Protokoll, Online-Link und PDF",
       "Abnahme: Mangel-Fenster füllt bei eingeblendeter iPad-Tastatur genau die obere Bildschirmhälfte, das Bemerkungsfeld wächst mit",
@@ -108,6 +156,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.11.2",
     date: "03.12.2026",
+    mail: [
+      "Abnahme: Der Knopf auf der Protokollseite heißt jetzt „Begehung starten / anpassen“. So ist klar, wo es zur Begehung geht.",
+    ],
     changes: [
       "Abnahme: Auf der Protokollseite heißt der Knopf jetzt „Begehung starten / anpassen“ (statt „Bearbeiten (Räume, Positionen, Prüfung)“). Er öffnet wie bisher die Begehung mit der neuen kompakten Raum-Ansicht, auch für Protokolle ohne Kommission",
     ],
@@ -115,6 +166,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.11.1",
     date: "03.12.2026",
+    mail: [
+      "Begehung: Je Position eine Zeile mit Kamera und Status-Knöpfen. Fünf Positionen passen auf den Bildschirm, ohne zu scrollen.",
+      "Begehung: Unten führen „Rest i. O.“ und „Nächster offener Punkt“ durch den Raum. So bleibt kein Punkt liegen.",
+    ],
     changes: [
       "Begehung: Die Raum-Seite ist jetzt eine kompakte Liste – eine Zeile je Position mit Kamera, vier Status-Symbolen und ⋯-Menü. Fünf Positionen passen im Hochformat ohne Scrollen auf den Bildschirm",
       "Begehung: Fußleiste mit „Rest i. O. (n)“ und „Nächster offener Punkt →“, bei Mehrfachauswahl mit den Sammel-Aktionen. „+ Prüfpunkt“ steckt im ⋯-Menü der Position",
@@ -124,6 +179,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.11.0",
     date: "03.12.2026",
+    mail: [],
     changes: [
       "Abnahme/Ablage: Gesamtpaket je Kommission als ZIP herunterladen (alle PDFs, Fotos und Originalbilder, nach Abnahme geordnet). Wer wann heruntergeladen hat, steht unter der Kommission",
       "Abnahme/Ablage: Nach dem ZIP lassen sich die Originalbilder löschen (nur Büro/Admin, nur bei abgeschlossenen Abnahmen, mit Rückfrage und Protokoll). Fotos in 1600 px, PDFs und der Online-Link für den Kunden bleiben erhalten. Einmalig die Migration 20261204_abnahme_archiv.sql ausführen",

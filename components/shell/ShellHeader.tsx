@@ -292,6 +292,7 @@ export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAp
                     Feedback
                     <Badge count={counts.feedback} kind="feedback" />
                   </Link>
+                  <Link href="/admin/updates" role="menuitem" className="shell-menu-item">Update-Mails</Link>
                 </>
               )}
               <button type="button" role="menuitem" className="shell-menu-item" onClick={toggleTheme}>

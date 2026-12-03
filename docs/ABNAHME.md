@@ -11,6 +11,7 @@ Abnahmeprotokoll und Regiebericht für die Baustelle: Tablet-Begehung auch ohne 
    |---|---|
    | `RESEND_API_KEY` | API-Key von resend.com |
    | `MAIL_FROM` | Absender, z. B. `Grabner Design <abnahme@deine-domain.de>` (Domain bei Resend verifiziert) |
+   | `MAIL_FROM_UPDATES` | Absender der Update-Mails an die Mitarbeiter (`/admin/updates`), z. B. `Schlutte <schlutte@grabner.design>`. Fehlt er, gehen keine Update-Mails raus |
    | `MAIL_COPY_TO` | optional: interne Kopie (BCC), mehrere durch Komma (derzeit nicht gewünscht: leer lassen) |
    | `MAIL_REDIRECT_TO` | Testschutz: gesetzt = alle Mails gehen nur an diese Adresse (kein BCC), Betreff `[TEST → Empfänger]` |
    | `MAIL_CONTACT` | seit 1.13.0 ungenutzt (Kontakt und Reply-To kommen vom durchführenden Mitarbeiter, sonst info@grabner.design) |

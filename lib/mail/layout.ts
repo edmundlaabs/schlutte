@@ -7,6 +7,8 @@ export type MailLayoutInput = {
   anrede: string;
   /** Absätze (reiner Text; wird escaped). */
   absaetze: string[];
+  /** Optional: Aufzählung nach den Absätzen (Update-Mails, „• Punkt“). */
+  punkte?: string[];
   /** Button + Klartext-Link – nur wenn ein Link vorhanden ist. */
   link?: string | null;
   /** Beschriftung des Buttons (Standard: „Fotos in voller Auflösung ansehen“). */
@@ -17,6 +19,8 @@ export type MailLayoutInput = {
   basisUrl: string;
   /** Kontaktzeile vor dem Firmenblock („Bei Fragen erreichen Sie mich direkt: …“). */
   kontakt?: string;
+  /** Optional: Gruß/Name nach der Kontaktzeile (Update-Mails: Name des Absenders). */
+  gruss?: string;
   /** Firmenblock (Standard: Grabner Design GmbH, Anschrift). */
   firma?: string[];
   /** Fußzeile, z. B. „Antworten auf diese E-Mail gehen an …“. */
@@ -35,6 +39,11 @@ export function baueMailHtml(i: MailLayoutInput): string {
   const en = i.sprache === "en";
   const basis = i.basisUrl.replace(/\/+$/, "");
   const absaetze = i.absaetze.map((a) => `<p style="margin:0 0 16px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${esc(a)}</p>`).join("");
+  const punkte = i.punkte?.length
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;">${i.punkte
+        .map((p) => `<tr><td valign="top" style="padding:0 10px 10px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${BRASS};">&bull;</td><td valign="top" style="padding:0 0 10px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${esc(p)}</td></tr>`)
+        .join("")}</table>`
+    : "";
   const linkLabel = i.linkLabel ?? (en ? "View photos in full resolution" : "Fotos in voller Auflösung ansehen");
   const kopieren = i.kopierenLabel ?? (en ? "Or copy this link:" : "Oder diesen Link kopieren:");
   const firma = i.firma ?? ["Grabner Design GmbH", "Tüchlinger Weg 1, 79400 Kandern"];
@@ -45,6 +54,7 @@ export function baueMailHtml(i: MailLayoutInput): string {
 <p style="margin:0 0 20px 0;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED};">${esc(kopieren)}<br><a href="${esc(i.link)}" style="color:${MUTED};word-break:break-all;">${esc(i.link)}</a></p>`
     : "";
   const kontakt = i.kontakt ? `<p style="margin:0 0 16px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${esc(i.kontakt)}</p>` : "";
+  const gruss = i.gruss ? `<p style="margin:0 0 16px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${esc(i.gruss)}</p>` : "";
   const [firmaName, ...firmaRest] = firma;
   return `<!doctype html>
 <html lang="${i.sprache}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>Grabner Design</title></head>
@@ -55,8 +65,10 @@ export function baueMailHtml(i: MailLayoutInput): string {
 <tr><td style="padding:16px 32px 8px 32px;">
 <p style="margin:0 0 16px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${esc(i.anrede)}</p>
 ${absaetze}
+${punkte}
 ${button}
 ${kontakt}
+${gruss}
 </td></tr>
 <tr><td style="padding:0 32px 8px 32px;"><p style="margin:0;font-family:${FONT};font-size:14px;line-height:1.55;color:${INK};"><strong style="font-weight:500;">${esc(firmaName ?? "")}</strong>${firmaRest.map((z) => `<br>${esc(z)}`).join("")}</p></td></tr>
 <tr><td style="padding:20px 32px 28px 32px;"><div style="border-top:1px solid #D9D2C5;padding-top:14px;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED};">${esc(i.fussnote)}</div></td></tr>
