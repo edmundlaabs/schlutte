@@ -21,6 +21,23 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.13.0",
+    date: "03.12.2026",
+    changes: [
+      "Abnahme: Kundenwünsche heißen jetzt „Nachträge“ und bekommen eine feste Nummer je Kommission (NT1, NT2 …). Die Nummer bleibt auch nach dem Löschen anderer Nachträge und in der 2. Abnahme gleich; offline ist sie vorläufig, bis das Gerät synchronisiert",
+      "Abnahme Nachträge: mehrere Fotos je Nachtrag, per Kamera oder Dateiauswahl",
+      "PDF und Online-Protokoll: neuer Abschnitt „Nachträge“ mit Nummer, Beschreibung, Raum/Position und Fotos – ohne Stunden, Mitarbeiter oder andere interne Angaben",
+      "Abnahme-Mail: neuer, kurzer Text als Beleg der gemeinsamen Abnahme, Betreff „Ihr Abnahmeprotokoll – Projekt, Datum“; „Antworten“ geht an den durchführenden Mitarbeiter",
+    ],
+    popupTitle: "Nachträge mit Nummer",
+    popupIntro: "Kundenwünsche bei der Abnahme sind jetzt Nachträge mit fester Nummer.",
+    highlights: [
+      { title: "NT-Nummer", text: "Jeder Nachtrag bekommt NT1, NT2 … je Kommission. Offline steht „vorläufig“ daneben, bis das Gerät synchronisiert hat." },
+      { title: "Mehrere Fotos", text: "Fotos per Kamera oder aus den Dateien, beliebig viele je Nachtrag." },
+      { title: "Für den Kunden", text: "PDF und Online-Link zeigen die Nachträge mit Nummer, Beschreibung und Fotos. Stunden und interne Angaben bleiben in der Nachtragsliste." },
+    ],
+  },
+  {
     version: "1.12.1",
     date: "03.12.2026",
     changes: [

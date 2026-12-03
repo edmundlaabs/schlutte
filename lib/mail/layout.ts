@@ -7,12 +7,20 @@ export type MailLayoutInput = {
   anrede: string;
   /** Absätze (reiner Text; wird escaped). */
   absaetze: string[];
-  /** Button „Protokoll und Fotos online ansehen“ – nur wenn ein Link vorhanden ist. */
+  /** Button + Klartext-Link – nur wenn ein Link vorhanden ist. */
   link?: string | null;
+  /** Beschriftung des Buttons (Standard: „Fotos in voller Auflösung ansehen“). */
+  linkLabel?: string;
+  /** Zeile vor dem Link im Klartext (Standard: „Oder diesen Link kopieren:“). */
+  kopierenLabel?: string;
   /** Basis-URL für das Logo (Standard: NEXT_PUBLIC_PUBLIC_BASE_URL). */
   basisUrl: string;
-  /** Kontaktzeile hinter „Diese Adresse empfängt keine Antworten – Kontakt: “. */
-  kontakt: string;
+  /** Kontaktzeile vor dem Firmenblock („Bei Fragen erreichen Sie mich direkt: …“). */
+  kontakt?: string;
+  /** Firmenblock (Standard: Grabner Design GmbH, Anschrift). */
+  firma?: string[];
+  /** Fußzeile, z. B. „Antworten auf diese E-Mail gehen an …“. */
+  fussnote: string;
 };
 
 const INK = "#0E0E0D";
@@ -23,30 +31,21 @@ const FONT = "'IBM Plex Sans','Helvetica Neue',Helvetica,Arial,sans-serif";
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-export const KONTAKT_STANDARD = { de: "Ihr Ansprechpartner bei Grabner Design", en: "your contact at Grabner Design" };
-
-/** Kontaktzeile aus MAIL_CONTACT (z. B. „Name, Telefon, E-Mail“); ohne Angabe ein neutraler Standardtext. */
-export function mailKontakt(sprache: "de" | "en"): string {
-  const k = (process.env.MAIL_CONTACT ?? "").trim();
-  return k || KONTAKT_STANDARD[sprache];
-}
-
-export function hinweisKeineAntwort(sprache: "de" | "en", kontakt: string): string {
-  return sprache === "en"
-    ? `This address does not receive replies – contact: ${kontakt}`
-    : `Diese Adresse empfängt keine Antworten – Kontakt: ${kontakt}`;
-}
-
 export function baueMailHtml(i: MailLayoutInput): string {
   const en = i.sprache === "en";
   const basis = i.basisUrl.replace(/\/+$/, "");
   const absaetze = i.absaetze.map((a) => `<p style="margin:0 0 16px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${esc(a)}</p>`).join("");
+  const linkLabel = i.linkLabel ?? (en ? "View photos in full resolution" : "Fotos in voller Auflösung ansehen");
+  const kopieren = i.kopierenLabel ?? (en ? "Or copy this link:" : "Oder diesen Link kopieren:");
+  const firma = i.firma ?? ["Grabner Design GmbH", "Tüchlinger Weg 1, 79400 Kandern"];
   const button = i.link
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 12px 0;"><tr><td style="background:${INK};border-radius:2px;">
-<a href="${esc(i.link)}" style="display:inline-block;padding:14px 22px;font-family:${FONT};font-size:15px;font-weight:500;color:#FBF9F4;text-decoration:none;">${en ? "View record and photos online" : "Protokoll und Fotos online ansehen"}</a>
+<a href="${esc(i.link)}" style="display:inline-block;padding:14px 22px;font-family:${FONT};font-size:15px;font-weight:500;color:#FBF9F4;text-decoration:none;">${esc(linkLabel)}</a>
 </td></tr></table>
-<p style="margin:0 0 20px 0;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED};">${en ? "Or copy this link:" : "Oder diesen Link kopieren:"}<br><a href="${esc(i.link)}" style="color:${MUTED};word-break:break-all;">${esc(i.link)}</a></p>`
+<p style="margin:0 0 20px 0;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED};">${esc(kopieren)}<br><a href="${esc(i.link)}" style="color:${MUTED};word-break:break-all;">${esc(i.link)}</a></p>`
     : "";
+  const kontakt = i.kontakt ? `<p style="margin:0 0 16px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${esc(i.kontakt)}</p>` : "";
+  const [firmaName, ...firmaRest] = firma;
   return `<!doctype html>
 <html lang="${i.sprache}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>Grabner Design</title></head>
 <body style="margin:0;padding:0;background:${PAPER};">
@@ -57,8 +56,9 @@ export function baueMailHtml(i: MailLayoutInput): string {
 <p style="margin:0 0 16px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${esc(i.anrede)}</p>
 ${absaetze}
 ${button}
+${kontakt}
 </td></tr>
-<tr><td style="padding:0 32px 8px 32px;"><p style="margin:0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${en ? "Kind regards" : "Mit freundlichen Grüßen"}<br><strong style="font-weight:500;">Grabner Design GmbH</strong><br>Tüchlinger Weg 1, 79400 Kandern</p></td></tr>
-<tr><td style="padding:20px 32px 28px 32px;"><div style="border-top:1px solid #D9D2C5;padding-top:14px;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED};">${esc(hinweisKeineAntwort(i.sprache, i.kontakt))}</div></td></tr>
+<tr><td style="padding:0 32px 8px 32px;"><p style="margin:0;font-family:${FONT};font-size:14px;line-height:1.55;color:${INK};"><strong style="font-weight:500;">${esc(firmaName ?? "")}</strong>${firmaRest.map((z) => `<br>${esc(z)}`).join("")}</p></td></tr>
+<tr><td style="padding:20px 32px 28px 32px;"><div style="border-top:1px solid #D9D2C5;padding-top:14px;font-family:${FONT};font-size:12px;line-height:1.5;color:${MUTED};">${esc(i.fussnote)}</div></td></tr>
 </table></td></tr></table></body></html>`;
 }

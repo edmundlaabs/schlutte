@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   const ctx = await abnahmeNutzer();
   if (!ctx) return jsonFehler(401, "Nicht angemeldet oder kein Zugriff.");
   const b = (await request.json().catch(() => null)) as { protokollId?: string; fotoId?: string; art?: string; pfad?: string } | null;
-  if (!b?.protokollId || !b.fotoId || !b.pfad || (b.art !== "foto" && b.art !== "objekt")) return jsonFehler(400, "Ungültige Anfrage.");
+  if (!b?.protokollId || !b.fotoId || !b.pfad || (b.art !== "foto" && b.art !== "objekt" && b.art !== "wunsch")) return jsonFehler(400, "Ungültige Anfrage.");
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   if (!UUID.test(b.protokollId) || !UUID.test(b.fotoId)) return jsonFehler(400, "Ungültige Anfrage.");
   // Der Pfad ist fest vorgegeben; nichts anderes darf eingetragen werden.
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   const ls = await admin.storage.from("abnahme").list(ordner, { search: `${b.fotoId}.orig.jpg`, limit: 5 });
   if (ls.error || !ls.data?.some((f) => f.name === `${b.fotoId}.orig.jpg`)) return jsonFehler(409, "Das Original liegt noch nicht im Speicher.");
 
-  const tabelle = b.art === "foto" ? "abnahme_fotos" : "abnahme_objektfotos";
+  const tabelle = b.art === "foto" ? "abnahme_fotos" : b.art === "objekt" ? "abnahme_objektfotos" : "abnahme_kundenwunsch_fotos";
   const u = await admin.from(tabelle).update({ path_original: b.pfad }).eq("id", b.fotoId).eq("protokoll_id", b.protokollId).select("id");
   if (u.error) return jsonFehler(500, u.error.message);
   // Das Foto ist (noch) nicht auf dem Server (Sync-Reihenfolge): nicht als Fehler werten, der Pfad kommt mit dem Sync.

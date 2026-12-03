@@ -7,6 +7,7 @@ import {
 import { fordereDauerhaftenSpeicher, precacheShell } from "./sw-register";
 import type { ProtokollDoc, RegieDoc } from "../types";
 import { leitePfadeAb, pfadFuer, pfadWarnungen, uploadFehlerText } from "../pfade";
+import { wendeNtNummernAn, wunschFotosVon } from "../kundenwunsch";
 import { berechneAenderungen, fuehreZusammen, type Wahlen } from "../abgleich";
 import { berechneRegieAenderungen, fuehreRegieZusammen } from "../regie-abgleich";
 import { starteVorgang, type Vorgang } from "../../fortschritt";
@@ -42,7 +43,7 @@ function setzePfade(doc: ProtokollDoc, id: string, gesetzt: Map<string, string>)
     ...doc,
     fotos: doc.fotos.map(foto),
     objektFotos: (doc.objektFotos ?? []).map(foto),
-    ...(doc.kundenwuensche ? { kundenwuensche: doc.kundenwuensche.map((w) => (w.foto ? { ...w, foto: foto(w.foto) } : w)) } : {}),
+    ...(doc.kundenwuensche ? { kundenwuensche: doc.kundenwuensche.map((w) => ({ ...w, foto: w.foto ? foto(w.foto) : w.foto, ...(w.fotos ? { fotos: w.fotos.map(foto) } : {}) })) } : {}),
     unterschriften: doc.unterschriften.map((u) => (gesetzt.has(u.id) ? { ...u, bildPath: gesetzt.get(u.id)! } : u)),
     pdfPath: gesetzt.get(`pdf:${id}`) ?? doc.pdfPath,
     pdfMailPath: gesetzt.get(`pdfmail:${id}`) ?? doc.pdfMailPath ?? null,
@@ -55,7 +56,7 @@ async function holeBilder(doc: ProtokollDoc, signed: Record<string, string>, v?:
   const holen: { id: string; art: "foto" | "unterschrift"; path: string }[] = [
     ...doc.fotos.filter((f) => f.path).map((f) => ({ id: f.id, art: "foto" as const, path: f.path! })),
     ...(doc.objektFotos ?? []).filter((f) => f.path).map((f) => ({ id: f.id, art: "foto" as const, path: f.path! })),
-    ...(doc.kundenwuensche ?? []).filter((w) => w.foto?.path).map((w) => ({ id: w.foto!.id, art: "foto" as const, path: w.foto!.path! })),
+    ...(doc.kundenwuensche ?? []).flatMap((w) => wunschFotosVon(w)).filter((f) => f.path).map((f) => ({ id: f.id, art: "foto" as const, path: f.path! })),
     ...doc.unterschriften.filter((u) => u.bildPath).map((u) => ({ id: u.id, art: "unterschrift" as const, path: u.bildPath! })),
   ].filter((h) => !vorhanden.has(h.id));
   for (const [i, h] of holen.entries()) {
@@ -236,7 +237,7 @@ async function syncDokumentIntern(id: string, a: ReturnType<typeof syncAnzeige>)
     const { regiePfadeSetzen } = await import("./regie-laden");
     payloadDoc = regiePfadeSetzen(cur.doc, gesetzt);
   }
-  const res = await post<{ rev: number }>("/api/abnahme/sync", {
+  const res = await post<{ rev: number; ntNummern?: Record<string, number>; ntHoechste?: number }>("/api/abnahme/sync", {
     typ: cur.typ, deviceId, baseRev: payloadDoc.rev, doc: cur.typ === "abnahme" ? payloadDoc : undefined, regie: cur.typ === "regie" ? payloadDoc : undefined,
     archiv: cur.archiv ?? undefined,
   });
@@ -257,7 +258,9 @@ async function syncDokumentIntern(id: string, a: ReturnType<typeof syncAnzeige>)
   const unveraendert = neu.editSeq === snapshotSeq;
   const merged = { ...neu, doc: { ...neu.doc, rev: res.rev } } as LokalesDokument;
   if (neu.typ === "abnahme" && merged.typ === "abnahme") {
-    merged.doc = setzePfade(merged.doc, id, gesetzt);
+    // 1.13.0: vom Server bestätigte NT-Nummern übernehmen (vorläufige werden endgültig oder ersetzt).
+    merged.doc = wendeNtNummernAn(setzePfade(merged.doc, id, gesetzt), res.ntNummern ?? {}, res.ntHoechste);
+    payloadDoc = wendeNtNummernAn(payloadDoc as ProtokollDoc, res.ntNummern ?? {}, res.ntHoechste);
   }
   if (neu.typ === "regie" && merged.typ === "regie") {
     const { regiePfadeSetzen } = await import("./regie-laden");

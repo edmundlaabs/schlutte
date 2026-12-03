@@ -307,7 +307,7 @@ export function Protokollansicht({ id }: { id: string }) {
     <nav className="abn-nav" aria-label="Begehung">
       <div className="abn-nav-kopf">
         <button type="button" className={`abn-nav-btn${view.art === "uebersicht" ? " is-active" : ""}`} onClick={() => setView({ art: "uebersicht" })}>Übersicht</button>
-        <button type="button" className={`abn-nav-btn${view.art === "wuensche" ? " is-active" : ""}`} onClick={() => setView({ art: "wuensche" })}>Kundenwünsche ({doc.kundenwuensche?.length ?? 0})</button>
+        <button type="button" className={`abn-nav-btn${view.art === "wuensche" ? " is-active" : ""}`} onClick={() => setView({ art: "wuensche" })}>Nachträge ({doc.kundenwuensche?.length ?? 0})</button>
         {offeneAnzahl > 0 && (
           <button type="button" className={`abn-nav-btn${view.art === "offen" ? " is-active" : ""}`} onClick={() => setView({ art: "offen" })}>Offen ({offeneAnzahl})</button>
         )}

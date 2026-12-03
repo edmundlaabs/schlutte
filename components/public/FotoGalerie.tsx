@@ -19,7 +19,7 @@ export function FotoGalerie({ children, text }: { children: ReactNode; text: Bes
     (async () => {
       const { default: PhotoSwipeLightbox } = await import("photoswipe/lightbox");
       if (abgebrochen || !wurzel.current) return;
-      const lightboxen = (["maengel", "objekt"] as const).map((art) => {
+      const lightboxen = (["maengel", "objekt", "nachtrag"] as const).map((art) => {
         const lb = new PhotoSwipeLightbox({
           gallery: wurzel.current!,
           children: `a[data-gal="${art}"]`,

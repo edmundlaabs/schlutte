@@ -479,6 +479,10 @@
 .abn-verantwortlich { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .abn-wunsch-felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .abn-wunsch-foto { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+/* Nachträge (1.13.0): NT-Nummer über der Karte */
+.abn-wunsch-kopf { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; }
+.abn-nt-nr { font-size: 18px; font-weight: 500; color: var(--fg); letter-spacing: 0.02em; }
+.abn-wunsch .abn-fotos-grid, .abn-wunsch-neu .abn-fotos-grid { margin: 8px 0; }
 .abn-chips { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 8px; }
 .abn-chip-mail { gap: 8px; min-height: 36px; }
 .abn-chip-weg { border: 0; background: transparent; color: var(--fg-muted); font-size: 20px; line-height: 1; min-width: 32px; min-height: 32px; cursor: pointer; }

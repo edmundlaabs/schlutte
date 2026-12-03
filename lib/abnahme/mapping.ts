@@ -1,5 +1,5 @@
 import type {
-  Foto, Kundenwunsch, Mangel, ObjektFoto, Position, ProtokollDoc, ProtokollVorlage, Pruefpunkt, Quelle, Raum, Unterschrift, Teilnehmer, Vorlage,
+  Foto, Kundenwunsch, KundenwunschFoto, Mangel, ObjektFoto, Position, ProtokollDoc, ProtokollVorlage, Pruefpunkt, Quelle, Raum, Unterschrift, Teilnehmer, Vorlage,
   VorlagePosition, VorlageRaum,
 } from "./types.ts";
 
@@ -16,6 +16,8 @@ export type ProtokollRows = {
   objektfotos?: Row[];
   unterschriften: Row[];
   kundenwuensche?: Row[];
+  /** Seit 1.13.0: weitere Nachtragsfotos (nur für Nachträge, deren Gerät das Feld `fotos` kennt). */
+  kundenwunschFotos?: Row[];
 };
 
 const nn = (s: string): string | null => (s.trim() === "" ? null : s);
@@ -100,7 +102,16 @@ export function docToRows(doc: ProtokollDoc): ProtokollRows {
       id: w.id, protokoll_id: pid, sort: i, text: w.text.trim(), raum_id: w.raumId, position_text: nn(w.position.trim()),
       foto_id: w.foto?.id ?? null, foto_path: w.foto?.path ?? null, foto_path_thumb: w.foto?.pathThumb ?? null,
       foto_breite: w.foto?.breite ?? null, foto_hoehe: w.foto?.hoehe ?? null, foto_aufgenommen_at: w.foto?.aufgenommenAt ?? null,
+      // Seit 1.13.0: Nummer und Ursprung nur, wenn das Gerät sie kennt; die Sync-Route setzt sie ohnehin aus der Vergabe.
+      ...(w.nr !== undefined ? { nt_nr: w.nr && w.nr > 0 ? w.nr : null } : {}),
+      ...(w.ursprungId !== undefined ? { ursprung_id: w.ursprungId || w.id } : {}),
     })),
+    kundenwunschFotos: (doc.kundenwuensche ?? []).flatMap((w) =>
+      (w.fotos ?? []).filter((f) => f.path).map((f, i) => ({
+        id: f.id, protokoll_id: pid, wunsch_id: w.id, sort: i, path: f.path, path_original: f.pathOriginal ?? null, path_thumb: f.pathThumb ?? null,
+        breite: f.breite, hoehe: f.hoehe, aufgenommen_at: f.aufgenommenAt || null,
+      }))
+    ),
     unterschriften: doc.unterschriften
       .filter((u) => u.bildPath)
       .map((u) => ({
@@ -164,8 +175,17 @@ export function rowsToDoc(rows: ProtokollRows): ProtokollDoc {
     id: s(r.id), bezug: r.bezug as Unterschrift["bezug"], bezugId: sn(r.bezug_id), name: s(r.name),
     rolle: s(r.rolle), bildPath: sn(r.bild_path), zeitpunkt: s(r.zeitpunkt),
   }));
+  // Seit 1.13.0: weitere Fotos je Nachtrag. Fehlt die Liste (vor der Migration), bleibt `fotos` undefiniert.
+  const wunschFotos = new Map<string, KundenwunschFoto[]>();
+  for (const r of [...(rows.kundenwunschFotos ?? [])].sort((a, b) => Number(a.sort ?? 0) - Number(b.sort ?? 0))) {
+    const liste = wunschFotos.get(s(r.wunsch_id)) ?? [];
+    liste.push({ id: s(r.id), path: sn(r.path), pathThumb: sn(r.path_thumb), pathOriginal: sn(r.path_original), breite: Number(r.breite ?? 0), hoehe: Number(r.hoehe ?? 0), aufgenommenAt: s(r.aufgenommen_at) });
+    wunschFotos.set(s(r.wunsch_id), liste);
+  }
   const kundenwuensche: Kundenwunsch[] = (rows.kundenwuensche ?? [])
     .map((r) => ({
+      ...(rows.kundenwunschFotos ? { fotos: wunschFotos.get(s(r.id)) ?? [] } : {}),
+      ...("nt_nr" in r ? { nr: typeof r.nt_nr === "number" && r.nt_nr > 0 ? r.nt_nr : null, nrVorlaeufig: false, ursprungId: sn(r.ursprung_id) } : {}),
       id: s(r.id), sort: Number(r.sort ?? 0), text: s(r.text), raumId: sn(r.raum_id), position: s(r.position_text),
       foto: r.foto_id
         ? { id: s(r.foto_id), path: sn(r.foto_path), pathThumb: sn(r.foto_path_thumb), breite: Number(r.foto_breite ?? 0), hoehe: Number(r.foto_hoehe ?? 0), aufgenommenAt: s(r.foto_aufgenommen_at) }

@@ -13,7 +13,7 @@ Abnahmeprotokoll und Regiebericht für die Baustelle: Tablet-Begehung auch ohne 
    | `MAIL_FROM` | Absender, z. B. `Grabner Design <abnahme@deine-domain.de>` (Domain bei Resend verifiziert) |
    | `MAIL_COPY_TO` | optional: interne Kopie (BCC), mehrere durch Komma (derzeit nicht gewünscht: leer lassen) |
    | `MAIL_REDIRECT_TO` | Testschutz: gesetzt = alle Mails gehen nur an diese Adresse (kein BCC), Betreff `[TEST → Empfänger]` |
-   | `MAIL_CONTACT` | Kontaktzeile der Mail („Diese Adresse empfängt keine Antworten – Kontakt: …“) |
+   | `MAIL_CONTACT` | seit 1.13.0 ungenutzt (Kontakt und Reply-To kommen vom durchführenden Mitarbeiter, sonst info@grabner.design) |
    | `NEXT_PUBLIC_PUBLIC_BASE_URL` | Basis des Online-Links, z. B. `https://schlutte.vercel.app` |
    Ohne Konfiguration wird nichts verschickt; der Versand steht dann als „Fehler: nicht konfiguriert“ im Versandprotokoll und bleibt bei Offline-Vormerkungen erhalten.
 4. Tablets: Schlutte auf den **Home-Bildschirm** legen (iPad Safari → Teilen → „Zum Home-Bildschirm“; Android Chrome → App installieren). Nur so behält iOS die lokalen Daten länger als 7 Tage.
@@ -93,7 +93,7 @@ Stand: Resend-Account und API-Key vorhanden, Domain noch nicht verifiziert. **So
    - `RESEND_API_KEY` = API-Key
    - `MAIL_FROM` = `Grabner Design <noreply@grabner.design>`
    - `MAIL_REDIRECT_TO` = eigene Testadresse (**solange getestet wird**)
-   - `MAIL_CONTACT` = Kontaktzeile (z. B. „Name, Telefon, E-Mail“)
+   - (`MAIL_CONTACT` wird seit 1.13.0 nicht mehr gebraucht)
    - `NEXT_PUBLIC_PUBLIC_BASE_URL` = `https://schlutte.vercel.app`
    - **Kein** `MAIL_COPY_TO` (keine interne Kopie).
    Danach **Redeploy** (Variablen gelten erst für neue Deployments; `NEXT_PUBLIC_…` wird beim Build eingebettet).
@@ -130,6 +130,19 @@ Seite `/abnahme/protokoll/[id]/nachtraege` (Knopf „Nachträge öffnen“ bei d
 ## Sync-Pfade (1.10.1)
 
 `lib/abnahme/pfade.ts`: deterministische Pfade (`pfadFuer`), Ableitung fehlender Pfade bei jedem Sync (`leitePfadeAb`), Warnung (`pfadWarnungen`, auch in der Sync-Antwort als `warnungen`), Meldung bei 413 (`uploadFehlerText`). Reparaturskript (nur lesend): `scripts/abnahme-reparatur-pfade.sql`.
+
+## Version 1.13.0 (03.12.2026): Nachträge in PDF und Online-Link, neuer Mailtext
+
+**Reihenfolge:** zuerst `supabase/migrations/20261205_abnahme_nachtraege_nt.sql` im Supabase SQL-Editor ausführen (idempotent, vorher Backup), dann deployen. Rückbau: `Backup/abnahme-nachtraege-2026-12-03/rollback/20261205_abnahme_nachtraege_nt_rollback.sql`. Ohne Migration läuft die App weiter (Sync lässt die neuen Spalten weg, Fotos-Tabelle wird übersprungen, Warnung im Log), nur ohne feste NT-Nummern und Mehrfachfotos.
+
+- **Kundenwünsche = Nachträge.** Eine Tabelle (`abnahme_kundenwuensche`); Stunden (`abnahme_nachtrag_zeiten`) und Erledigt (`abnahme_nachtrag_status`) bleiben intern. In der Begehung heißt der Reiter „Nachträge (n)“.
+- **NT-Nummern:** `nt_nr` + `ursprung_id` je Kundenwunsch, Register `abnahme_nt_nummern` (Schlüssel `k:<Kommission>` bzw. ohne Kommission `p:<Wurzelprotokoll>` über `parent_id`/`folge_von`). Vergabe nur über `abnahme_nt_vergeben` (security definer, Advisory-Lock je Schlüssel). Nie umnummeriert, gelöschte Nummern nie wiederverwendet, Übernahme in die 2. Abnahme behält Ursprung und Nummer.
+- **Offline:** Das Gerät vergibt eine vorläufige Nummer (`ntHoechste` vom letzten Laden/Sync + 1, Anzeige „vorläufig“). Beim Sync behält der Server sie, wenn frei, sonst nächste freie. Beim Abschluss-Sync bleibt die Gerätenummer immer (das PDF ist schon unterschrieben); eine mögliche Doppelung wird als Konflikt im Register vermerkt. Grenzfall: nur wenn zwei Geräte gleichzeitig offline Nachträge derselben Kommission anlegen und eines davon offline abschließt.
+- **Altdaten:** Die Migration nummeriert nur nicht abgeschlossene Protokolle (nach Anlagedatum). Abgeschlossene Protokolle und ihre PDFs bleiben unverändert (kein Neuerzeugen, kein Versand).
+- **Fotos:** mehrere je Nachtrag (Kamera und/oder Datei), Tabelle `abnahme_kundenwunsch_fotos` (Original, 1600 px, Vorschau wie Mängelfotos, Pfade über `pfadFuer`), in Dateiübersicht und ZIP. Das alte Einzelfoto (`foto_path`) bleibt lesbar und wird als erstes Foto gezeigt.
+- **PDF (Mail und intern) und /p/:** Abschnitt „Nachträge“/„Additional work“ nur wenn vorhanden. Whitelist `lib/abnahme/nachtraege-kunde.ts`: NT-Nummer, Beschreibung, Raum/Position, Fotos. Stunden, Erledigt, Mitarbeiter usw. erreichen weder HTML noch JSON (Test). PDF mit Vorschaubildern, /p/ mit Lightbox in voller Auflösung.
+- **Interne Nachtragsliste:** unverändert, zeigt jetzt die NT-Nummer statt „N1…“ (weiter nur das erste Foto).
+- **Mail (`lib/abnahme/mail-text.ts`):** Betreff „Ihr (Teil-)Abnahmeprotokoll – <Projekt | Kommission | Kunde>, <Datum>“, Anrede mit Kundenname (Teilnehmer mit Rolle Kunde, sonst Kunde des Protokolls, sonst „Guten Tag,“), Kontakt und Reply-To vom durchführenden Mitarbeiter (`employees.email`, sonst info@grabner.design). Telefon pauschal die Zentrale: +49 (0) 76 26 / 977 21–0 (`TELEFON_GRABNER`). „und herunterladen“ erst, wenn /p/ einen Originale-Download bietet (`ORIGINALE_DOWNLOAD`). Gleicher Text für alle Empfänger. `MAIL_CONTACT` wird nicht mehr genutzt.
 
 ## Version 1.12.0 (03.12.2026)
 Voraussetzung: `supabase/migrations/20261203_abnahme_1120.sql` einmal im Supabase SQL-Editor ausführen (idempotent). Rückbau: `Backup/abnahme-1-12-2026-12-03/rollback/20261203_abnahme_1120_rollback.sql`. Bestehende abgeschlossene Protokolle und ihre PDFs werden dabei nicht verändert.

@@ -6,6 +6,7 @@ import type { Mangel, Position, ProtokollDoc, PruefStatus, Raum, Unterschrift } 
 import { A4, bettePng, betteJpg, brass, green, ink, kuerzen, ladeFonts, line, muted, red, Seiten, umbrechen, white, type FontLoader, type Fonts } from "./common.ts";
 import { zeichneLogo } from "./logo.ts";
 import { publicUrl } from "../public-token.ts";
+import { nachtraegeFuerKunde } from "../nachtraege-kunde.ts";
 import { abnahmeArtVon, protokollTitel, rolleEn, teilnehmerText, zeigeGrabnerordner } from "../abschluss-daten.ts";
 
 export type PdfBild = { bytes: Uint8Array; mime: string };
@@ -453,31 +454,43 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
   const raeumeMit = doc.raeume.filter((r) => doc.positionen.some((p) => p.raumId === r.id && p.relevant));
   for (const [i, r] of raeumeMit.entries()) await raumBlock(r, i + 1, raeumeMit.length);
 
-  // ── 5b. Nachtrag kundenseitig (Zusatzwünsche, keine Mängel) ──
-  const wuensche = [...(doc.kundenwuensche ?? [])].sort((a, b) => a.sort - b.sort);
-  if (wuensche.length) {
+  // ── 5b. Nachträge (seit 1.13.0; Whitelist: NT-Nummer, Beschreibung, Bezug, Fotos als Vorschau) ──
+  const nachtraege = nachtraegeFuerKunde(doc);
+  if (nachtraege.length) {
     s.neu();
-    zeilen(L.kundenwuensche, f.light, 18, ink, M, A4.w - 2 * M, 1.2);
+    zeilen(L.nachtraege, f.light, 18, ink, M, A4.w - 2 * M, 1.2);
     s.nachUnten(6);
     hairline(M, R, ink, 0.75);
-    s.nachUnten(8);
-    zeilen(L.kundenwuenscheHinweis, f.regular, 8.5, muted, M, A4.w - 2 * M);
-    s.nachUnten(12);
-    for (const [i, w] of wuensche.entries()) {
-      const raum = doc.raeume.find((r) => r.id === w.raumId);
-      await zweispaltig(70, (y) => linkerTitel(`W${i + 1}`, brass, y, 9), async () => {
-        zeilen(w.text, f.regular, 9.5, ink, RX, RW);
-        const wo = [raum?.name, w.position].filter(Boolean).join(" · ");
-        if (wo) zeilen(wo, f.regular, 8.5, muted, RX, RW);
-        const img = w.foto ? await bild(w.foto.id) : null;
-        if (img) {
-          const bw = Math.min(RW * 0.6, 220);
-          const bh = bw * 0.75;
-          s.nachUnten(4);
-          s.platz(bh + 14);
-          const sc = Math.min(bw / img.width, bh / img.height);
-          s.page.drawImage(img, { x: RX, y: s.y - img.height * sc, width: img.width * sc, height: img.height * sc });
-          s.nachUnten(img.height * sc + 10);
+    s.nachUnten(14);
+    for (const n of nachtraege) {
+      await zweispaltig(40, (y) => linkerTitel(n.nr || "–", brass, y, 9), async () => {
+        zeilen(n.text, f.regular, 9.5, ink, RX, RW);
+        if (n.bezug) zeilen(n.bezug, f.regular, 8.5, muted, RX, RW);
+        if (n.fotos.length) {
+          // Vorschaubilder im Raster (4 je Zeile); fehlt die Vorschau, die 1600-px-Datei.
+          const gap = 6;
+          const zelle = (RW - 3 * gap) / 4;
+          const h = zelle * 0.75;
+          s.nachUnten(6);
+          for (let i = 0; i < n.fotos.length; i += 4) {
+            s.platz(h + 14);
+            const yOben = s.y;
+            for (let k = 0; k < 4 && i + k < n.fotos.length; k++) {
+              const fo = n.fotos[i + k];
+              const bx = RX + k * (zelle + gap);
+              const img = (await bild(`${fo.id}:thumb`)) ?? (await bild(fo.id));
+              if (img) {
+                const sc = Math.min(zelle / img.width, h / img.height);
+                const iw = img.width * sc;
+                const ih = img.height * sc;
+                s.page.drawImage(img, { x: bx + (zelle - iw) / 2, y: yOben - h + (h - ih) / 2, width: iw, height: ih });
+              } else {
+                s.page.drawRectangle({ x: bx, y: yOben - h, width: zelle, height: h, color: line });
+              }
+              s.page.drawText(kuerzen(`${n.nr ? `${n.nr} · ` : ""}${doc.sprache === "en" ? "Photo" : "Foto"} ${i + k + 1}`, f.mono, 6.8, zelle), { x: bx, y: yOben - h - 9, font: f.mono, size: 6.8, color: muted });
+            }
+            s.nachUnten(h + 14);
+          }
         }
       });
       s.nachUnten(10);

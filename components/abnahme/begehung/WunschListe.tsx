@@ -1,17 +1,18 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { aendereWunsch, fuegeWunschHinzu, kundenwuenscheVon, loescheWunsch } from "@/lib/abnahme/kundenwunsch";
-import { loescheBlob, speichereBlob, thumbId } from "@/lib/abnahme/offline/db";
-import { verarbeiteFoto } from "@/lib/abnahme/offline/fotos";
+import { aendereWunsch, entferneWunschFoto, fuegeWunschFotosHinzu, fuegeWunschHinzu, kundenwuenscheVon, loescheWunsch, naechsteNtNr, ntLabel, wunschFotosVon } from "@/lib/abnahme/kundenwunsch";
+import { loescheBlob, originalId, thumbId } from "@/lib/abnahme/offline/db";
+import { speichereFotoBlobs, verarbeiteFoto } from "@/lib/abnahme/offline/fotos";
 import type { KundenwunschFoto, ProtokollDoc } from "@/lib/abnahme/types";
 import { BlobImg } from "./BlobImg";
+import { KameraOverlay } from "./KameraOverlay";
 import { EntprelltInput, EntprelltTextarea } from "../EntprelltFeld";
 
 /**
- * „Nachtrag kundenseitig“: Zusatzwünsche des Kunden während der Abnahme (z. B. andere Schubladeneinsätze).
- * Beschreibung ist Pflicht; Raum, Position und ein Foto sind optional. Das sind keine Mängel und sie zählen nicht
- * in die Mängelstatistik; im PDF stehen sie in einem eigenen Abschnitt.
+ * Nachträge (Kundenwünsche): Zusatzwünsche des Kunden während der Abnahme (z. B. andere Schubladeneinsätze).
+ * Beschreibung ist Pflicht; Raum, Position und Fotos sind optional. Keine Mängel, nicht in der Mängelstatistik; im PDF und
+ * auf dem Online-Link als Abschnitt „Nachträge“ mit fester Nummer NT<n>. Offline ist die Nummer vorläufig, der Sync bestätigt sie.
  */
 export function WunschListe({
   doc, gesperrt, onAendere, onZurueck,
@@ -25,87 +26,83 @@ export function WunschListe({
   const [text, setText] = useState("");
   const [raumId, setRaumId] = useState("");
   const [position, setPosition] = useState("");
-  const [foto, setFoto] = useState<KundenwunschFoto | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [fotos, setFotos] = useState<KundenwunschFoto[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
   const [fehler, setFehler] = useState("");
-  const fotoInput = useRef<HTMLInputElement>(null);
 
-  /** Foto komprimiert lokal ablegen (1600 px + Vorschau); der Sync lädt es hoch. */
-  async function fotoAblegen(datei: File): Promise<KundenwunschFoto> {
-    const k = await verarbeiteFoto(datei);
-    const id = crypto.randomUUID();
-    await speichereBlob({ id, docId: doc.id, art: "foto", mime: "image/jpeg", blob: k.blob, hochgeladen: false });
-    await speichereBlob({ id: thumbId(id), docId: doc.id, art: "thumb", mime: "image/jpeg", blob: k.thumb, hochgeladen: false });
-    return { id, path: null, breite: k.breite, hoehe: k.hoehe, aufgenommenAt: new Date().toISOString() };
+  /** Fotos komprimiert lokal ablegen (1600 px, Vorschau, Original – wie in der Begehung); der Sync lädt sie hoch. */
+  async function fotosAblegen(dateien: File[]): Promise<KundenwunschFoto[]> {
+    const out: KundenwunschFoto[] = [];
+    for (const datei of dateien) {
+      const k = await verarbeiteFoto(datei);
+      const id = crypto.randomUUID();
+      await speichereFotoBlobs(doc.id, id, k);
+      out.push({ id, path: null, breite: k.breite, hoehe: k.hoehe, aufgenommenAt: new Date().toISOString() });
+    }
+    return out;
   }
   const fotoWeg = (id: string | null) => {
     if (!id) return;
     void loescheBlob(id);
     void loescheBlob(thumbId(id));
+    void loescheBlob(originalId(id));
   };
 
-  async function neuesFoto(files: FileList | null) {
-    const f = files?.[0];
-    if (!f) return;
-    setBusy(true);
+  async function mitFotos(ziel: string, dateien: File[], fertig: (f: KundenwunschFoto[]) => void) {
+    if (!dateien.length) return;
+    setBusy(ziel);
     setFehler("");
     try {
-      if (foto) fotoWeg(foto.id);
-      setFoto(await fotoAblegen(f));
+      fertig(await fotosAblegen(dateien));
     } catch {
-      setFehler("Das Foto konnte nicht verarbeitet werden.");
+      setFehler("Ein Foto konnte nicht verarbeitet werden.");
     } finally {
-      setBusy(false);
-      if (fotoInput.current) fotoInput.current.value = "";
+      setBusy(null);
     }
   }
 
   function hinzufuegen() {
     setFehler("");
     try {
-      const n = fuegeWunschHinzu(doc, { text, raumId: raumId || null, position, foto });
+      const n = fuegeWunschHinzu(doc, { text, raumId: raumId || null, position, fotos });
       onAendere(() => n);
       setText("");
       setRaumId("");
       setPosition("");
-      setFoto(null);
+      setFotos([]);
     } catch (e) {
       setFehler(e instanceof Error ? e.message : "Nicht möglich.");
     }
   }
 
-  function aendere(id: string, patch: Partial<{ text: string; raumId: string | null; position: string; foto: KundenwunschFoto | null }>) {
+  function aendere(id: string, patch: Partial<{ text: string; raumId: string | null; position: string }>) {
     const w = liste.find((x) => x.id === id);
     if (!w) return;
-    const e = { text: patch.text ?? w.text, raumId: patch.raumId === undefined ? w.raumId : patch.raumId, position: patch.position ?? w.position, foto: patch.foto === undefined ? w.foto : patch.foto };
+    const e = { text: patch.text ?? w.text, raumId: patch.raumId === undefined ? w.raumId : patch.raumId, position: patch.position ?? w.position };
     if (!e.text.trim()) return; // leere Beschreibung nie speichern (Pflichtfeld)
     onAendere((d) => {
       try {
-        const r = aendereWunsch(d, id, e);
-        if (r.entferntesFoto) fotoWeg(r.entferntesFoto);
-        return r.doc;
+        return aendereWunsch(d, id, e).doc;
       } catch {
         return d;
       }
     });
   }
 
-  async function fotoErsetzen(id: string, files: FileList | null) {
-    const f = files?.[0];
-    if (!f) return;
-    try {
-      aendere(id, { foto: await fotoAblegen(f) });
-    } catch {
-      setFehler("Das Foto konnte nicht verarbeitet werden.");
-    }
+  function fotoEntfernen(id: string, fotoId: string) {
+    onAendere((d) => {
+      const r = entferneWunschFoto(d, id, fotoId);
+      fotoWeg(r.entferntesFoto);
+      return r.doc;
+    });
   }
 
   function loeschen(id: string) {
     const w = liste.find((x) => x.id === id);
-    if (!w || !window.confirm(`Eintrag „${w.text.slice(0, 60)}“ löschen?`)) return;
+    if (!w || !window.confirm(`${ntLabel(w) ? `${ntLabel(w)} ` : ""}„${w.text.slice(0, 60)}“ löschen? Die Nummer wird nicht neu vergeben.`)) return;
     onAendere((d) => {
       const r = loescheWunsch(d, id);
-      fotoWeg(r.entferntesFoto);
+      r.entfernteFotos.forEach(fotoWeg);
       return r.doc;
     });
   }
@@ -114,11 +111,15 @@ export function WunschListe({
 
   return (
     <section className="abn-wuensche">
-      <h2 className="aus-h2">Nachtrag kundenseitig ({liste.length})</h2>
-      <p className="aus-muted">Zusatzwünsche des Kunden während der Abnahme. Das sind keine Mängel und sie erscheinen in einem eigenen Abschnitt im PDF.</p>
+      <h2 className="aus-h2">Nachträge ({liste.length})</h2>
+      <p className="aus-muted">Zusatzwünsche des Kunden während der Abnahme. Keine Mängel; sie erscheinen im PDF und im Online-Link im Abschnitt „Nachträge“ (Nummer, Beschreibung, Raum/Position, Fotos).</p>
 
       {liste.map((w) => (
         <div className="aus-card abn-wunsch" key={w.id}>
+          <div className="abn-wunsch-kopf">
+            <strong className="abn-nt-nr">{ntLabel(w) || "NT –"}</strong>
+            {w.nrVorlaeufig && <span className="abn-muted" title="Offline vergeben. Der Server bestätigt die Nummer beim nächsten Sync.">vorläufig</span>}
+          </div>
           <label className="aus-field">
             <span className="aus-label">Beschreibung</span>
             <EntprelltTextarea className="aus-textarea" rows={2} disabled={gesperrt} wert={w.text} onWert={(v) => aendere(w.id, { text: v })} />
@@ -136,25 +137,26 @@ export function WunschListe({
               <EntprelltInput className="aus-input" disabled={gesperrt} wert={w.position} onWert={(v) => aendere(w.id, { position: v })} />
             </label>
           </div>
-          <div className="abn-wunsch-foto">
-            {w.foto && <BlobImg id={w.foto.id} alt="Foto zum Wunsch" className="abn-foto" />}
-            {!gesperrt && (
-              <>
-                <label className="aus-btn aus-btn-secondary aus-btn-sm">
-                  {w.foto ? "Foto ersetzen" : "Foto aufnehmen"}
-                  <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void fotoErsetzen(w.id, e.target.files); e.target.value = ""; }} />
-                </label>
-                {w.foto && <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm" onClick={() => aendere(w.id, { foto: null })}>Foto entfernen</button>}
-                <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm abn-pos-loeschen" onClick={() => loeschen(w.id)}>Eintrag löschen</button>
-              </>
-            )}
+          <div className="abn-fotos-grid">
+            {wunschFotosVon(w).map((f, i) => (
+              <figure key={f.id} className="abn-foto-zelle">
+                <BlobImg id={f.id} alt={`Foto ${i + 1} zum Nachtrag`} className="abn-foto" />
+                {!gesperrt && <button type="button" className="abn-foto-weg" aria-label={`Foto ${i + 1} entfernen`} onClick={() => fotoEntfernen(w.id, f.id)}>×</button>}
+              </figure>
+            ))}
           </div>
+          {!gesperrt && (
+            <div className="abn-wunsch-foto">
+              <FotoAuswahl busy={busy === w.id} onDateien={(d) => void mitFotos(w.id, d, (neu) => onAendere((x) => fuegeWunschFotosHinzu(x, w.id, neu)))} />
+              <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm abn-pos-loeschen" onClick={() => loeschen(w.id)}>Eintrag löschen</button>
+            </div>
+          )}
         </div>
       ))}
 
       {!gesperrt && (
         <div className="aus-card abn-wunsch-neu">
-          <h3 className="aus-card-title">Neuer Wunsch</h3>
+          <h3 className="aus-card-title">Neuer Nachtrag <span className="abn-muted">· wird NT{naechsteNtNr(doc)}</span></h3>
           <label className="aus-field">
             <span className="aus-label">Beschreibung <span className="aus-req">*</span></span>
             <textarea className="aus-textarea" rows={3} value={text} onChange={(e) => setText(e.target.value)} />
@@ -172,22 +174,58 @@ export function WunschListe({
               <input className="aus-input" value={position} onChange={(e) => setPosition(e.target.value)} />
             </label>
           </div>
+          {fotos.length > 0 && (
+            <div className="abn-fotos-grid">
+              {fotos.map((f, i) => (
+                <figure key={f.id} className="abn-foto-zelle">
+                  <BlobImg id={f.id} alt={`Neues Foto ${i + 1}`} className="abn-foto" />
+                  <button type="button" className="abn-foto-weg" aria-label={`Neues Foto ${i + 1} entfernen`} onClick={() => { fotoWeg(f.id); setFotos((x) => x.filter((y) => y.id !== f.id)); }}>×</button>
+                </figure>
+              ))}
+            </div>
+          )}
           <div className="abn-wunsch-foto">
-            {foto && <BlobImg id={foto.id} alt="Neues Foto" className="abn-foto" />}
-            <button type="button" className="aus-btn aus-btn-secondary aus-btn-sm" disabled={busy} onClick={() => fotoInput.current?.click()}>{busy ? "wird verarbeitet …" : foto ? "Foto ersetzen" : "Foto aufnehmen (optional)"}</button>
-            {foto && <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm" onClick={() => { fotoWeg(foto.id); setFoto(null); }}>Foto entfernen</button>}
-            <input ref={fotoInput} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void neuesFoto(e.target.files)} />
+            <FotoAuswahl busy={busy === "neu"} optional onDateien={(d) => void mitFotos("neu", d, (neu) => setFotos((x) => [...x, ...neu]))} />
           </div>
           {fehler && <p className="aus-field-error" role="alert">{fehler}</p>}
           <div className="aus-actions">
-            <button type="button" className="aus-btn aus-btn-primary" disabled={!text.trim() || busy} onClick={hinzufuegen}>Wunsch hinzufügen</button>
+            <button type="button" className="aus-btn aus-btn-primary" disabled={!text.trim() || busy !== null} onClick={hinzufuegen}>Nachtrag hinzufügen</button>
           </div>
         </div>
       )}
-      {gesperrt && liste.length === 0 && <p className="aus-muted">Keine Kundenwünsche erfasst.</p>}
+      {gesperrt && liste.length === 0 && <p className="aus-muted">Keine Nachträge erfasst.</p>}
       <div className="aus-actions">
         <button type="button" className="aus-btn aus-btn-secondary aus-btn-lg" onClick={onZurueck}>← Übersicht</button>
       </div>
     </section>
+  );
+}
+
+/** Kamera (eigene Kameraansicht, mehrere Aufnahmen) und Dateiauswahl (mehrere Dateien). Auf oberster Ebene definiert (kein Remount). */
+function FotoAuswahl({ busy, optional, onDateien }: { busy: boolean; optional?: boolean; onDateien: (d: File[]) => void }) {
+  const [kamera, setKamera] = useState(false);
+  const kameraFallback = useRef<HTMLInputElement>(null);
+  const datei = useRef<HTMLInputElement>(null);
+  const aus = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const d = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (d.length) onDateien(d);
+  };
+  return (
+    <>
+      <button type="button" className="aus-btn aus-btn-secondary aus-btn-sm" disabled={busy} onClick={() => setKamera(true)}>
+        {busy ? "wird verarbeitet …" : `Foto aufnehmen${optional ? " (optional)" : ""}`}
+      </button>
+      <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm" disabled={busy} onClick={() => datei.current?.click()}>Datei wählen</button>
+      <input ref={kameraFallback} type="file" accept="image/*" capture="environment" multiple hidden onChange={aus} />
+      <input ref={datei} type="file" accept="image/*" multiple hidden onChange={aus} />
+      {kamera && (
+        <KameraOverlay
+          onFertig={(d) => { setKamera(false); onDateien(d); }}
+          onAbbrechen={() => setKamera(false)}
+          onFallback={() => { setKamera(false); kameraFallback.current?.click(); }}
+        />
+      )}
+    </>
   );
 }

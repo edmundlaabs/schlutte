@@ -40,9 +40,11 @@ export async function hatOffeneOriginale(docId: string): Promise<boolean> {
   return (await originaleOffen(docId)) > 0;
 }
 
-function fotoArt(doc: ProtokollDoc, fotoId: string): "foto" | "objekt" | null {
+function fotoArt(doc: ProtokollDoc, fotoId: string): "foto" | "objekt" | "wunsch" | null {
   if (doc.fotos.some((f) => f.id === fotoId)) return "foto";
   if ((doc.objektFotos ?? []).some((f) => f.id === fotoId)) return "objekt";
+  // 1.13.0: weitere Nachtragsfotos (das alte Einzelfoto hat keine Original-Variante).
+  if ((doc.kundenwuensche ?? []).some((w) => (w.fotos ?? []).some((f) => f.id === fotoId))) return "wunsch";
   return null;
 }
 
@@ -153,6 +155,9 @@ async function originaleSchleife(
         ...d,
         fotos: d.fotos.map((f) => (f.id === fotoId ? { ...f, pathOriginal: pfad } : f)),
         objektFotos: (d.objektFotos ?? []).map((f) => (f.id === fotoId ? { ...f, pathOriginal: pfad } : f)),
+        ...(d.kundenwuensche
+          ? { kundenwuensche: d.kundenwuensche.map((w) => (w.fotos ? { ...w, fotos: w.fotos.map((f) => (f.id === fotoId ? { ...f, pathOriginal: pfad } : f)) } : w)) }
+          : {}),
       });
       await speichereDokument({ ...cur, doc: setze(cur.doc), basis: cur.basis ? setze(cur.basis) : cur.basis });
     }

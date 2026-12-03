@@ -1,5 +1,6 @@
 import { holeBlob, speichereBlob } from "../offline/db";
 import type { ProtokollDoc } from "../types";
+import { wunschFotosVon } from "../kundenwunsch";
 import { erzeugeProtokollPdf, type PdfBild } from "./protokoll";
 import { erzeugeQrPng } from "./qr";
 import { publicUrl } from "../public-token";
@@ -93,7 +94,8 @@ async function ladeServerBilder(doc: ProtokollDoc, signed: Record<string, string
   const holen: { id: string; path: string }[] = [
     ...doc.fotos.filter((f) => f.path).map((f) => ({ id: f.id, path: f.path! })),
     ...(doc.objektFotos ?? []).filter((f) => f.path).map((f) => ({ id: f.id, path: f.path! })),
-    ...(doc.kundenwuensche ?? []).filter((w) => w.foto?.path).map((w) => ({ id: w.foto!.id, path: w.foto!.path! })),
+    // Nachtragsfotos: im PDF als Vorschau (Thumb), sonst 1600 px (alte Fotos ohne Vorschau).
+    ...(doc.kundenwuensche ?? []).flatMap((w) => wunschFotosVon(w)).filter((f) => f.pathThumb || f.path).map((f) => (f.pathThumb && signed[f.pathThumb] ? { id: `${f.id}:thumb`, path: f.pathThumb } : { id: f.id, path: f.path! })).filter((h) => h.path),
     ...doc.unterschriften.filter((u) => u.bildPath).map((u) => ({ id: u.id, path: u.bildPath! })),
   ];
   v?.melde(0, `${holen.length} Bilder werden geladen`);
@@ -165,7 +167,8 @@ export async function erzeugeMailPdfLokal(doc: ProtokollDoc, v?: Vorgang): Promi
 }
 
 function fotoIdsVon(doc: ProtokollDoc): string[] {
-  return [...doc.fotos, ...(doc.objektFotos ?? [])].map((f) => f.id).concat((doc.kundenwuensche ?? []).flatMap((w) => (w.foto ? [w.foto.id] : [])));
+  // Nachtragsfotos: Vorschau (`<id>:thumb`) bevorzugt, die 1600-px-Datei als Ersatz (z. B. vom Server geladenes Foto).
+  return [...doc.fotos, ...(doc.objektFotos ?? [])].map((f) => f.id).concat((doc.kundenwuensche ?? []).flatMap((w) => wunschFotosVon(w).flatMap((f) => [`${f.id}:thumb`, f.id])));
 }
 
 /** Mail-Fassung aus vorhandenen Bildern: Fotos stufenweise verkleinert, Unterschriften unverändert. */

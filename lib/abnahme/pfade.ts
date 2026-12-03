@@ -5,6 +5,7 @@
  * wurde nie eingetragen; ohne Pfad lässt die Abbildung auf die Tabellen Fotos/Unterschriften weg. Reine Logik, testbar.
  */
 import type { ProtokollDoc } from "./types.ts";
+import { wunschFotosVon } from "./kundenwunsch.ts";
 
 export type BlobArt = "foto" | "unterschrift" | "pdf" | "thumb" | "original";
 export type BlobKurz = { id: string; art: BlobArt; hochgeladen: boolean };
@@ -38,7 +39,7 @@ export function leitePfadeAb(doc: ProtokollDoc, docId: string, blobs: readonly B
   };
   doc.fotos.forEach(foto);
   (doc.objektFotos ?? []).forEach(foto);
-  (doc.kundenwuensche ?? []).forEach((w) => w.foto && foto(w.foto));
+  (doc.kundenwuensche ?? []).forEach((w) => wunschFotosVon(w).forEach(foto));
   for (const u of doc.unterschriften) if (!u.bildPath && hoch.has(u.id)) setze(u.id, pfadFuer(docId, "unterschrift", u.id, "abnahme"));
   if (!doc.pdfPath && hoch.has(`pdf:${docId}`)) setze(`pdf:${docId}`, pfadFuer(docId, "pdf", `pdf:${docId}`, "abnahme"));
   if (!doc.pdfMailPath && hoch.has(`pdfmail:${docId}`)) setze(`pdfmail:${docId}`, pfadFuer(docId, "pdf", `pdfmail:${docId}`, "abnahme"));
@@ -49,7 +50,7 @@ export function leitePfadeAb(doc: ProtokollDoc, docId: string, blobs: readonly B
 export function pfadWarnungen(doc: Pick<ProtokollDoc, "fotos" | "objektFotos" | "unterschriften" | "kundenwuensche">): { fotos: number; unterschriften: number } {
   const ohne = (l: readonly { path: string | null }[]) => l.filter((f) => !f.path).length;
   return {
-    fotos: ohne(doc.fotos) + ohne(doc.objektFotos ?? []) + ohne((doc.kundenwuensche ?? []).flatMap((w) => (w.foto ? [w.foto] : []))),
+    fotos: ohne(doc.fotos) + ohne(doc.objektFotos ?? []) + ohne((doc.kundenwuensche ?? []).flatMap((w) => wunschFotosVon(w))),
     unterschriften: doc.unterschriften.filter((u) => !u.bildPath).length,
   };
 }

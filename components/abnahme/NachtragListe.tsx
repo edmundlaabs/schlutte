@@ -11,7 +11,7 @@ import { PdfKnopf } from "./PdfKnopf";
 import { EntprelltInput } from "./EntprelltFeld";
 import { starteVorgang } from "@/lib/fortschritt";
 
-export type NachtragAnzeige = { id: string; text: string; ort: string; fotoUrl: string | null };
+export type NachtragAnzeige = { id: string; nr?: string; text: string; ort: string; fotoUrl: string | null };
 type Props = {
   protokollId: string;
   kopf: { kommissionNr: string; kunde: string; titel: string };
@@ -97,7 +97,7 @@ export function NachtragListe(p: Props) {
             fotosGeladen++;
             v.melde(5 + (55 * fotosGeladen) / mitFoto, `Foto ${fotosGeladen} von ${mitFoto} geladen`);
           }
-          return { text: n.text, ort: n.ort, erledigt: Boolean(erledigt[n.id]), foto, zeiten: zeitenZu(zeiten, n.id) };
+          return { nr: n.nr, text: n.text, ort: n.ort, erledigt: Boolean(erledigt[n.id]), foto, zeiten: zeitenZu(zeiten, n.id) };
         })
       );
       v.melde(62, "PDF wird gesetzt");
@@ -143,7 +143,7 @@ export function NachtragListe(p: Props) {
         return (
           <div className="aus-card abn-nachtrag" key={n.id}>
             <div className="abn-nachtrag-kopf">
-              <strong className="aus-mono">N{i + 1}</strong>
+              <strong className="aus-mono">{n.nr || `#${i + 1}`}</strong>
               <label className="abn-checkzeile">
                 <input type="checkbox" checked={Boolean(erledigt[n.id])} onChange={(e) => void erledigtSetzen(n.id, e.target.checked)} />
                 <span>erledigt</span>
