@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { baueUpdateMail, inhaltAlsText, pruefeInhalt, updateLink, type UpdateMailInhalt } from "./mail.ts";
+import { baueUpdateMail, gliedere, inhaltAlsText, pruefeInhalt, updateLink, type UpdateMailInhalt } from "./mail.ts";
 
 const i: UpdateMailInhalt = { betreff: "Schlutte – was ist neu (03.12.2026)", einleitung: "in der Schlutte hat sich Folgendes geändert:", punkte: ["Eins <b>", "Zwei"], absenderName: "Eddy Laabs" };
 
@@ -30,4 +30,16 @@ test("Prüfung und gespeicherter Text", () => {
   assert.match(pruefeInhalt({ ...i, betreff: "" }) ?? "", /Betreff/);
   assert.ok(inhaltAlsText(i).startsWith("Hallo {Vorname},"));
   assert.equal(updateLink("https://a.de///"), "https://a.de/feedback#update-info");
+});
+
+test("Abschnitte mit Überschrift in Text und HTML", () => {
+  const g: UpdateMailInhalt = { ...i, punkte: ["# Abnahme", "Eins", "Zwei", "# Leer", "# Allgemein", "Drei"] };
+  assert.deepEqual(gliedere(g.punkte), [{ titel: "Abnahme", punkte: ["Eins", "Zwei"] }, { titel: "Allgemein", punkte: ["Drei"] }]);
+  const m = baueUpdateMail(g, { vorname: "Anna", basisUrl: "https://x.de" });
+  assert.match(m.text, /ABNAHME\n• Eins\n• Zwei\n\nALLGEMEIN\n• Drei\n/);
+  assert.match(m.html, />Abnahme</);
+  assert.ok(m.html.indexOf(">Abnahme<") < m.html.indexOf("Eins") && m.html.indexOf("Zwei") < m.html.indexOf(">Allgemein<"));
+  assert.doesNotMatch(m.html, />Leer</);
+  // Nur Überschriften, keine Punkte → nicht sendbar
+  assert.match(pruefeInhalt({ ...i, punkte: ["# Abnahme"] }) ?? "", /keine Punkte/);
 });
