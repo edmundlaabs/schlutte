@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { AblageEintrag } from "@/lib/data/abnahme";
 import { formatDatum } from "@/lib/abnahme/i18n";
 import { archivStatus, istOriginalFoto, type ArchivDok, type ArchivLog, type ArchivStatus } from "@/lib/abnahme/archiv";
+import { historieTitel } from "@/lib/abnahme/pdf-neu";
 import { fotoSumme, grossHinweis, sortiereGruppen, type DateiEintrag, type DateiGruppe } from "@/lib/abnahme/dateien";
 
 export type KommissionsArchiv = ArchivStatus & { nr: string | null; id: string | null; originale: { anzahl: number; bytes: number } };
@@ -34,7 +35,7 @@ export async function ladeKommissionsDateien(eintraege: AblageEintrag[]): Promis
   const alleIds = eintraege.map((e) => e.id);
   const [zusatz, historie, nl, groessen, logRes] = await Promise.all([
     protIds.length ? supabase.from("abnahme_protokolle").select("id,pdf_mail_path,original_path,folge_von").in("id", protIds) : Promise.resolve({ data: [] }),
-    protIds.length ? supabase.from("abnahme_pdf_historie").select("id,protokoll_id,pdf_path,grund,ersetzt_at").in("protokoll_id", protIds).order("ersetzt_at", { ascending: false }) : Promise.resolve({ data: [] }),
+    protIds.length ? supabase.from("abnahme_pdf_historie").select("*").in("protokoll_id", protIds).order("ersetzt_at", { ascending: false }) : Promise.resolve({ data: [] }),
     protIds.length ? supabase.from("abnahme_nachtragslisten").select("protokoll_id,pdf_path,erzeugt_at").in("protokoll_id", protIds) : Promise.resolve({ data: [] }),
     supabase.rpc("abnahme_dateigroessen", { p_ids: alleIds }),
     supabase.from("abnahme_archiv_log").select("protokoll_ids,aktion,nutzer_name,created_at,dateien,bytes").overlaps("protokoll_ids", alleIds),
@@ -72,7 +73,7 @@ export async function ladeKommissionsDateien(eintraege: AblageEintrag[]): Promis
       const n = nlMap.get(e.id);
       if (n) aktuell.push(eintrag("nachtragsliste", "Nachtragsliste", n.erzeugt_at as string, n.pdf_path as string, `/api/abnahme/nachtragsliste?id=${e.id}`));
       for (const h of (historie.data ?? []).filter((h) => h.protokoll_id === e.id)) {
-        aelter.push(eintrag("historie", `Frühere PDF-Fassung (${h.grund})`, h.ersetzt_at as string, h.pdf_path as string, `/api/abnahme/pdf?typ=abnahme&id=${e.id}&art=historie&hid=${h.id}`));
+        aelter.push(eintrag("historie", `${historieTitel(h.art as string | undefined)} (${h.grund})`, h.ersetzt_at as string, h.pdf_path as string, `/api/abnahme/pdf?typ=abnahme&id=${e.id}&art=historie&hid=${h.id}`));
       }
     }
     const g: DateiGruppe = {
