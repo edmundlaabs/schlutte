@@ -74,8 +74,8 @@ export default async function RegieAnsicht({ params }: { params: Promise<{ id: s
           </ul>
         </section>
       )}
-      <DetailAktionen typ="regie" id={id} abgeschlossen={doc.status === "abgeschlossen"} hatPdf={Boolean(doc.pdfPath)} kundeEmail={doc.kundeEmail} kopieEmail={doc.kopieEmail} istAdmin={ctx.isFinance} offeneMaengel={[]} />
-      <div className="aus-card">
+      <DetailAktionen typ="regie" id={id} abgeschlossen={doc.status === "abgeschlossen"} hatPdf={Boolean(doc.pdfPath)} kundeEmail={doc.kundeEmail} kopieEmail={doc.kopieEmail} istAdmin={ctx.isFinance} offeneMaengel={[]} versand={versand} />
+      {!(doc.status === "abgeschlossen" && doc.pdfPath) && versand.length > 0 && <div className="aus-card">
         <h2 className="aus-h2">Versandprotokoll</h2>
         {versand.length === 0 ? <p className="aus-muted">Noch nicht versendet.</p> : (
           <ul className="aus-list">
@@ -87,7 +87,7 @@ export default async function RegieAnsicht({ params }: { params: Promise<{ id: s
             ))}
           </ul>
         )}
-      </div>
+      </div>}
     </>
   );
 }

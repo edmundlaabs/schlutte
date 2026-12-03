@@ -141,6 +141,7 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
         kopieEmail={doc.kopieEmail}
         istAdmin={istAdmin}
         nachtraege={versionen.filter((v) => v.version > doc.version).length}
+        versand={versand}
         offeneMaengel={offene.map((m) => {
           const pos = doc.positionen.find((p) => p.id === m.positionId);
           const raum = doc.raeume.find((r) => r.id === m.raumId);
@@ -162,7 +163,8 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
         </div>
       )}
 
-      <div className="aus-card">
+      {/* Normalfall: Versandprotokoll steht in „An Kunden senden“ neben dem Knopf. Hier nur, wenn diese Karte fehlt. */}
+      {!(doc.status === "abgeschlossen" && doc.pdfPath) && versand.length > 0 && <div className="aus-card">
         <h2 className="aus-h2">Versandprotokoll</h2>
         {versand.length === 0 ? <p className="aus-muted">Noch nicht versendet.</p> : (
           <ul className="aus-list">
@@ -180,7 +182,7 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
             ))}
           </ul>
         )}
-      </div>
+      </div>}
     </>
   );
 }

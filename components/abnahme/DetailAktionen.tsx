@@ -4,14 +4,17 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { legeNachtragAn, loescheProtokollAction, loescheRegieAction, sendeAction } from "@/app/(app)/abnahme/actions";
 import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
+import type { VersandEintrag } from "@/lib/data/abnahme";
+import { VersandListe } from "./VersandListe";
 
 type Mangel = { id: string; text: string; frist: string; wo: string };
 
 /** Senden/Erneut senden, offene Mängel als erledigt markieren (Nachtrag), Protokoll bzw. Regiebericht löschen. */
 export function DetailAktionen({
-  typ = "abnahme", id, abgeschlossen, hatPdf, kundeEmail, kopieEmail, istAdmin, offeneMaengel, nachtraege = 0,
+  typ = "abnahme", id, abgeschlossen, hatPdf, kundeEmail, kopieEmail, istAdmin, offeneMaengel, nachtraege = 0, versand = [],
 }: {
   nachtraege?: number;
+  versand?: VersandEintrag[];
   typ?: "abnahme" | "regie";
   id: string;
   abgeschlossen: boolean;
@@ -80,8 +83,11 @@ export function DetailAktionen({
               <input className="aus-input" type="email" value={kopie} onChange={(e) => setKopie(e.target.value)} />
             </label>
           </div>
-          <div className="aus-actions">
-            <button type="button" className="aus-btn aus-btn-primary" disabled={pending || !an.trim()} onClick={senden}>Senden / Erneut senden</button>
+          <div className="aus-grid abn-kopf abn-senden-zeile">
+            <div className="aus-actions">
+              <button type="button" className="aus-btn aus-btn-primary" disabled={pending || !an.trim()} onClick={senden}>Senden / Erneut senden</button>
+            </div>
+            <VersandListe eintraege={versand} />
           </div>
         </div>
       )}
