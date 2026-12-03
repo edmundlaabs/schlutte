@@ -54,7 +54,7 @@ export function baueMailHtml(i: MailLayoutInput): string {
     .map(
       (a) =>
         (a.titel
-          ? `<p style="margin:8px 0 10px 0;font-family:${FONT};font-size:12px;line-height:1.4;letter-spacing:0.14em;text-transform:uppercase;font-weight:500;color:${MUTED};">${esc(a.titel)}</p>`
+          ? `<p style="margin:8px 0 10px 0;font-family:${FONT};font-size:15px;line-height:1.4;font-weight:600;color:${INK};">${esc(a.titel)}</p>`
           : "") + liste(a.punkte)
     )
     .join("");

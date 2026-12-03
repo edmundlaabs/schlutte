@@ -87,3 +87,23 @@ test("Echter Changelog: Abnahme-Punkte ab 1.11.1 haben den Bereich Abnahme", () 
   assert.ok(p.includes("# Allgemein"));
   assert.ok(!p.some((z) => z.startsWith("Abnahme: ")), "„Abnahme:“ steht schon in der Überschrift");
 });
+
+test("Version abwählen: ihre Punkte gehen raus, Überschriften ohne Punkte entfallen", () => {
+  const log: ChangelogEntry[] = [
+    e("1.14.0", "03.12.2026", { mail: [] }),
+    e("1.13.0", "03.12.2026", { mail: [{ bereich: "Abnahme", text: "Nachträge mit Nummer." }, "Kalender oben rechts."] }),
+    e("1.12.0", "02.12.2026", { mail: [{ bereich: "Urlaub", text: "Anträge per Klick." }, { bereich: "Abnahme", text: "Fotos am Prüfpunkt." }] }),
+    e("1.11.6", "01.12.2026", { mail: ["Alt."] }),
+  ];
+  const infos = versionenFuerAuswahl(log);
+  // Letzter Versand 1.11.6 → alle Versionen danach in einer Mail
+  const auswahl = standardAuswahl(infos, ["1.11.6"]);
+  assert.deepEqual(auswahl, ["1.14.0", "1.13.0", "1.12.0"]);
+  assert.deepEqual(punkteFuer(infos, auswahl), ["# Abnahme", "Nachträge mit Nummer.", "Fotos am Prüfpunkt.", "# Urlaub", "Anträge per Klick.", "# Allgemein", "Kalender oben rechts."]);
+  // 1.12.0 abwählen: Urlaub-Überschrift entfällt, Abnahme bleibt mit dem verbliebenen Punkt
+  assert.deepEqual(punkteFuer(infos, ["1.14.0", "1.13.0"]), ["# Abnahme", "Nachträge mit Nummer.", "# Allgemein", "Kalender oben rechts."]);
+  // Nur 1.12.0: kein Allgemein-Abschnitt
+  assert.deepEqual(punkteFuer(infos, ["1.12.0"]), ["# Urlaub", "Anträge per Klick.", "# Abnahme", "Fotos am Prüfpunkt."]);
+  // Nur Version ohne Mailpunkte: leer
+  assert.deepEqual(punkteFuer(infos, ["1.14.0"]), []);
+});

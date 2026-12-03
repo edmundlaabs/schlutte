@@ -3,7 +3,7 @@
  *
  *   Hallo {Vorname},
  *   in der Schlutte hat sich Folgendes geändert:
- *   ABNAHME            (Überschrift, wenn die Punkte „# Bereich“-Zeilen enthalten)
+ *   Abnahme            (Überschrift wie eingegeben, wenn die Punkte „# Bereich“-Zeilen enthalten)
  *   • {Punkt}
  *   [In der Schlutte ansehen]
  *   Fragen? Einfach auf diese Mail antworten.
@@ -73,7 +73,7 @@ export function baueUpdateMail(
     ...(einleitung ? [einleitung, ""] : []),
     ...abschnitte.flatMap((a, n) => [
       ...(n > 0 ? [""] : []),
-      ...(a.titel ? [a.titel.toUpperCase()] : []),
+      ...(a.titel ? [a.titel] : []),
       ...a.punkte.map((p) => `• ${p}`),
     ]),
     "",

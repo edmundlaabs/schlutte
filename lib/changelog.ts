@@ -31,13 +31,22 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.14.1",
+    date: "03.12.2026",
+    mail: [],
+    changes: [
+      "Update-Mails gegliedert: Die Punkte stehen nach Bereich unter Überschriften (z. B. „Abnahme“, „Allgemein“ zuletzt). Im Textfeld steht eine Überschrift als „# Abnahme“ und bleibt frei bearbeitbar; sie erscheint genau so in der Mail und im Verlauf",
+      "Update-Mails: Im Bestätigungsdialog lassen sich die Empfänger zusätzlich zur Einzelauswahl mit „Alle auswählen“/„Alle abwählen“ auf einmal an- und abwählen",
+      "Mailpunkte im Changelog ab 1.11.1 mit Bereich nachgetragen",
+    ],
+  },
+  {
     version: "1.14.0",
     date: "03.12.2026",
     mail: [],
     changes: [
-      "Admin: neue Seite „Update-Mails“ – CEO/Admin verschicken die Neuigkeiten der letzten Versionen als kurze Mail an alle Mitarbeiter (Vorschau, Testmail, Bestätigung mit Empfängerliste – einzeln oder alle auf einmal an-/abwählen –, Verlauf, „Erneut senden an Fehlgeschlagene“). Kein automatischer Versand",
+      "Admin: neue Seite „Update-Mails“ – CEO/Admin verschicken die Neuigkeiten der letzten Versionen als kurze Mail an alle Mitarbeiter (Vorschau, Testmail, Bestätigung mit Empfängerliste, Verlauf, „Erneut senden an Fehlgeschlagene“). Kein automatischer Versand",
       "Changelog: Einträge können eigene, verständliche Mailpunkte haben; für die Versionen ab 1.11.0 nachgetragen",
-      "Update-Mail gegliedert: Mailpunkte haben einen Bereich und erscheinen in der Mail unter Überschriften (z. B. „Abnahme“, „Allgemein“ zuletzt). Im Textfeld steht eine Überschrift als „# Abnahme“ und bleibt frei bearbeitbar",
     ],
   },
   {
