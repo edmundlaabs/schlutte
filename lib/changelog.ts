@@ -31,6 +31,19 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.14.3",
+    date: "04.12.2026",
+    mail: [
+      { bereich: "Abnahme", text: "Unter Begehung erscheinen die Protokolle auf deinem Gerät jetzt als Kacheln mit großer Kommissionsnummer, so findest du das richtige Protokoll auf dem Tablet schneller." },
+      { bereich: "Abnahme", text: "Alle Knöpfe in der Abnahme sind jetzt gleich groß und damit auf der Baustelle leichter zu treffen." },
+    ],
+    changes: [
+      "Abnahme/Ablage: Filtern-Knopf rechtsbündig in der letzten Spalte unter „Alle Status“, so breit wie das Feld; „Zurücksetzen“ darunter",
+      "Abnahme/Begehung: „Auf diesem Gerät“ zeigt die Protokolle als Kacheln (Typ, Kommission, Kunde, Status, Knöpfe untereinander)",
+      "Abnahme: einheitliche Knopfgröße im ganzen Modul (48 px Höhe, gleiche Schrift; -sm/-lg und Einzel-Overrides angeglichen)",
+    ],
+  },
+  {
     version: "1.14.2",
     date: "03.12.2026",
     mail: [

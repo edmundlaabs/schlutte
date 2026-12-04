@@ -156,7 +156,7 @@ export function LokaleListe({ regieOeffnen = false }: { regieOeffnen?: boolean }
       {info && <div className="aus-note" role="status"><div className="aus-note-body"><p>{info}</p></div></div>}
 
       <div className="aus-actions">
-        <button type="button" className="aus-btn aus-btn-primary aus-btn-lg" disabled={!online || busy === "alles"} onClick={allesSynchronisieren}>
+        <button type="button" className="aus-btn aus-btn-primary" disabled={!online || busy === "alles"} onClick={allesSynchronisieren}>
           {busy === "alles" ? "Synchronisiere …" : "Alles synchronisieren"}
         </button>
         <span className="aus-help">Lädt Änderungen hoch und holt alle offenen Protokolle und Regieberichte auf dieses Gerät.</span>
@@ -180,22 +180,26 @@ export function LokaleListe({ regieOeffnen = false }: { regieOeffnen?: boolean }
       <section className="aus-card">
         <h2 className="aus-h2">Auf diesem Gerät</h2>
         {lokal.length === 0 && <p className="aus-muted">Noch nichts geladen. Mit Internet unten „Für Baustelle laden“ wählen.</p>}
-        <ul className="abn-dok-liste">
+        <ul className="abn-kacheln">
           {lokal.map((d) => (
-            <li key={d.id} className="abn-dok">
-              <div className="abn-dok-main">
-                <strong>{d.typ === "abnahme" ? "Abnahme" : "Regiebericht"} · {kommissionAnzeige(d.doc.kommissionNr, "de")}</strong> · {d.doc.kunde}
-                <div className="aus-muted">
+            <li key={d.id} className="abn-kachel">
+              <div className="abn-kachel-kopf">
+                <span className="abn-kachel-art">{d.typ === "abnahme" ? "Abnahme" : "Regiebericht"}</span>
+                <Link className="abn-kachel-nr" href={`/abnahme/begehung?id=${d.id}`}>{kommissionAnzeige(d.doc.kommissionNr, "de")}</Link>
+                <span className="abn-kachel-kunde">{d.doc.kunde}</span>
+              </div>
+              <div className="abn-kachel-status">
+                <span className="aus-muted">
                   {d.typ === "abnahme" ? (d.doc.status === "abgeschlossen" ? "abgeschlossen" : "in Arbeit") : d.doc.status === "abgeschlossen" ? "abgeschlossen" : "Entwurf"}
-                </div>
+                </span>
                 <SyncBadge eintrag={d} online={online} />
               </div>
-              <div className="abn-dok-side">
+              <div className="abn-kachel-knoepfe">
                 <Link className="aus-btn aus-btn-primary" href={`/abnahme/begehung?id=${d.id}`}>Öffnen</Link>
                 {d.zustand === "fehler" && /gelöscht/.test(d.fehler) && (
                   <button
                     type="button"
-                    className="aus-btn aus-btn-secondary aus-btn-sm"
+                    className="aus-btn aus-btn-secondary"
                     onClick={async () => {
                       if (!window.confirm("Lokale Kopie endgültig verwerfen? Nicht synchronisierte Eingaben gehen verloren.")) return;
                       await verwerfeLokal(d.id);
@@ -208,7 +212,7 @@ export function LokaleListe({ regieOeffnen = false }: { regieOeffnen?: boolean }
                 {online && (
                   <button
                     type="button"
-                    className="aus-btn aus-btn-quiet aus-btn-sm"
+                    className="aus-btn aus-btn-quiet"
                     disabled={busy === d.id}
                     onClick={async () => {
                       setBusy(d.id);
