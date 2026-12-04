@@ -115,7 +115,6 @@
 .abn-dok-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .abn-dok { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px dashed var(--border, #d8d2c6); }
 .abn-dok-side { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.abn-dok-side .aus-btn { min-height: var(--abn-touch); display: inline-flex; align-items: center; }
 .abn-liste { display: grid; gap: 16px; }
 
 .abn-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
@@ -227,7 +226,6 @@
 .abn-meta > div { padding-bottom: 8px; border-bottom: 1px solid var(--fg); }
 .abn-meta dt, .abn-meta dd { margin: 0; }
 .abn-aktionen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
-.abn-aktionen .aus-btn { min-height: 48px; display: inline-flex; align-items: center; }
 
 /* ── Filter: eine Zeile, Felder ohne Abstandsorgie ── */
 .abn .abn-filter {
@@ -240,8 +238,9 @@
   border-bottom: 1px solid var(--abn-linie);
 }
 .abn .abn-filter .aus-input, .abn .abn-filter .aus-select { min-height: 44px; padding: 8px 12px; background: var(--bg-raised, #FBF9F4); color: var(--fg); }
-.abn-filter-btns { display: flex; gap: 8px; grid-column: span 2; justify-content: flex-end; }
-.abn-filter-btns .aus-btn { min-height: 44px; }
+/* Filtern-Knopf in der letzten Spalte, rechtsbündig unter „Alle Status“, so breit wie das Feld darüber. */
+.abn-filter-btns { display: contents; }
+.abn-filter-btns .aus-btn { grid-column: -2 / -1; width: 100%; }
 @media (max-width: 900px) { .abn .abn-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); } .abn-filter-q { grid-column: 1 / -1; } }
 
 /* ── Einträge: nummeriert, Messing-Unterstrich, Kunde-Block ── */
@@ -736,7 +735,6 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
 .abn-fuss { position: sticky; bottom: 0; z-index: 15; background: var(--bg); }
 .abn-fuss .abn-rueck { margin: 0; border-width: 1px 0 0; }
 .abn-fuss-leiste { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border-strong); }
-.abn-fuss-leiste .aus-btn { min-height: 52px; }
 .abn-fuss-haupt { flex: 1; }
 .abn-fuss-info { font-weight: 500; }
 
@@ -829,3 +827,18 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
 .abn-versandliste-zeit { font-variant-numeric: tabular-nums; }
 .abn-versandliste .abn-chip { min-height: 22px; font-size: 12px; }
 .abn-versandliste-an { font-weight: 600; }
+
+/* ── Auf diesem Gerät: Protokolle als Kacheln ── */
+.abn-kacheln { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.abn-kachel { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--abn-linie); background: var(--bg-raised, #FBF9F4); }
+.abn-kachel-art { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-muted); }
+.abn-kachel-nr { font-size: 22px; font-weight: 600; line-height: 1.2; text-decoration: none; color: var(--fg); }
+.abn-kachel-nr:hover { text-decoration: underline; }
+.abn-kachel-kunde { font-size: 15px; }
+.abn-kachel-kopf { display: grid; gap: 2px; }
+.abn-kachel-status { display: grid; gap: 8px; }
+.abn-kachel-knoepfe { display: grid; gap: 8px; margin-top: auto; }
+.abn-kachel-knoepfe .aus-btn { width: 100%; }
+
+/* ── Einheitliche Knopfgröße im ganzen Modul: eine Höhe, eine Schrift (Textlinks ausgenommen) ── */
+.abn .aus-btn:not(.aus-btn-link) { min-height: 48px; padding: 12px 20px; font-size: 12px; letter-spacing: 0.16em; }
