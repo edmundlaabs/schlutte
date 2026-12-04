@@ -274,10 +274,18 @@ export type CreateOrderInput = {
   deliverBy?: string;
 };
 
+/** angefragt = liegt bei Noah („Wird bestellt“), bestellt/storniert = erledigt (Archiv). */
+export type OrderBatchStatus = "angefragt" | "bestellt" | "storniert";
+
 export type OrderBatch = {
   id: string;
   placedAt: string;
   placedByInitials?: string;
+  status: OrderBatchStatus;
+  doneAt?: string;
+  doneByInitials?: string;
+  /** Bemerkung von Noah zur Bestellung oder Stornierung (geht per Mail an die Mitarbeiter). */
+  remark?: string;
   orders: Order[];
 };
 
