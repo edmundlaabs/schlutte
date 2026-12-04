@@ -31,6 +31,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.15.1",
+    date: "04.12.2026",
+    mail: [
+      { bereich: "Abnahme", text: "Beim Fotografieren in der Abnahme reagiert der Auslöser jetzt sofort, du kannst also mehrere Fotos schnell hintereinander machen, ohne zu warten." },
+    ],
+    changes: [
+      "Abnahme/Kamera: Auslöser hält nur das Bild fest (Blitz und Zähler sofort); JPEG-Umwandlung und die drei Varianten (Original, PDF, Vorschau) laufen im Hintergrund in einem Worker, nacheinander, max. 3 offene Aufnahmen",
+      "Abnahme/Kamera: Varianten werden schon bei der Aufnahme erzeugt und nach „Fertig“ wiederverwendet (kein zweites Dekodieren/Verkleinern); „Fertig“ zeigt „Speichert …“, solange Aufnahmen offen sind",
+      "Abnahme/Kamera: ohne Worker/OffscreenCanvas wie bisher im Hauptthread; Hinweis, falls ein Foto nicht gespeichert werden konnte",
+    ],
+  },
+  {
     version: "1.15.0",
     date: "04.12.2026",
     mail: [
