@@ -42,7 +42,27 @@ export type FotoVarianten = {
   original: Blob;
 };
 
-async function canvasJpeg(bitmap: ImageBitmap, breite: number, hoehe: number, qualitaet: number): Promise<Blob> {
+/** Zielgrößen der drei Varianten für ein Bild der Größe breite × hoehe (auch im Foto-Worker benutzt, daher ohne DOM). */
+export function variantenGroessen(breite: number, hoehe: number) {
+  const sPdf = skalaFuerLangeKante(breite, hoehe, 1600);
+  const sThumb = skalaFuerLangeKante(breite, hoehe, 600);
+  return {
+    pdf: { breite: Math.round(breite * sPdf), hoehe: Math.round(hoehe * sPdf) },
+    thumb: { breite: Math.round(breite * sThumb), hoehe: Math.round(hoehe * sThumb) },
+    original: begrenzeAufPixel(breite, hoehe),
+  };
+}
+
+/**
+ * Varianten, die schon bei der Aufnahme (Kamera-Overlay) im Hintergrund erzeugt wurden, je Datei. So muss das Foto nach
+ * „Fertig“ nicht noch einmal dekodiert und verkleinert werden.
+ */
+const vorbereitet = new WeakMap<Blob, FotoVarianten>();
+export function merkeVarianten(datei: Blob, v: FotoVarianten): void {
+  vorbereitet.set(datei, v);
+}
+
+export async function canvasJpeg(bitmap: ImageBitmap, breite: number, hoehe: number, qualitaet: number): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = breite;
   canvas.height = hoehe;
@@ -64,15 +84,16 @@ async function canvasJpeg(bitmap: ImageBitmap, breite: number, hoehe: number, qu
  * voller Auflösung abgelegt.
  */
 export async function erzeugeFotoVarianten(file: Blob): Promise<FotoVarianten> {
+  const fertig = vorbereitet.get(file);
+  if (fertig) return fertig;
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   try {
-    const sPdf = skalaFuerLangeKante(bitmap.width, bitmap.height, 1600);
-    const pdfB = Math.round(bitmap.width * sPdf);
-    const pdfH = Math.round(bitmap.height * sPdf);
+    const g = variantenGroessen(bitmap.width, bitmap.height);
+    const pdfB = g.pdf.breite;
+    const pdfH = g.pdf.hoehe;
     const pdfBlob = await canvasJpeg(bitmap, pdfB, pdfH, 0.8);
 
-    const sThumb = skalaFuerLangeKante(bitmap.width, bitmap.height, 600);
-    const thumb = await canvasJpeg(bitmap, Math.round(bitmap.width * sThumb), Math.round(bitmap.height * sThumb), 0.75);
+    const thumb = await canvasJpeg(bitmap, g.thumb.breite, g.thumb.hoehe, 0.75);
 
     let original: Blob;
     if (file.type === "image/jpeg") {
@@ -80,8 +101,7 @@ export async function erzeugeFotoVarianten(file: Blob): Promise<FotoVarianten> {
       // die später fehlen kann (dann schlägt jedes Lesen mit „The object can not be found here“ fehl).
       original = new Blob([await file.arrayBuffer()], { type: "image/jpeg" });
     } else {
-      const g = begrenzeAufPixel(bitmap.width, bitmap.height);
-      original = await canvasJpeg(bitmap, g.breite, g.hoehe, 0.92);
+      original = await canvasJpeg(bitmap, g.original.breite, g.original.hoehe, 0.92);
     }
     return { pdf: { blob: pdfBlob, breite: pdfB, hoehe: pdfH }, thumb, original };
   } finally {
