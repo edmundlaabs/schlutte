@@ -10,6 +10,7 @@ import {
   updateOrderAction,
   deleteOrderAction,
   placeOrderAction,
+  finishBatchAction,
 } from "./actions";
 import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
 
@@ -54,17 +55,23 @@ function supplierLabel(o: Order): string {
 
 export function BestellListe({
   openOrders,
-  batches,
+  inArbeit,
+  archiv,
   employees,
+  darfAbschliessen,
 }: {
   openOrders: Order[];
-  batches: OrderBatch[];
+  inArbeit: OrderBatch[];
+  archiv: OrderBatch[];
   employees: EmployeeOption[];
+  darfAbschliessen: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   useWarteAnzeige(pending, "Wird gespeichert");
   const [error, setError] = useState("");
+  const [hinweis, setHinweis] = useState("");
+  const [bemerkungen, setBemerkungen] = useState<Record<string, string>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [f, setF] = useState({ ...EMPTY });
 
@@ -139,13 +146,33 @@ export function BestellListe({
   const handlePlace = () => {
     if (
       !window.confirm(
-        "Komplette Liste aufgeben? Die Liste wandert ins Archiv und die offene Liste wird danach geleert."
+        `Bestellung bei Noah aufgeben? Alle ${openOrders.length} Positionen gehen per Mail an Noah und stehen danach unter „Wird bestellt“.`
       )
     )
       return;
+    setError("");
+    setHinweis("");
     startTransition(async () => {
       const res = await placeOrderAction();
       if (res.error) setError(res.error);
+      if (res.hinweis) setHinweis(res.hinweis);
+      router.refresh();
+    });
+  };
+
+  const handleFinish = (b: OrderBatch, status: "bestellt" | "storniert") => {
+    const frage =
+      status === "bestellt"
+        ? "Als bestellt markieren? Alle Besteller bekommen eine Mail."
+        : "Bestellung stornieren? Alle Besteller bekommen eine Mail.";
+    if (!window.confirm(frage)) return;
+    setError("");
+    setHinweis("");
+    startTransition(async () => {
+      const res = await finishBatchAction(b.id, status, bemerkungen[b.id] ?? "");
+      if (res.error) setError(res.error);
+      if (res.hinweis) setHinweis(res.hinweis);
+      if (!res.error) setBemerkungen((prev) => ({ ...prev, [b.id]: "" }));
       router.refresh();
     });
   };
@@ -258,22 +285,31 @@ export function BestellListe({
         <section>
           <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
             <span className="grb-eyebrow">Archiv</span>
-            <span className="grb-index">{batches.length} Bestellungen</span>
+            <span className="grb-index">{archiv.length} Bestellungen</span>
           </div>
-          {batches.length === 0 ? (
+          {archiv.length === 0 ? (
             <div style={{ border: "1px dashed var(--border-strong)", padding: "20px 24px", fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--fg-muted)" }}>
-              Noch keine Bestellung aufgegeben.
+              Noch keine Bestellung abgeschlossen.
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              {batches.map((b) => (
-                <div key={b.id} style={{ border: "1px solid var(--border)", background: "var(--bg-alt)", padding: 16 }}>
-                  <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 10, paddingBottom: 8, borderBottom: "1px solid var(--border)" }}>
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--fg)", letterSpacing: "0.06em" }}>{b.placedAt}</span>
-                    {b.placedByInitials && (
-                      <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--accent)", letterSpacing: "0.12em", textTransform: "uppercase" }}>{b.placedByInitials}</span>
-                    )}
+              {archiv.map((b) => (
+                <div key={b.id} style={{ border: "1px solid var(--border)", background: "var(--bg-alt)", padding: 16, opacity: b.status === "storniert" ? 0.75 : 1 }}>
+                  <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 10, paddingBottom: 8, borderBottom: "1px solid var(--border)" }}>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--fg)", letterSpacing: "0.06em" }}>
+                      {b.doneAt ?? b.placedAt}
+                    </span>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: b.status === "storniert" ? "var(--gd-danger)" : "var(--accent)" }}>
+                      {b.status === "storniert" ? "Storniert" : "Bestellt"}
+                      {b.doneByInitials ? ` · ${b.doneByInitials}` : ""}
+                      {b.placedByInitials ? ` · aufgegeben von ${b.placedByInitials}` : ""}
+                    </span>
                   </div>
+                  {b.remark && (
+                    <div style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--fg)", marginBottom: 10, fontStyle: "italic" }}>
+                      Bemerkung: {b.remark}
+                    </div>
+                  )}
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                     {b.orders.map((o) => (
                       <div key={o.id} style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--fg-muted)", lineHeight: 1.4 }}>
@@ -367,14 +403,84 @@ export function BestellListe({
           </div>
         )}
 
-        {/* Place order — vorerst für alle sichtbar, später nur Admin */}
+        {hinweis && (
+          <div role="status" style={{ marginTop: 16, border: "1px solid var(--accent)", color: "var(--fg)", padding: "10px 14px", fontFamily: "var(--font-sans)", fontSize: 13 }}>
+            {hinweis}
+          </div>
+        )}
+
         {openOrders.length > 0 && (
           <div style={{ marginTop: 20 }}>
             <button type="button" className="grb-btn grb-btn-primary" onClick={handlePlace} disabled={pending}>
-              <Icon name="check" size={14} /> Bestellung wurde aufgegeben (NOAH)
+              <Icon name="mail" size={14} /> Bestellung bei Noah aufgeben
             </button>
           </div>
         )}
+
+        {/* ---- Wird bestellt (liegt bei Noah) ---- */}
+        <section style={{ marginTop: 40 }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 8 }}>
+            <span className="grb-eyebrow">Wird bestellt</span>
+            <span className="grb-index">{inArbeit.length} {inArbeit.length === 1 ? "Bestellung" : "Bestellungen"}</span>
+          </div>
+          {inArbeit.length === 0 ? (
+            <div style={{ border: "1px dashed var(--border-strong)", padding: "20px 24px", fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--fg-muted)" }}>
+              Nichts in Bestellung.
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {inArbeit.map((b) => (
+                <div key={b.id} style={{ border: "1px solid var(--fg)", background: "var(--bg-raised)", padding: 16 }}>
+                  <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 10, paddingBottom: 8, borderBottom: "1px solid var(--border)" }}>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--fg)", letterSpacing: "0.06em" }}>{b.placedAt}</span>
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--accent)", letterSpacing: "0.12em", textTransform: "uppercase" }}>
+                      bei Noah{b.placedByInitials ? ` · von ${b.placedByInitials}` : ""}
+                    </span>
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {b.orders.map((o) => (
+                      <div key={o.id} style={{ fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--fg-muted)", lineHeight: 1.4 }}>
+                        {o.urgent && (
+                          <Icon name="alert" size={13} style={{ color: "var(--gd-danger)", verticalAlign: "-2px", marginRight: 4 }} />
+                        )}
+                        <span style={{ color: "var(--fg)", fontWeight: 500 }}>{o.quantity}× {o.article || "—"}</span>
+                        {" — "}{supplierLabel(o)}
+                        <span style={{ fontFamily: "var(--font-mono)", fontSize: 10, color: "var(--fg-subtle)" }}>
+                          {o.articleNumber ? ` · Art. ${o.articleNumber}` : ""} · {o.employeeInitials}
+                          {o.deliverBy ? ` · bis ${fmtDate(o.deliverBy)}` : ""}
+                        </span>
+                        {o.note ? <div style={{ fontSize: 12, marginTop: 2 }}>{o.note}</div> : null}
+                      </div>
+                    ))}
+                  </div>
+                  {darfAbschliessen && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
+                      <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                        <span className="grb-eyebrow">Bemerkung an die Besteller</span>
+                        <textarea
+                          className="grb-input"
+                          rows={2}
+                          value={bemerkungen[b.id] ?? ""}
+                          onChange={(e) => setBemerkungen((prev) => ({ ...prev, [b.id]: e.target.value }))}
+                          placeholder="Optional, z. B. „Lieferung voraussichtlich Dienstag“"
+                          style={{ width: "100%", resize: "vertical" }}
+                        />
+                      </label>
+                      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                        <button type="button" className="grb-btn grb-btn-primary" onClick={() => handleFinish(b, "bestellt")} disabled={pending}>
+                          <Icon name="check" size={14} /> Bestellt
+                        </button>
+                        <button type="button" className="grb-btn" onClick={() => handleFinish(b, "storniert")} disabled={pending} style={{ color: "var(--gd-danger)" }}>
+                          <Icon name="x" size={14} /> Stornieren
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </aside>
     </div>
   );

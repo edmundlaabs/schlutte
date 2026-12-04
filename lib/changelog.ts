@@ -31,6 +31,19 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.15.0",
+    date: "04.12.2026",
+    mail: [
+      { bereich: "Bestellliste", text: "Mit „Bestellung bei Noah aufgeben“ geht die ganze Liste per Mail an Noah und steht danach rechts unter „Wird bestellt“, so sieht jeder, was gerade unterwegs ist." },
+      { bereich: "Bestellliste", text: "Sobald Noah bestellt oder storniert, bekommst du eine Mail mit deinen Artikeln und seiner Bemerkung, du musst also nicht mehr nachfragen." },
+    ],
+    changes: [
+      "Bestellliste: Knopf „Bestellung bei Noah aufgeben“ (statt „Bestellung wurde aufgegeben (NOAH)“) legt die Liste unter „Wird bestellt“ ab und mailt alle Positionen mit Link an noah.schreiber@grabner.design",
+      "Bestellliste: Noah (und CEO/Admin) markiert „Wird bestellt“-Einträge als „Bestellt“ oder „Storniert“, optional mit Bemerkung; jeder Mitarbeiter mit Positionen darin bekommt eine Mail mit seinen Artikeln und der Bemerkung",
+      "Bestellliste: Archiv zeigt Status (bestellt/storniert), wer abgeschlossen hat und die Bemerkung; Migration 20261204_order_batches_status.sql (status, done_at, done_by_initials, remark; alte Stapel = bestellt)",
+    ],
+  },
+  {
     version: "1.14.3",
     date: "04.12.2026",
     mail: [

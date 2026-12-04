@@ -83,7 +83,7 @@ test("Überschriften im Textfeld: #, ## und Leerzeichen werden vereinheitlicht, 
 test("Echter Changelog: Abnahme-Punkte ab 1.11.1 haben den Bereich Abnahme", () => {
   const infos = versionenFuerAuswahl(CHANGELOG);
   const p = punkteFuer(infos, infos.map((i) => i.version));
-  assert.equal(p[0], "# Abnahme");
+  assert.ok(p.includes("# Abnahme"));
   assert.ok(p.includes("# Allgemein"));
   assert.ok(!p.some((z) => z.startsWith("Abnahme: ")), "„Abnahme:“ steht schon in der Überschrift");
 });

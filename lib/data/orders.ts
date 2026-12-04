@@ -1,11 +1,12 @@
 import type {
   Order,
   OrderBatch,
+  OrderBatchStatus,
   CreateOrderInput,
 } from "@/lib/types";
 import { ORDER_SUPPLIERS } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatDateTime } from "@/lib/utils";
 
 interface DBOrder {
   id: string;
@@ -74,15 +75,39 @@ export async function getOpenOrders(): Promise<Order[]> {
   }
 }
 
-/** Archiv: aufgegebene Bestell-Stapel, neueste zuerst, je mit ihren Positionen. */
-export async function getArchivedBatches(): Promise<OrderBatch[]> {
+interface DBBatch {
+  id: string;
+  placed_at: string;
+  placed_by_initials: string | null;
+  status: string | null;
+  done_at: string | null;
+  done_by_initials: string | null;
+  remark: string | null;
+}
+
+const BATCH_SELECT = "id, placed_at, placed_by_initials, status, done_at, done_by_initials, remark";
+
+function toStatus(s: string | null): OrderBatchStatus {
+  return s === "angefragt" || s === "storniert" ? s : "bestellt";
+}
+
+/**
+ * Aufgegebene Bestell-Stapel, neueste zuerst, je mit ihren Positionen.
+ * „Wird bestellt“ = status angefragt, Archiv = bestellt/storniert.
+ */
+export async function getBatches(): Promise<{ inArbeit: OrderBatch[]; archiv: OrderBatch[] }> {
+  const leer = { inArbeit: [], archiv: [] };
   try {
     const supabase = await createClient();
     const { data: batches, error } = await supabase
       .from("order_batches")
-      .select("id, placed_at, placed_by_initials")
+      .select(BATCH_SELECT)
       .order("placed_at", { ascending: false });
-    if (error || !batches || batches.length === 0) return [];
+    if (error) {
+      console.error("Error fetching order batches:", error.message);
+      return leer;
+    }
+    if (!batches || batches.length === 0) return leer;
 
     const { data: orders } = await supabase
       .from("orders")
@@ -97,18 +122,38 @@ export async function getArchivedBatches(): Promise<OrderBatch[]> {
       byBatch.set(o.batch_id as string, list);
     });
 
-    return batches.map((b) => ({
-      id: b.id,
-      placedAt: formatDate(b.placed_at),
-      placedByInitials: b.placed_by_initials ?? undefined,
-      orders: (byBatch.get(b.id) ?? []).sort(
-        (a, c) => supplierRank(a.supplier) - supplierRank(c.supplier)
-      ),
-    }));
+    const alle = (batches as DBBatch[]).map((b) => toBatch(b, byBatch.get(b.id) ?? []));
+    return {
+      // Älteste Anfrage zuerst, damit Noah von oben abarbeitet.
+      inArbeit: alle.filter((b) => b.status === "angefragt").reverse(),
+      archiv: alle.filter((b) => b.status !== "angefragt"),
+    };
   } catch (e) {
-    console.error("Failed to fetch archived batches:", e);
-    return [];
+    console.error("Failed to fetch order batches:", e);
+    return leer;
   }
+}
+
+function toBatch(b: DBBatch, orders: Order[]): OrderBatch {
+  return {
+    id: b.id,
+    placedAt: formatDateTime(b.placed_at),
+    placedByInitials: b.placed_by_initials ?? undefined,
+    status: toStatus(b.status),
+    doneAt: b.done_at ? formatDateTime(b.done_at) : undefined,
+    doneByInitials: b.done_by_initials ?? undefined,
+    remark: b.remark ?? undefined,
+    orders: orders.sort((a, c) => supplierRank(a.supplier) - supplierRank(c.supplier)),
+  };
+}
+
+/** Einzelner Stapel mit Positionen (für die Mails). */
+export async function getBatch(id: string): Promise<OrderBatch | null> {
+  const supabase = await createClient();
+  const { data: b, error } = await supabase.from("order_batches").select(BATCH_SELECT).eq("id", id).maybeSingle();
+  if (error || !b) return null;
+  const { data: orders } = await supabase.from("orders").select(SELECT).eq("batch_id", id);
+  return toBatch(b as DBBatch, (orders ?? []).map((r) => toOrder(r as DBOrder)));
 }
 
 // ─── Writes ─────────────────────────────────────────────────────────────────
@@ -165,10 +210,11 @@ export async function deleteOrder(id: string): Promise<void> {
 }
 
 /**
- * Gesamte offene Liste aufgeben: legt einen Archiv-Stapel an und hängt alle
- * offenen Bestellungen daran. Danach ist die offene Liste leer.
+ * Gesamte offene Liste bei Noah aufgeben: legt einen Stapel mit Status „angefragt“ an und hängt alle offenen
+ * Bestellungen daran. Danach ist die offene Liste leer, der Stapel steht unter „Wird bestellt“.
+ * Gibt die ID des neuen Stapels zurück.
  */
-export async function placeOrder(placedByInitials?: string): Promise<void> {
+export async function placeOrder(placedByInitials?: string): Promise<string> {
   const supabase = await createClient();
 
   const { data: open, error: readErr } = await supabase
@@ -182,14 +228,43 @@ export async function placeOrder(placedByInitials?: string): Promise<void> {
 
   const { data: batch, error: batchErr } = await supabase
     .from("order_batches")
-    .insert({ placed_by_initials: placedByInitials || null })
+    .insert({ placed_by_initials: placedByInitials || null, status: "angefragt" })
     .select("id")
     .single();
-  if (batchErr || !batch) throw new Error(`Fehler beim Archivieren: ${batchErr?.message}`);
+  if (batchErr || !batch) throw new Error(`Fehler beim Aufgeben: ${batchErr?.message}`);
 
+  // Nur die eben gelesenen Positionen übernehmen (was parallel neu dazukommt, bleibt offen).
   const { error: updErr } = await supabase
     .from("orders")
     .update({ batch_id: batch.id })
+    .in("id", open.map((o) => o.id))
     .is("batch_id", null);
-  if (updErr) throw new Error(`Fehler beim Archivieren: ${updErr.message}`);
+  if (updErr) throw new Error(`Fehler beim Aufgeben: ${updErr.message}`);
+  return batch.id as string;
+}
+
+/**
+ * Noah schließt einen angefragten Stapel ab: „bestellt“ oder „storniert“, optional mit Bemerkung.
+ * Nur aus Status „angefragt“ heraus (doppelter Klick ändert nichts). Gibt false zurück, wenn schon erledigt.
+ */
+export async function finishBatch(
+  id: string,
+  status: "bestellt" | "storniert",
+  doneByInitials: string | undefined,
+  remark: string | undefined
+): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("order_batches")
+    .update({
+      status,
+      done_at: new Date().toISOString(),
+      done_by_initials: doneByInitials || null,
+      remark: remark?.trim() || null,
+    })
+    .eq("id", id)
+    .eq("status", "angefragt")
+    .select("id");
+  if (error) throw new Error(`Fehler beim Speichern: ${error.message}`);
+  return (data ?? []).length > 0;
 }

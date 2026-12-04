@@ -1,15 +1,17 @@
 import Link from "next/link";
-import { getOpenOrders, getArchivedBatches } from "@/lib/data/orders";
+import { getOpenOrders, getBatches } from "@/lib/data/orders";
 import { getActiveEmployees } from "@/lib/data/employees";
 import { BestellListe } from "./BestellListe";
+import { darfBestellungAbschliessen } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function BestelllistePage() {
-  const [openOrders, batches, employees] = await Promise.all([
+  const [openOrders, batches, employees, darfAbschliessen] = await Promise.all([
     getOpenOrders(),
-    getArchivedBatches(),
+    getBatches(),
     getActiveEmployees(),
+    darfBestellungAbschliessen(),
   ]);
 
   return (
@@ -46,14 +48,17 @@ export default async function BestelllistePage() {
           Bestellliste
         </h1>
         <p className="gd-lede" style={{ marginTop: 10 }}>
-          Material und Beschläge erfassen. Bei „Bestellung aufgeben“ wandert die
-          komplette Liste ins Archiv und die Liste ist wieder leer.
+          Material und Beschläge erfassen. „Bestellung bei Noah aufgeben“ schickt die
+          komplette Liste per Mail an Noah und stellt sie unter „Wird bestellt“. Sobald
+          Noah bestellt oder storniert, bekommt jeder Besteller eine Mail.
         </p>
       </div>
 
       <BestellListe
         openOrders={openOrders}
-        batches={batches}
+        inArbeit={batches.inArbeit}
+        archiv={batches.archiv}
+        darfAbschliessen={darfAbschliessen}
         employees={employees.map((e) => ({ initials: e.initials ?? e.kuerzel, name: e.name }))}
       />
     </div>
