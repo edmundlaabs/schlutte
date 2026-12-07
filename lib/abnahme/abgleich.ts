@@ -94,8 +94,9 @@ function posEintrag(p: Position, raeume: Raum[]): Eintrag {
   const status = p.pruefpunkte.length === 0 ? p.status : null;
   return {
     gruppe: "Position", titel: `Position ${p.nr} ${p.titel}`.trim(),
-    norm: j([p.nr, p.titel, p.menge, p.einheit, p.artikel, p.langtext, p.relevant, p.vorlageId, p.raumId, p.bemerkung, status]),
-    anzeige: [raum, p.menge && `${p.menge} ${p.einheit}`.trim(), status ? STATUS[status] : null, p.relevant ? null : "ausgeblendet", p.bemerkung].filter(Boolean).join(" · "),
+    // Kulanz: fehlt (älteres Gerät) = nein, damit kein Scheinunterschied entsteht.
+    norm: j([p.nr, p.titel, p.menge, p.einheit, p.artikel, p.langtext, p.relevant, p.vorlageId, p.raumId, p.bemerkung, status, p.kulanz === true]),
+    anzeige: [raum, p.menge && `${p.menge} ${p.einheit}`.trim(), status ? STATUS[status] : null, p.relevant ? null : "ausgeblendet", p.kulanz ? "Kulanz" : null, p.bemerkung].filter(Boolean).join(" · "),
   };
 }
 

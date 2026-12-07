@@ -1,5 +1,6 @@
-import type { PdfPage } from "./types.ts";
+import type { ParsedList, PdfPage, ProfactoFormat } from "./types.ts";
 import { parseProfactoPages } from "./profacto.ts";
+import { erkenneFormatAusSeiten, parseProfactoAbPages } from "./profacto-ab.ts";
 
 /**
  * Minimale Sicht auf pdfjs-dist, damit dieselbe Extraktion im Browser (pdfjs-dist)
@@ -52,6 +53,21 @@ export async function extractPdfPages(data: Uint8Array, pdfjs: PdfjsLike): Promi
   return pages;
 }
 
-export async function parseProfactoPdf(data: Uint8Array, pdfjs: PdfjsLike) {
-  return parseProfactoPages(await extractPdfPages(data, pdfjs));
+/**
+ * Welches Profacto-Dokument? Auftragsbestätigung = Seite 1 enthält das fette Wort „Auftragsbestätigung“ und eine
+ * Tabellenkopfzeile mit „Pos.“ und „Bezeichnung“. Sonst „Einfache Positionsliste“ (bisheriges Verhalten).
+ * Weitere Dokumente im selben Layout (z. B. Angebot) werden in `DOKUMENTE_IM_AB_LAYOUT` (profacto-ab.ts) ergänzt.
+ */
+export function erkenneFormat(pages: PdfPage[]): ProfactoFormat {
+  return erkenneFormatAusSeiten(pages);
+}
+
+/** Liest eine Profacto-PDF (Positionsliste oder Auftragsbestätigung) und verzweigt nach dem erkannten Format. */
+export function parseProfactoSeiten(pages: PdfPage[]): ParsedList {
+  if (erkenneFormat(pages) === "positionsliste") return { ...parseProfactoPages(pages), format: "positionsliste" };
+  return parseProfactoAbPages(pages);
+}
+
+export async function parseProfactoPdf(data: Uint8Array, pdfjs: PdfjsLike): Promise<ParsedList> {
+  return parseProfactoSeiten(await extractPdfPages(data, pdfjs));
 }

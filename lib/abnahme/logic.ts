@@ -9,6 +9,18 @@ export function relevantePositionen(doc: ProtokollDoc, raumId?: string | null): 
   return doc.positionen.filter((p) => p.relevant && (raumId === undefined || p.raumId === raumId));
 }
 
+/**
+ * Nummern der abnahmerelevanten Positionen, die auf Kulanz ausgeführt werden (seit 1.16.0), in der Reihenfolge des
+ * Protokolls (Raum, dann Position). Leer = keine Zusammenfassungszeile in PDF und Online-Protokoll.
+ */
+export function kulanzNummern(doc: Pick<ProtokollDoc, "positionen" | "raeume">): string[] {
+  const raumSort = new Map(doc.raeume.map((r) => [r.id, r.sort]));
+  return doc.positionen
+    .filter((p) => p.relevant && p.kulanz === true)
+    .sort((a, b) => (raumSort.get(a.raumId ?? "") ?? -1) - (raumSort.get(b.raumId ?? "") ?? -1) || a.sort - b.sort)
+    .map((p) => p.nr.trim() || "–");
+}
+
 /** Status einer Position aus ihren Prüfpunkten (ohne Prüfpunkte: eigener Status). Rangfolge: fehlt > Mangel > offen > nicht prüfbar > i. O. */
 export function positionStatus(pos: Position): PruefStatus {
   if (pos.pruefpunkte.length === 0) return pos.status;
@@ -290,7 +302,7 @@ export const istManuell = (p: Position) => p.artikel === MANUELL;
 export function fuegePositionHinzu(
   doc: ProtokollDoc,
   raumId: string,
-  eingabe: { titel: string; menge?: string; einheit?: string; langtext?: string; vorlageId?: string | null; pruefpunkte?: { de: string; en?: string }[] }
+  eingabe: { titel: string; menge?: string; einheit?: string; langtext?: string; vorlageId?: string | null; pruefpunkte?: { de: string; en?: string }[]; kulanz?: boolean }
 ): ProtokollDoc {
   const titel = eingabe.titel.trim();
   if (!titel) throw new Error("Bitte einen Titel eingeben.");
@@ -303,6 +315,7 @@ export function fuegePositionHinzu(
     pruefpunkte: (eingabe.pruefpunkte ?? [])
       .filter((k) => k.de.trim())
       .map((k, i) => ({ id: crypto.randomUUID(), sort: i, textDe: k.de.trim(), textEn: (k.en ?? "").trim() || k.de.trim(), status: "offen" as const, bemerkung: "" })),
+    kulanz: eingabe.kulanz === true,
   };
   return { ...doc, positionen: [...doc.positionen, mitStatus(pos)] };
 }
@@ -440,7 +453,7 @@ export function entferneObjektFoto(doc: ProtokollDoc, fotoId: string): Protokoll
 export function aenderePositionDaten(
   doc: ProtokollDoc,
   positionId: string,
-  daten: { nr: string; titel: string; menge: string; einheit: string; langtext: string }
+  daten: { nr: string; titel: string; menge: string; einheit: string; langtext: string; kulanz?: boolean }
 ): ProtokollDoc {
   const titel = daten.titel.trim();
   if (!titel) throw new Error("Bitte einen Titel eingeben.");
@@ -448,7 +461,7 @@ export function aenderePositionDaten(
   return {
     ...doc,
     positionen: doc.positionen.map((p) =>
-      p.id === positionId ? { ...p, nr: daten.nr.trim(), titel, menge: daten.menge.trim(), einheit: daten.einheit.trim(), langtext: daten.langtext.trim() } : p
+      p.id === positionId ? { ...p, nr: daten.nr.trim(), titel, menge: daten.menge.trim(), einheit: daten.einheit.trim(), langtext: daten.langtext.trim(), ...(daten.kulanz !== undefined ? { kulanz: daten.kulanz } : {}) } : p
     ),
   };
 }

@@ -1,9 +1,9 @@
 import { PDFDocument, PDFString, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
-import { formatDatum, formatDatumZeit, t } from "../i18n.ts";
+import { formatDatum, formatDatumZeit, kulanzZeile, t } from "../i18n.ts";
 import { hatKommission, kommissionAnzeige } from "../kommission.ts";
-import { fortschritt, findeUnterschrift, mangelArt, objektFotosVon, positionStatus, relevantePositionen } from "../logic.ts";
+import { fortschritt, findeUnterschrift, kulanzNummern, mangelArt, objektFotosVon, positionStatus, relevantePositionen } from "../logic.ts";
 import type { Mangel, Position, ProtokollDoc, PruefStatus, Raum, Unterschrift } from "../types.ts";
-import { A4, bettePng, betteJpg, brass, green, ink, kuerzen, ladeFonts, line, muted, red, Seiten, umbrechen, white, type FontLoader, type Fonts } from "./common.ts";
+import { A4, bettePng, betteJpg, brass, brassText, green, ink, kuerzen, ladeFonts, line, muted, red, Seiten, umbrechen, white, type FontLoader, type Fonts } from "./common.ts";
 import { zeichneLogo } from "./logo.ts";
 import { publicUrl } from "../public-token.ts";
 import { nachtraegeFuerKunde } from "../nachtraege-kunde.ts";
@@ -162,14 +162,28 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
   function caps(x: number, txt: string, farbe: RGB = ink, size = 7.5) {
     text(x, txt.toUpperCase(), f.medium, size, farbe);
   }
-  /** Abschnittstitel links mit Unterstrich (Messing oder Ochsenblut); liefert die Höhe. */
-  function linkerTitel(titel: string, akzent: RGB, yOben: number, size = 9.5): number {
+  /**
+   * Abschnittstitel links mit Unterstrich (Messing oder Ochsenblut); liefert die Höhe.
+   * `zusatz` (z. B. „· Kulanz“) steht gedeckt in Messing hinter dem Titel, ohne Unterstrich; passt er nicht mehr
+   * in die letzte Zeile, bekommt er eine eigene.
+   */
+  function linkerTitel(titel: string, akzent: RGB, yOben: number, size = 9.5, zusatz = ""): number {
     const zl = umbrechen(titel, f.medium, size, LW);
     let y = yOben;
     let wMax = 0;
-    for (const z of zl) {
+    for (const [i, z] of zl.entries()) {
       s.page.drawText(z, { x: M, y: y - size, font: f.medium, size, color: akzent === red ? red : ink });
-      wMax = Math.max(wMax, breite(z, f.medium, size));
+      const w = breite(z, f.medium, size);
+      wMax = Math.max(wMax, w);
+      if (zusatz && i === zl.length - 1) {
+        const wz = breite(` ${zusatz}`, f.regular, size);
+        if (w + wz <= LW) {
+          s.page.drawText(` ${zusatz}`, { x: M + w, y: y - size, font: f.regular, size, color: brassText });
+        } else {
+          y -= size * 1.3;
+          s.page.drawText(zusatz, { x: M, y: y - size, font: f.regular, size, color: brassText });
+        }
+      }
       y -= size * 1.3;
     }
     s.page.drawLine({ start: { x: M, y: y - 2 }, end: { x: M + wMax, y: y - 2 }, thickness: 1.1, color: akzent });
@@ -302,6 +316,12 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
       textRechts(x, String(v), f.mono, 8.3, c, 12);
     }
     s.nachUnten(17);
+    // Seit 1.16.0: welche Positionen auf Kulanz ausgeführt werden (nur, wenn es welche gibt).
+    const kz = kulanzZeile(kulanzNummern(doc), doc.sprache);
+    if (kz) {
+      s.nachUnten(4);
+      zeilen(kz, f.regular, 8.5, muted, RX, RW);
+    }
   });
   s.nachUnten(18);
 
@@ -401,7 +421,7 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     const st = positionStatus(p);
     s.nachUnten(8);
     await zweispaltig(70, (y) => {
-      const h = linkerTitel(`${p.nr}. ${p.titel}`, st === "mangel" || st === "fehlt" ? red : brass, y, 9);
+      const h = linkerTitel(`${p.nr}. ${p.titel}`, st === "mangel" || st === "fehlt" ? red : brass, y, 9, p.kulanz ? `· ${L.kulanz}` : "");
       let yy = y - h - 4;
       yy -= chip(M, yy, st) + 2;
       return y - yy;

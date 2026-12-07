@@ -58,6 +58,9 @@ export const T = {
     abnehmer: "Kunde / Abnehmer",
     mangelZu: "Mangel zu",
     menge: "Menge",
+    kulanz: "Kulanz",
+    kulanzAusgefuehrt: "Auf Kulanz ausgeführt",
+    posAbk: "Pos.",
     status: { offen: "offen", io: "i. O.", mangel: "Mangel", fehlt: "fehlt", nicht_pruefbar: "nicht prüfbar" } as Record<PruefStatus, string>,
     // Regiebericht
     regie: "Auftragsbeschreibung und ausgeführte Arbeiten",
@@ -141,6 +144,9 @@ export const T = {
     abnehmer: "Customer / accepting party",
     mangelZu: "Defect on",
     menge: "Qty",
+    kulanz: "Goodwill",
+    kulanzAusgefuehrt: "Carried out as goodwill",
+    posAbk: "Items",
     status: { offen: "open", io: "OK", mangel: "Defect", fehlt: "missing", nicht_pruefbar: "not testable" } as Record<PruefStatus, string>,
     regie: "Job description and performed work",
     regieKurz: "Time sheet",
@@ -185,4 +191,11 @@ export function formatDatum(iso: string | null | undefined, sprache: Sprache): s
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleDateString(sprache === "en" ? "en-GB" : "de-DE", { dateStyle: "medium" });
+}
+
+/** Zusammenfassungszeile „Auf Kulanz ausgeführt: Pos. 2, 3, 6“ (seit 1.16.0); null ohne Kulanz-Positionen. */
+export function kulanzZeile(nummern: readonly string[], sprache: Sprache): string | null {
+  if (nummern.length === 0) return null;
+  const L = T[sprache];
+  return `${L.kulanzAusgefuehrt}: ${L.posAbk} ${nummern.join(", ")}`;
 }

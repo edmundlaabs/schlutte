@@ -82,6 +82,8 @@ Regeln (aus Prototyp und Beschreibung):
 
 Tests (`lib/abnahme/parser/profacto.test.ts`, läuft mit bestehendem `npm test`): Fixture-PDF → 20 Positionen, 4 Räume, 7 relevant (3, 5, 7, 9, 12, 15, 17), 9 ausgeblendet; Kopf 260081 / Projekt / Kunde; Duplikat-Nr 7; Seitenumbruch-Position 15 vollständig; Langtext des Raums 2 enthält Materialangabe. Dazu Unit-Tests für Dateiname, Zeilengruppierung, Klassifizierung mit synthetischen Items.
 
+Ab 1.16.0 zusätzlich die Profacto-Auftragsbestätigung (`parser/profacto-ab.ts`, Format-Erkennung in `pdf-text.ts`); Regeln in docs/ABNAHME.md, „Import: Positionsliste und Auftragsbestätigung“.
+
 ## 5. Import-Ansicht (Schritt 3, online, Werkstatt)
 
 `/abnahme/import`: PDF wählen → im Browser parsen → Prüfansicht: Kommission/Kunde (Pflicht, editierbar), Projekt, Ort/Baustellenadresse, Sprache; Räume als Spalten/Karten, Positionen per `@dnd-kit` oder „Verschieben nach…“-Auswahl (Touch-tauglich, Mehrfachauswahl); Raum umbenennen/neu (Etage-Feld); ausgeblendete Positionen per Schalter einblenden und „aufnehmen“; Prüfpunkt-Vorlage je Position (Standard: nach Titel-Stichwort vorgeschlagen, Schrank/Regal/Garderobe/Handlauf, änderbar).

@@ -14,6 +14,8 @@
   --pub-fehlt-bg: #F6D9D3;
   --pub-fehlt-solid: #A52A1F;
   --pub-fehlt-on: #fff;
+  /* Messing für Text: 5,5:1 auf Paper (Messing selbst nur 3,3:1) */
+  --pub-messing-text: #7A5C2E;
 }
 @media (prefers-color-scheme: dark) {
   .pub {
@@ -31,6 +33,7 @@
     --pub-fehlt-bg: #5A2A24;
     --pub-fehlt-solid: #F2A99C;
     --pub-fehlt-on: var(--gd-ink);
+    --pub-messing-text: var(--gd-brass-light);
   }
   .pub-logo { filter: invert(1) brightness(1.6); }
 }
@@ -98,6 +101,9 @@
 .pub-kopf-aktionen { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pub-pos header { display: flex; align-items: baseline; gap: 10px; }
 .pub-pos h4 { flex: 1; margin: 0; font-size: 16px; font-weight: 500; }
+/* Kulanz (1.16.0): gedeckt in Messing, kein Signalrot */
+.pub-kulanz { color: var(--pub-messing-text); font-weight: 400; }
+.pub-kulanz-zeile { color: var(--pub-messing-text); }
 .pub-pos-nr { font-family: var(--font-mono); font-size: 12px; color: var(--fg-muted); }
 .pub-pp { list-style: none; margin: 8px 0; padding: 0; font-size: 14px; }
 .pub-pp > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; border-top: 1px solid var(--hairline); }

@@ -19,6 +19,25 @@ Abnahmeprotokoll und Regiebericht für die Baustelle: Tablet-Begehung auch ohne 
    Ohne Konfiguration wird nichts verschickt; der Versand steht dann als „Fehler: nicht konfiguriert“ im Versandprotokoll und bleibt bei Offline-Vormerkungen erhalten.
 4. Tablets: Schlutte auf den **Home-Bildschirm** legen (iPad Safari → Teilen → „Zum Home-Bildschirm“; Android Chrome → App installieren). Nur so behält iOS die lokalen Daten länger als 7 Tage.
 
+## Import: Positionsliste und Auftragsbestätigung (ab 1.16.0)
+
+`/abnahme/import` liest zwei Profacto-Dokumente; das Format wird automatisch erkannt (`erkenneFormat` in `lib/abnahme/parser/pdf-text.ts`) und im Import als „Erkannt: Auftragsbestätigung <AB-Nr.>“ bzw. „Positionsliste“ angezeigt.
+
+- **Einfache Positionsliste**: unverändert (`parser/profacto.ts`, Räume = nummerierte Zeilen ohne Menge, `Z_`/Mehr-/Minderpreis/Krankosten ausgeblendet).
+- **Auftragsbestätigung** (`parser/profacto-ab.ts`): erkannt an fettem „Auftragsbestätigung“ auf Seite 1 plus Tabellenkopf mit „Pos.“ und „Bezeichnung“. Spalten werden je Seite aus dem Tabellenkopf gelesen (Pos. rechtsbündig, Anz./ME, Bezeichnung, ab Einzelpreis wird alles verworfen). Kopf: Kommission = Zahl nach „Projekt-Nr.“, Projekt = fette Zeile darunter, Kunde = erste Zeile des Adressblocks, Ort aus der PLZ-Zeile, Abnehmer-Vorschlag aus der Anrede („Hallo Max,“). Räume = fette Zeilen ohne Pos./Anz. (Etage wie „2. OG“ wird abgespalten), Titel bis zu zweizeilig fett, Langtext normal. „Aufwand auf Nachweis“, reine Beträge, Zwischensummen, Überträge, AGB-Zeile und alles ab „Gesamtbetrag Netto“ (Zahlungsbedingungen, Widerruf) werden ignoriert. Alle AB-Positionen sind abnahmerelevant, ohne Prüfpunkte (werden als Ganzes abgenommen).
+- **Preise und Summen** landen nirgends im Protokoll. AB-Nr., AB-Datum und Sachbearbeiter stehen nur als Info im Import und werden nicht gespeichert.
+- Bei gefundener Kommission gilt weiter der Kundenname aus der Schlutte.
+- Ein weiteres Dokument im selben Layout (z. B. Profacto-Angebot) wird in `DOKUMENTE_IM_AB_LAYOUT` ergänzt.
+
+## Kulanz (ab 1.16.0)
+
+Positionsmerkmal `kulanz` (Spalte `abnahme_positionen.kulanz`, Migration `20261207_abnahme_kulanz.sql`, vor dem Deploy im SQL-Editor ausführen; Rollback im Backup `../Backup/abnahme-ab-import-2026-12-07/rollback/`).
+
+- **Aus der AB**: eine eigene Zeile „Kulanz“ unter einer Position (oder „Kulanz“ im Titel) setzt das Merkmal; die Zeile verschwindet aus dem Langtext.
+- **Bearbeiten**: Schalter im Import/Editor (Badge „Kulanz“) und im Positions-Dialog der Begehung („Auf Kulanz ausgeführt“).
+- **Anzeige**: Begehung „· Kulanz“ in Messing am Titel; PDF „· Kulanz“ / „· Goodwill“ hinter dem Positionstitel und in der Gesamtübersicht „Auf Kulanz ausgeführt: Pos. 2, 3, 6“ (nur wenn es Kulanz-Positionen gibt); Online-Protokoll `/p/` genauso. Versand-Mail unverändert.
+- Abgeschlossene Protokolle und ihre PDFs bleiben unverändert (alle bestehenden Positionen `false`).
+
 ## Neues Protokoll (ab 1.2.0)
 
 `/abnahme/neu` bietet zwei Wege: **Aus Profacto-PDF** (`/abnahme/import`) und **Manuell / aus Vorlage** (`/abnahme/neu/manuell`). Anlegen braucht Internet; danach optional gleich offline auf dem Gerät speichern.
@@ -31,7 +50,7 @@ Abnahmeprotokoll und Regiebericht für die Baustelle: Tablet-Begehung auch ohne 
 
 ## Ablauf
 
-1. **Import (Werkstatt, online)** `/abnahme/import`: Profacto-PDF „Einfache Positionsliste“ wählen. Das PDF wird im Browser gelesen (pdf.js). Prüfansicht: Kommission und Kunde (Pflicht; Kunde editierbar, Profacto schneidet ab), Projekt, Ort, Sprache, Räume/Positionen verschieben (Auswahl → „Verschieben nach …“), Räume umbenennen/neu/Etage, ausgeblendete Positionen einblenden und aufnehmen, Prüfpunkt-Vorlage je Position. Kommission wird über die Nummer mit `commissions` verknüpft; fehlt sie, wird sie auf Wunsch angelegt. Original-PDF wird im Storage abgelegt. Eigene Positionen lassen sich schon hier je Raum hinzufügen. Nach dem Anlegen wird das Protokoll standardmäßig **automatisch auf diesem Gerät offline gespeichert** (ausgecheckt, Daten und App-Shell im Cache); abwählbar, wenn ein anderes Tablet die Begehung macht.
+1. **Import (Werkstatt, online)** `/abnahme/import`: Profacto-PDF „Einfache Positionsliste“ oder (ab 1.16.0) Auftragsbestätigung wählen. Das PDF wird im Browser gelesen (pdf.js). Prüfansicht: Kommission und Kunde (Pflicht; Kunde editierbar, Profacto schneidet ab), Projekt, Ort, Sprache, Räume/Positionen verschieben (Auswahl → „Verschieben nach …“), Räume umbenennen/neu/Etage, ausgeblendete Positionen einblenden und aufnehmen, Prüfpunkt-Vorlage je Position. Kommission wird über die Nummer mit `commissions` verknüpft; fehlt sie, wird sie auf Wunsch angelegt. Original-PDF wird im Storage abgelegt. Eigene Positionen lassen sich schon hier je Raum hinzufügen. Nach dem Anlegen wird das Protokoll standardmäßig **automatisch auf diesem Gerät offline gespeichert** (ausgecheckt, Daten und App-Shell im Cache); abwählbar, wenn ein anderes Tablet die Begehung macht.
 2. **Für Baustelle laden** `/abnahme/begehung` (Tablet, online): Protokoll wird für dieses Gerät ausgecheckt und komplett in IndexedDB gespeichert.
 3. **Begehung (offline möglich)**: Übersicht mit Fortschritt je Raum → eine Seite je Raum (Weiterklicken oder nach links/rechts wischen; ab 1.8.0 **nach Etagen gegliedert**, die Reihenfolge folgt den Etagen). Pro Position/Prüfpunkt i. O. / Mangel / **fehlt** / nicht prüfbar. Mangel: Bemerkung Pflicht, Fotos (Kamera, lokal auf max. 1600 px komprimiert), optional Frist. „fehlt“ (ab 1.8.0): Bemerkung, Fotos und Frist optional; zählt als geprüft, ist aber ein offener Punkt wie ein Mangel (rote Karte, rot im PDF/Online-Link, im Nachtrag als erledigt wählbar). „Alle Positionen im Raum i. O.“ mit einem Tipp; mehrere Positionen auswählen und gemeinsam setzen. Freie Bemerkungen je Raum und gesamt. **Eigene Positionen und Prüfpunkte** lassen sich jederzeit nachträglich hinzufügen (auch offline): „+ Eigene Position hinzufügen“ im Raum (mit Vorlage und/oder freien Prüfpunkten), „Prüfpunkt hinzufügen“ an jeder Position; selbst angelegte Positionen (Nr. N1, N2 …) und alle Prüfpunkte sind wieder entfernbar. **Positionen verwalten**: an jeder Position (auch aus dem Import) „Position bearbeiten“ (Nr., Titel, Menge, Einheit, Beschreibung), „Position löschen“ (mit Mängeln, Fotos, Unterschriften; mit Rückfrage) und ↑ Hoch / ↓ Runter für die Reihenfolge im Raum. Die Reihenfolge wird beim Abgleich nicht als eigener Unterschied geführt (bei Abweichung gilt die Reihenfolge dieses Geräts).
 4. **Abschluss**: Teilnehmer, Ort, Datum/Uhrzeit automatisch, **genau zwei Unterschriften** (ab 1.8.0; keine Raum- und Mangel-Unterschriften mehr): Kunde / Abnehmer (Name editierbar) und durchführender Hauptmitarbeiter, beide Pflicht. Das PDF wird lokal erzeugt, danach ist das Protokoll gesperrt. Kunden-E-Mail angegeben → automatischer Versand nach dem Sync.

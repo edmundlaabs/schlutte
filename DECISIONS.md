@@ -417,3 +417,23 @@ Auftrag: `docs/PROMPT_Update_Mails.md`. Seite `/admin/updates` (Admin-Navigation
 - **Neue Adresse:** `https://intern.grabner.design` (CNAME `intern` auf Vercel, DNS der Zone grabner.design verwaltet die IT). `STANDARD_BASIS_URL` zeigt darauf; maßgeblich ist weiter `NEXT_PUBLIC_PUBLIC_BASE_URL` in Vercel (wird beim Build eingebacken, Änderung braucht ein neues Deployment).
 - **Alte Adresse bleibt aktiv, ohne Zwangsweiterleitung:** Verschickte PDFs, QR-Codes und Mail-Links zeigen auf `schlutte.vercel.app/p/…`. Offline-Daten der Abnahme (IndexedDB) und der Service Worker hängen am Origin: Eine sofortige Weiterleitung würde nicht synchronisierte Protokolle auf Tablets unerreichbar machen. Erst alle Geräte abgleichen und die App von der neuen Adresse neu auf den Home-Bildschirm legen, danach kann `schlutte.vercel.app` (außer `/p/…`) auf die neue Domain weiterleiten.
 - **Supabase Auth:** Site URL auf die neue Domain, Redirect URLs für beide Domains (`/passwort-neu`). „Passwort vergessen“ und Einladungen nehmen den Host der aktuellen Anfrage.
+
+## 2026-12-07 – Abnahme: Import aus Profacto-Auftragsbestätigung, Kulanz (1.16.0)
+
+Auftrag: `docs/PROMPT_Abnahme_AB_Import.md`.
+
+- **Format-Erkennung statt Auswahl:** Seite 1 mit fettem Dokumenttitel aus `DOKUMENTE_IM_AB_LAYOUT` („Auftragsbestätigung“) und Tabellenkopf „Pos.“ + „Bezeichnung“ → AB-Parser; sonst unverändert der Positionslisten-Parser (`profacto.ts` fachlich unangetastet, alle alten Tests grün). Ein Profacto-Angebot im selben Layout ist ein weiterer Eintrag in der Liste. `ParsedList.format` und `kopf` sind optional.
+- **Spalten aus dem Tabellenkopf** je Seite, keine festen x-Werte: Pos.-Nr. ist rechtsbündig (x ≈ 93, Kopf „Pos.“ bei 71/73), Anz. und ME kommen als **ein** Textstück („1 Std.“), Briefkopf reicht bis y ≈ 410, Folgeseiten haben den Kopf bei y ≈ 223. Alles ab „Einzelpreis“ (− 6 pt) wird verworfen, ebenso Zeilen nur aus Betrag/„€“.
+- **Titelfortsetzung vs. Raum:** fette Zeile höchstens 14 pt unter der vorherigen Zeile derselben Seite und Position noch ohne Langtext = Titelfortsetzung, sonst Raum. Am Seitenanfang gibt es keine Vorzeile → fette Zeile ist ein Raum.
+- **pdf.js-Artefakt:** „W andverkleidung“ (Unterschneidung des großen W) wird im AB-Parser zu „Wandverkleidung“ zusammengefügt (`fugeWZusammen`, nur „W“ + Leerzeichen + Kleinbuchstabe). Schreibfehler der AB („Reperatur“, „eleoxiert“) bleiben.
+- **Kulanz als Positionsmerkmal** (Spalte `kulanz boolean not null default false`), nicht als Status oder Mangelart: Sie beschreibt die kaufmännische Grundlage, nicht das Prüfergebnis. Darstellung gedeckt in Messing (Text `#7A5C2E`, 5,5:1; dunkel Messing hell), nie rot.
+- **Keine Preise:** weder Einzel-/Gesamtpreis noch Summen werden gelesen oder gespeichert; AB-Nr./-Datum/Sachbearbeiter nur als Info im Import (nicht in `bemerkung`).
+- **Mapping:** `kulanz` wird nur gesendet, wenn das Dokument das Feld kennt (Muster `grabnerordner`), dann aber **für alle Positionen**: supabase-js füllt beim Upsert eines Arrays fehlende Schlüssel einzelner Zeilen mit NULL (Spalte ist `not null`). Ein älteres Gerät ohne Feld sendet die Spalte gar nicht. Abgleich normalisiert „fehlt“ zu `false` (kein Scheinunterschied).
+- **Migration** rein additiv; ein konstanter Default schreibt keine Zeilen um und löst keine Zeilen-Trigger aus; der zeilenweise Sperr-Trigger `abnahme_guard_kinder` sperrt die neue Spalte bei abgeschlossenen Protokollen automatisch mit. **Reihenfolge:** erst Migration, dann Deploy – sonst scheitert jeder Import/Sync mit Kulanz-Feld an der fehlenden Spalte.
+- **Testbarkeit:** `ImportWizard` nimmt optional `findeKommission` (Standard: Server Action), damit die Prüfansicht ohne Anmeldung gerendert werden kann (Screenshots).
+
+### Lessons
+- **Server Action im Wegwerf-Gerüst:** Ein Aufruf von `requireAppAccess` aus einer Server Action ohne Anmeldung leitet sofort nach `/login` um (kein abfangbarer Fehler im Client). Für Ansichtstests die Abhängigkeit als Prop injizieren statt die Action aufzurufen.
+- **Playwright-Chromium heißt inzwischen „Google Chrome for Testing.app“** (Revision 1254), nicht mehr `Chromium.app`; Pfad vor dem Start per `find` bestätigen.
+- **Skripte im Scratchpad mit `npm init -y`** sind CommonJS: TypeScript mit `import` als `.mts` ablegen.
+- **Service Worker im Dev-Browser** lieferte für `/abnahme/import` die Offline-Seite, obwohl die Seite per `fetch` mit 200 kam – Seitenprüfungen im angemeldeten Browser-Fenster nicht als Fehler der Änderung werten, sondern mit `fetch` gegenprüfen.

@@ -56,6 +56,8 @@ export type Position = {
   status: PruefStatus;
   bemerkung: string;
   pruefpunkte: Pruefpunkt[];
+  /** Seit 1.16.0: auf Kulanz ausgeführt. Fehlt bei älteren Geräten/Ständen (= nein, Spalte bleibt unangetastet). */
+  kulanz?: boolean;
 };
 
 export type Mangel = {
