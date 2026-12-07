@@ -339,7 +339,7 @@ export function BehebungListe({ protokollId, kopf, zeilen: start, mitarbeiter, m
             <Link className="abn-beh-regie" href={`/abnahme/regie/ansicht/${regie.verweise[p.id].id}`}>Regie: {deDatum(regie.verweise[p.id].datum)}</Link>
           ) : (
             <label className="abn-beh-regiewahl">
-              <input type="checkbox" checked={regieWahl.has(p.id)} onChange={(e) => regieWaehlen(p.id!, e.target.checked)} />
+              <input type="checkbox" aria-label={`${p.titel}: für Regiebericht auswählen`} checked={regieWahl.has(p.id)} onChange={(e) => regieWaehlen(p.id!, e.target.checked)} />
               <span>für Regiebericht</span>
             </label>
           ))}
