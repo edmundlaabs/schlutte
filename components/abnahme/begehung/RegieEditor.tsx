@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ladeLokalPdf } from "@/lib/abnahme/pdf/lade";
 import { regieDateiname } from "@/lib/abnahme/filename";
-import { halbeStunden, neueZeile, nummeriere, regieKannAbschliessen, ROLLEN, STD_KEYS, summen, type Rolle } from "@/lib/abnahme/regie-logic";
+import { haengeMaengelAn, halbeStunden, neueZeile, nummeriere, regieKannAbschliessen, ROLLEN, STD_KEYS, summen, verknuepfteBehebungen, type Rolle } from "@/lib/abnahme/regie-logic";
+import { MaengelAuswahlDialog } from "./MaengelAuswahlDialog";
 import { regieSignaturBlobId } from "@/lib/abnahme/offline/regie-laden";
 import { speichereBlob } from "@/lib/abnahme/offline/db";
 import { useLokalesRegie } from "@/lib/abnahme/offline/store";
@@ -38,6 +39,7 @@ export function RegieEditor({ id }: { id: string }) {
   const online = useAutoSync();
   const { eintrag, doc, laedt, aendere, aendereEintrag } = useLokalesRegie(id);
   const [sig, setSig] = useState(false);
+  const [maengelDialog, setMaengelDialog] = useState(false);
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState("");
   const [info, setInfo] = useState("");
@@ -177,6 +179,7 @@ export function RegieEditor({ id }: { id: string }) {
             <li key={z.id} className="abn-pos-karte">
               <div className="abn-pos-kopf">
                 <strong className="aus-mono">Pos. {z.pos}</strong>
+                {z.behebungId && <span className="abn-chip" title="Aus der Mängelliste übernommen">aus Mängelliste</span>}
                 <input className="aus-input" type="date" disabled={gesperrt} value={z.datum} onChange={(e) => setzeZeile(z.id, { datum: e.target.value })} aria-label="Datum" />
                 {!gesperrt && (
                   <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm" onClick={() => aendere((x) => ({ ...x, zeilen: nummeriere(x.zeilen.filter((y) => y.id !== z.id)) }))}>Zeile löschen</button>
@@ -203,8 +206,11 @@ export function RegieEditor({ id }: { id: string }) {
         {!gesperrt && (
           <div className="aus-actions">
             <button type="button" className="aus-btn aus-btn-secondary aus-btn-lg" onClick={() => aendere((x) => ({ ...x, zeilen: [...x.zeilen, neueZeile(x, heute())] }))}>Zeile hinzufügen</button>
+            <button type="button" className="aus-btn aus-btn-secondary aus-btn-lg" disabled={!online || !d.kommissionNr.trim()} onClick={() => setMaengelDialog(true)}
+              title={!online ? "Nur mit Internet" : undefined}>Aus Mängelliste übernehmen</button>
           </div>
         )}
+        {!gesperrt && !online && <p className="aus-muted">„Aus Mängelliste übernehmen“: Nur mit Internet.</p>}
         <div className="abn-summen" aria-label="Summen">
           {(ROLLEN as readonly Rolle[]).map((r) => <span key={r} className="abn-chip">{r} {String(sum[r]).replace(".", ",")} h</span>)}
           <span className="abn-chip is-ok">Gesamt {String(sum.gesamt).replace(".", ",")} h</span>
@@ -245,6 +251,10 @@ export function RegieEditor({ id }: { id: string }) {
         </section>
       )}
 
+      {maengelDialog && (
+        <MaengelAuswahlDialog kommissionNr={d.kommissionNr} regieId={d.id} lokalVerknuepft={verknuepfteBehebungen(d)} onCancel={() => setMaengelDialog(false)}
+          onUebernehmen={(m) => { setMaengelDialog(false); if (m.length) aendere((x) => haengeMaengelAn(x, m, heute())); }} />
+      )}
       {sig && <SignaturePad titel="Unterschrift Kunde (anerkannt)" rolle="Kunde" vorschlagName={d.unterschriftName || d.name || ""} onCancel={() => setSig(false)} onSave={unterschriftSpeichern} />}
       {vorschauPdf && <PdfVorschau daten={vorschauPdf} dateiname={dateiname} onDownload={() => teileOderLadeHerunter(vorschauPdf, dateiname)} onClose={() => setVorschauPdf(null)} />}
     </div>

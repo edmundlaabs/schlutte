@@ -4,7 +4,7 @@ Abnahmeprotokoll und Regiebericht für die Baustelle: Tablet-Begehung auch ohne 
 
 ## Einrichtung (einmalig)
 
-1. **Migration** `supabase/migrations/20261120_abnahme.sql` im Supabase SQL-Editor ausführen (vorher Backup nach `../Backup/…`). Sie legt die Tabellen `abnahme_*`, RLS, Sperr-Trigger, die Checkout-Funktionen, den privaten Storage-Bucket `abnahme` und die Startvorlagen an. Danach (ab 1.3.0) `20261126_abnahme_abgleich.sql` (Archiv der Protokoll-Stände für den Abgleich) und (ab 1.4.0) `20261127_abnahme_regie_abgleich.sql` (dasselbe für Regieberichte), (ab 1.5.0) `20261128_abnahme_objektfotos.sql` (Fotos vom Objekt auch bei i. O.), (ab 1.7.0) `20261129_abnahme_fotolink.sql` (Online-Link, Foto-Varianten, PDF-Historie), (ab 1.17.0) `20261208_abnahme_zuweisung.sql` (Zuweisungen und deren Mails; am 07.12.2026 eingespielt), (ab 1.8.0) `20261130_abnahme_status_fehlt.sql` (Status „fehlt“; im Supabase SQL-Editor nach `20261129_…` ausführen, vorher Backup; Rollback: `../Backup/abnahme-anpassungen-2026-11-30/rollback/20261130_abnahme_status_fehlt_rollback.sql`). Zuvor (ab 1.2.0) `20261125_abnahme_manuell.sql`: Protokolle ohne Kommission, Herkunft `quelle`, Protokoll-Vorlagen (zwei Startvorlagen).
+1. **Migration** `supabase/migrations/20261120_abnahme.sql` im Supabase SQL-Editor ausführen (vorher Backup nach `../Backup/…`). Sie legt die Tabellen `abnahme_*`, RLS, Sperr-Trigger, die Checkout-Funktionen, den privaten Storage-Bucket `abnahme` und die Startvorlagen an. Danach (ab 1.3.0) `20261126_abnahme_abgleich.sql` (Archiv der Protokoll-Stände für den Abgleich) und (ab 1.4.0) `20261127_abnahme_regie_abgleich.sql` (dasselbe für Regieberichte), (ab 1.5.0) `20261128_abnahme_objektfotos.sql` (Fotos vom Objekt auch bei i. O.), (ab 1.7.0) `20261129_abnahme_fotolink.sql` (Online-Link, Foto-Varianten, PDF-Historie), (ab 1.17.0) `20261208_abnahme_zuweisung.sql` (Zuweisungen und deren Mails; am 07.12.2026 eingespielt), (ab 1.18.0) `20261209_abnahme_regie_behebung.sql` (Regie-Zeile ↔ Mangel), (ab 1.8.0) `20261130_abnahme_status_fehlt.sql` (Status „fehlt“; im Supabase SQL-Editor nach `20261129_…` ausführen, vorher Backup; Rollback: `../Backup/abnahme-anpassungen-2026-11-30/rollback/20261130_abnahme_status_fehlt_rollback.sql`). Zuvor (ab 1.2.0) `20261125_abnahme_manuell.sql`: Protokolle ohne Kommission, Herkunft `quelle`, Protokoll-Vorlagen (zwei Startvorlagen).
 2. **Zugang**: unter *Admin → Zugänge* den Haken „Abnahme“ pro Mitarbeiter setzen (CEO/Admin haben immer Zugriff). Bestehende Mitarbeiter bekommen ihn nicht automatisch.
 3. **Mailversand (Resend)**: Schritt-für-Schritt-Anleitung im Abschnitt „Resend einrichten (ab 1.7.0)“ weiter unten. Nur als Umgebungsvariablen (nie im Code):
    | Variable | Bedeutung |
@@ -164,6 +164,17 @@ Seite `/abnahme/protokoll/[id]/nachtraege` (Knopf „Nachträge öffnen“ bei d
 
 `lib/abnahme/pfade.ts`: deterministische Pfade (`pfadFuer`), Ableitung fehlender Pfade bei jedem Sync (`leitePfadeAb`), Warnung (`pfadWarnungen`, auch in der Sync-Antwort als `warnungen`), Meldung bei 413 (`uploadFehlerText`). Reparaturskript (nur lesend): `scripts/abnahme-reparatur-pfade.sql`.
 
+## Version 1.18.0 (07.12.2026): Regiebericht wieder da, Übernahme aus der Mängelliste
+
+- **Regiebericht eingeblendet** (`REGIE_AKTIV = true`): Menüpunkt, „Neuer Regiebericht“ in der Begehung, Ablage-Filter, „Für Baustelle laden“.
+- **Aus der Mängelliste:** je Punkt „für Regiebericht“ ankreuzen (getrennt vom „behoben“-Haken), unten „Regiebericht aus Auswahl erstellen“ → neuer Bericht für die Kommission des Protokolls, Kopf vorbelegt, gewählte Mängel als Zeilen, öffnet im Regie-Editor.
+- **Im Regie-Editor:** „Aus Mängelliste übernehmen“ → alle Mängellisten-Punkte der Kommission (alle abgeschlossenen Protokolle inkl. 2. Abnahme, nach Protokoll und Raum), ankreuzen → Zeilen hinten angehängt.
+- **Zeile aus Mangel:** Text `Raum · Pos.-Nr. Titel – Prüfpunkt · Bemerkung`, Datum = behoben, sonst heute; Stunden, Menge, Maße, km trägt der Monteur ein; Text frei editierbar.
+- **Ein Mangel = ein Regiebericht:** verknüpfte Punkte zeigen „Regie: {Datum}“ (Mängelliste) bzw. „in Regiebericht vom {Datum}“ (Dialog) mit Link und sind gesperrt. Zeile im Editor löschen gibt den Punkt wieder frei.
+- **Nur online** (Übernahme); der übrige Regie-Editor bleibt offline-fähig.
+- **Behobene Mängel** sind grün hinterlegt mit Haken statt durchgestrichen, auch im Druck.
+- Migration `20261209_abnahme_regie_behebung.sql` (Spalte `abnahme_regie_zeilen.behebung_id`) **vor** dem Deploy einspielen. Code: `lib/abnahme/regie-logic.ts` (`zeileAusMangel`, `haengeMaengelAn`), `lib/abnahme/regie-maengel.ts`, `lib/data/abnahme-behebung.ts` (`ladeMaengelFuerRegie`, `regieVerweise`), `/api/abnahme/regie-maengel`, `components/abnahme/begehung/MaengelAuswahlDialog.tsx`.
+
 ## Version 1.13.0 (03.12.2026): Nachträge in PDF und Online-Link, neuer Mailtext
 
 **Reihenfolge:** zuerst `supabase/migrations/20261205_abnahme_nachtraege_nt.sql` im Supabase SQL-Editor ausführen (idempotent, vorher Backup), dann deployen. Rückbau: `Backup/abnahme-nachtraege-2026-12-03/rollback/20261205_abnahme_nachtraege_nt_rollback.sql`. Ohne Migration läuft die App weiter (Sync lässt die neuen Spalten weg, Fotos-Tabelle wird übersprungen, Warnung im Log), nur ohne feste NT-Nummern und Mehrfachfotos.
@@ -180,7 +191,7 @@ Seite `/abnahme/protokoll/[id]/nachtraege` (Knopf „Nachträge öffnen“ bei d
 ## Version 1.12.0 (03.12.2026)
 Voraussetzung: `supabase/migrations/20261203_abnahme_1120.sql` einmal im Supabase SQL-Editor ausführen (idempotent). Rückbau: `Backup/abnahme-1-12-2026-12-03/rollback/20261203_abnahme_1120_rollback.sql`. Bestehende abgeschlossene Protokolle und ihre PDFs werden dabei nicht verändert.
 
-- **Mitarbeiter (Block A):** Vorname und Nachname getrennt im Admin-Formular (gespeichert weiter als `employees.name`), Hinweise „Nachname fehlt“/„E-Mail fehlt“. Regiebericht ausgeblendet (`REGIE_AKTIV`). Kalender mit Feiertagen DE/CH im Header.
+- **Mitarbeiter (Block A):** Vorname und Nachname getrennt im Admin-Formular (gespeichert weiter als `employees.name`), Hinweise „Nachname fehlt“/„E-Mail fehlt“. Regiebericht ausgeblendet (`REGIE_AKTIV`; seit 1.18.0 wieder eingeblendet). Kalender mit Feiertagen DE/CH im Header.
 - **Begehung (Block B):** Fotos je Prüfpunkt (`abnahme_objektfotos.pruefpunkt_id`), mehrere Mängel je Prüfpunkt, Position duplizieren (⋯-Menü), Vorschläge aus häufigen Prüfpunkten. Offline wie bisher.
 - **Abschluss (Block C):** Teilnehmer mit Rolle und optionaler E-Mail, weitere Mitarbeiter, Grabnerordner, Abnahme/Teilabnahme (`abnahme_art`, beim Abschluss festgeschrieben), Empfängerliste vor dem Abschluss inkl. optionaler Kopie an info@grabner.design.
 - **Mängelliste (Block D):** Vorher-/Nachher-Fotos, aufklappbare Zeilen mit Lightbox, Druck mit Fotos. „Behoben“ nur online mit Nachher-Foto und Mitarbeiter (Tabelle `abnahme_behebung_fotos`, Dateien unter `protokoll/<id>/behebung/`, auch im ZIP und in der Dateiübersicht). Zurücknehmen verwirft die Fotos, löscht sie nicht. Speichern-Knopf unten rechts.

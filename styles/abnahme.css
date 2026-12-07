@@ -412,9 +412,33 @@
 .abn-beh-auf:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .abn-beh-text { display: block; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .abn-beh-text .aus-item-meta { display: block; white-space: normal; overflow: visible; text-overflow: clip; margin-top: 4px; }
-.abn-beh-punkt.is-behoben .abn-beh-text { opacity: 0.6; }
-.abn-beh-punkt.is-behoben .abn-beh-text strong { text-decoration: line-through; }
+/* 1.18.0: behoben = ganze Zeile hellgrün, grüner Rand links, Haken; nichts durchgestrichen oder abgeblendet.
+   Text bleibt in der Grundfarbe; „Behoben am … von …“ in --abn-ok (hell: #55613F auf ~#E7E9E0 ≈ 5,3:1, dunkel: #A4B48E auf
+   dunklem Grün ≈ 6:1 – beides WCAG AA). Reihenfolge und Zähler unverändert. */
+.abn-beh-punkt.is-behoben {
+  --abn-beh-gruen: var(--abn-ok, #55613F);
+  background: color-mix(in srgb, var(--abn-beh-gruen) 13%, var(--bg-raised, #fff));
+  box-shadow: inset 4px 0 0 var(--abn-beh-gruen);
+  padding-left: 12px;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.abn-beh-punkt.is-behoben .abn-beh-text strong::before { content: "✓ "; color: var(--abn-beh-gruen); font-weight: 700; }
+.abn-beh-punkt.is-behoben .abn-beh-erledigt { color: var(--abn-beh-gruen); font-weight: 600; }
 .abn-beh-erledigt { color: var(--fg); }
+/* 1.18.0: Auswahl für den Regiebericht (getrennt vom „behoben“-Haken) und Verweis auf den Regiebericht */
+.abn-beh-regiewahl { display: inline-flex; align-items: center; gap: 8px; min-height: var(--abn-touch, 44px); font-size: var(--fs-14, 14px); color: var(--fg-muted); cursor: pointer; }
+.abn-beh-regiewahl input { width: 18px; height: 18px; }
+.abn-beh-regie { font-size: var(--fs-14, 14px); font-weight: 600; }
+.abn-beh-regieleiste p { margin: 0; }
+.abn-regie-maengel { width: min(820px, 100%); }
+.abn-regie-maengel-gruppe h3 { margin: 8px 0 4px; font-size: var(--fs-16, 16px); }
+.abn-regie-maengel-gruppe h4 { margin: 10px 0 4px; font-size: var(--fs-12, 12px); text-transform: uppercase; letter-spacing: 0.1em; color: var(--fg-muted); font-weight: 600; }
+.abn-regie-maengel-punkt { display: grid; gap: 2px; padding: 6px 0; border-bottom: 1px solid var(--hairline, var(--border)); }
+.abn-regie-maengel-punkt label { display: grid; grid-template-columns: var(--abn-touch, 44px) minmax(0, 1fr); align-items: start; gap: 4px; cursor: pointer; min-height: var(--abn-touch, 44px); }
+.abn-regie-maengel-punkt input { width: 20px; height: 20px; margin: 12px; }
+.abn-regie-maengel-punkt .aus-item-meta { display: block; white-space: normal; }
+.abn-regie-maengel-punkt.is-belegt label { cursor: default; color: var(--fg-muted); }
+.abn-regie-maengel-punkt > a, .abn-regie-maengel-punkt > .aus-muted { padding-left: calc(var(--abn-touch, 44px) + 4px); }
 .abn-beh-spalten { display: flex; gap: 12px; }
 .abn-beh-spalte { display: grid; gap: 4px; justify-items: start; min-width: 64px; }
 .abn-beh-spalte-titel { font-size: var(--fs-12, 12px); text-transform: uppercase; letter-spacing: 0.1em; color: var(--fg-muted); }
@@ -466,7 +490,7 @@
 @media print {
   .abn-nur-druck { display: block; font-weight: 600; margin: 0 0 12px; }
   .abn-beh-kopf, .aus-back, .abn-side, .abn-beh-zuordnung select, .abn-beh-zuordnung input, .abn-check, .abn-speicher-wrap,
-  .abn-beh-spalten, .abn-beh-pfeil, .abn-beh-details { display: none !important; }
+  .abn-beh-spalten, .abn-beh-pfeil, .abn-beh-details, .abn-beh-regiewahl, .abn-beh-regieleiste { display: none !important; }
   .abn-beh-gruppe { border: 0; }
   .abn-beh-punkt { break-inside: avoid; page-break-inside: avoid; grid-template-columns: minmax(0, 1fr) 160px; }
   .abn-beh-auf { display: block; min-height: 0; padding: 0; }
