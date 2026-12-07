@@ -45,7 +45,7 @@ Stand: 17.11.2026. Die Schlutte ist die zentrale Plattform: ein Login, eine Date
      behalten zunächst alle Apps, neue starten ohne),
    - `supabase/migrations/20261117_gerda_tables.sql` (Gerda-Tabellen, RLS, Realtime).
 2. **Supabase Redirect-URL**: Authentication → URL Configuration → Redirect URLs:
-   `https://schlutte.vercel.app/passwort-neu` (und `http://localhost:3000/passwort-neu`).
+   `https://intern.grabner.design/passwort-neu`, übergangsweise `https://schlutte.vercel.app/passwort-neu` (und `http://localhost:3000/passwort-neu`).
 3. **Supabase E-Mail-Versand**: Der eingebaute Versand ist stark limitiert — für den Betrieb
    eigenen SMTP eintragen (Authentication → Emails → SMTP). Empfohlen: Vorlage
    *Reset Password* auf `{{ .SiteURL }}/passwort-neu?token_hash={{ .TokenHash }}&type=recovery`
