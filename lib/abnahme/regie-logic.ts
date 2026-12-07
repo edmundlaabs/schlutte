@@ -67,6 +67,15 @@ export function haengeMaengelAn(doc: RegieDoc, maengel: readonly RegieMangel[], 
 export const verknuepfteBehebungen = (doc: Pick<RegieDoc, "zeilen">): Set<string> =>
   new Set(doc.zeilen.map((z) => z.behebungId).filter((x): x is string => Boolean(x)));
 
+/**
+ * Mitarbeiter-ID für den Sync: nur eine gültige UUID vom Gerät zählt, sonst der Angemeldete (1.18.0). Vorher führte eine
+ * ungültige ID (z. B. aus alten Testdaten im Gerätespeicher) bei jedem Sync zu einem Datenbankfehler – der Bericht hing fest.
+ */
+export function regieMitarbeiterId(vomGeraet: string | null | undefined, angemeldet: string | null | undefined): string | null {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  return vomGeraet && uuid.test(vomGeraet) ? vomGeraet : (angemeldet ?? null);
+}
+
 /** Lokale Dokumente von vor 1.18.0 haben `behebungId` noch nicht: auf null setzen. */
 export function normalisiereRegie(doc: RegieDoc): RegieDoc {
   if (doc.zeilen.every((z) => z.behebungId !== undefined)) return doc;

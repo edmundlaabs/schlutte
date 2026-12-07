@@ -88,3 +88,12 @@ test("DB-Zeilen mit behebungId hin und zurück; alte Zeilen/Dokumente ohne Feld 
   assert.equal(normalisiereRegie(d), d); // unverändert, wenn schon vollständig
   assert.deepEqual(regieToRows(alt).zeilen.map((z) => z.behebung_id), [null, null]);
 });
+
+test("Mitarbeiter beim Sync: ungültige Geräte-ID → Angemeldeter (kein Datenbankfehler)", async () => {
+  const { regieMitarbeiterId } = await import("./regie-logic.ts");
+  const ich = "2f1c6a1e-0000-4000-8000-000000000001";
+  assert.equal(regieMitarbeiterId("emp1", ich), ich);
+  assert.equal(regieMitarbeiterId(null, ich), ich);
+  assert.equal(regieMitarbeiterId("2F1C6A1E-0000-4000-8000-00000000000A", ich), "2F1C6A1E-0000-4000-8000-00000000000A");
+  assert.equal(regieMitarbeiterId("emp1", null), null);
+});

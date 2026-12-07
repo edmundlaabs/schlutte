@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { UserContext } from "@/lib/auth/roles";
 import { jsonFehler } from "@/lib/abnahme/server-auth";
-import { regieToRows } from "@/lib/abnahme/regie-logic";
+import { regieMitarbeiterId, regieToRows } from "@/lib/abnahme/regie-logic";
 import type { RegieDoc } from "@/lib/abnahme/types";
 import { rowsToRegie } from "@/lib/abnahme/regie-logic";
 import type { RegieStandArchiv } from "@/lib/abnahme/staende";
@@ -73,7 +73,7 @@ export async function syncRegie(supabase: SupabaseClient, ctx: UserContext, body
       else gesehen.add(z.behebungId);
     }
   }
-  const rows = regieToRows({ ...doc, zeilen, commissionId, mitarbeiterId: doc.mitarbeiterId ?? ctx.employee?.id ?? null });
+  const rows = regieToRows({ ...doc, zeilen, commissionId, mitarbeiterId: regieMitarbeiterId(doc.mitarbeiterId, ctx.employee?.id) });
 
   const p = await supabase.from("abnahme_regieberichte").upsert({
     ...rows.regie,

@@ -142,6 +142,7 @@
 .abn {
   --abn-rot: var(--gd-danger, #8C3A2E);
   --abn-ok: #55613F;
+  --abn-gruen-hell: #E4EED9; /* 1.18.0: Grund behobener Mängel; --abn-ok darauf ≈ 5,5:1 */
   --abn-linie: rgba(14, 14, 13, 0.14);
   --abn-local-bg: var(--gd-brass-soft, #E8D5A8);
   --abn-local-fg: var(--gd-ink, #0E0E0D);
@@ -151,6 +152,7 @@
 :root[data-theme="dark"] .abn {
   --abn-rot: #E39A8A;
   --abn-ok: #A4B48E;
+  --abn-gruen-hell: #2C3524; /* --abn-ok darauf ≈ 5,8:1 */
   --abn-linie: rgba(251, 249, 244, 0.18);
   --abn-local-bg: rgba(201, 168, 106, 0.22);
   --abn-local-fg: var(--gd-brass-soft);
@@ -159,6 +161,7 @@
   :root:not([data-theme="light"]) .abn {
     --abn-rot: #E39A8A;
     --abn-ok: #A4B48E;
+    --abn-gruen-hell: #2C3524;
     --abn-linie: rgba(251, 249, 244, 0.18);
     --abn-local-bg: rgba(201, 168, 106, 0.22);
     --abn-local-fg: var(--gd-brass-soft);
@@ -413,11 +416,11 @@
 .abn-beh-text { display: block; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .abn-beh-text .aus-item-meta { display: block; white-space: normal; overflow: visible; text-overflow: clip; margin-top: 4px; }
 /* 1.18.0: behoben = ganze Zeile hellgrün, grüner Rand links, Haken; nichts durchgestrichen oder abgeblendet.
-   Text bleibt in der Grundfarbe; „Behoben am … von …“ in --abn-ok (hell: #55613F auf ~#E7E9E0 ≈ 5,3:1, dunkel: #A4B48E auf
-   dunklem Grün ≈ 6:1 – beides WCAG AA). Reihenfolge und Zähler unverändert. */
+   Text bleibt in der Grundfarbe; „Behoben am … von …“ in --abn-ok (hell: #55613F auf #E4EED9 ≈ 5,5:1, dunkel: #A4B48E auf
+   #2C3524 ≈ 5,8:1 – beides WCAG AA). Reihenfolge und Zähler unverändert. */
 .abn-beh-punkt.is-behoben {
   --abn-beh-gruen: var(--abn-ok, #55613F);
-  background: color-mix(in srgb, var(--abn-beh-gruen) 13%, var(--bg-raised, #fff));
+  background: var(--abn-gruen-hell, #E4EED9);
   box-shadow: inset 4px 0 0 var(--abn-beh-gruen);
   padding-left: 12px;
   -webkit-print-color-adjust: exact; print-color-adjust: exact;
