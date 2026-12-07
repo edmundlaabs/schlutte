@@ -15,7 +15,7 @@ Abnahmeprotokoll und Regiebericht für die Baustelle: Tablet-Begehung auch ohne 
    | `MAIL_COPY_TO` | optional: interne Kopie (BCC), mehrere durch Komma (derzeit nicht gewünscht: leer lassen) |
    | `MAIL_REDIRECT_TO` | Testschutz: gesetzt = alle Mails gehen nur an diese Adresse (kein BCC), Betreff `[TEST → Empfänger]` |
    | `MAIL_CONTACT` | seit 1.13.0 ungenutzt (Kontakt und Reply-To kommen vom durchführenden Mitarbeiter, sonst info@grabner.design) |
-   | `NEXT_PUBLIC_PUBLIC_BASE_URL` | Basis des Online-Links, z. B. `https://schlutte.vercel.app` |
+   | `NEXT_PUBLIC_PUBLIC_BASE_URL` | Basis des Online-Links, z. B. `https://intern.grabner.design` |
    Ohne Konfiguration wird nichts verschickt; der Versand steht dann als „Fehler: nicht konfiguriert“ im Versandprotokoll und bleibt bei Offline-Vormerkungen erhalten.
 4. Tablets: Schlutte auf den **Home-Bildschirm** legen (iPad Safari → Teilen → „Zum Home-Bildschirm“; Android Chrome → App installieren). Nur so behält iOS die lokalen Daten länger als 7 Tage.
 
@@ -95,7 +95,7 @@ Stand: Resend-Account und API-Key vorhanden, Domain noch nicht verifiziert. **So
    - `MAIL_FROM` = `Grabner Design <noreply@grabner.design>`
    - `MAIL_REDIRECT_TO` = eigene Testadresse (**solange getestet wird**)
    - (`MAIL_CONTACT` wird seit 1.13.0 nicht mehr gebraucht)
-   - `NEXT_PUBLIC_PUBLIC_BASE_URL` = `https://schlutte.vercel.app`
+   - `NEXT_PUBLIC_PUBLIC_BASE_URL` = `https://intern.grabner.design`
    - **Kein** `MAIL_COPY_TO` (keine interne Kopie).
    Danach **Redeploy** (Variablen gelten erst für neue Deployments; `NEXT_PUBLIC_…` wird beim Build eingebettet).
 3. **Livegang:** nur `MAIL_REDIRECT_TO` löschen und neu deployen.

@@ -1,6 +1,6 @@
 # Auftrag: Schlutte als Handy-App (PWA) – Einrichtung, QR-Code, Mobile-Fixes
 
-Arbeitsverzeichnis: `schlutte_develop` (Next.js 16 + Supabase, Repo github.com/edmundlaabs/schlutte, live: https://schlutte.vercel.app).
+Arbeitsverzeichnis: `schlutte_develop` (Next.js 16 + Supabase, Repo github.com/edmundlaabs/schlutte, live: https://intern.grabner.design, alt: https://schlutte.vercel.app).
 
 ## Vorher lesen
 1. `CLAUDE.md`, `AGENTS.md` (Next.js 16: Doku in `node_modules/next/dist/docs/` lesen, v. a. Metadata/Manifest, Viewport, `proxy.ts`), `DECISIONS.md`

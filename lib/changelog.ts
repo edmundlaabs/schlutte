@@ -31,6 +31,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.15.2",
+    date: "07.12.2026",
+    mail: [],
+    changes: [
+      "Domain: Standard-Basis für Online-Links, QR-Codes und Mail-Links ist jetzt https://intern.grabner.design (vorher https://schlutte.vercel.app); maßgeblich bleibt NEXT_PUBLIC_PUBLIC_BASE_URL in Vercel",
+      "Domain: schlutte.vercel.app bleibt erreichbar, damit bereits verschickte Protokoll-Links und QR-Codes weiter funktionieren",
+    ],
+  },
+  {
     version: "1.15.1",
     date: "04.12.2026",
     mail: [

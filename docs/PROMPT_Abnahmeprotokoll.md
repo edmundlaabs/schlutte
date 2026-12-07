@@ -1,6 +1,6 @@
 # Auftrag: Abnahmeprotokoll + Regiebericht als neues Schlutte-Modul `/abnahme`
 
-Arbeitsverzeichnis: `schlutte_develop` (Next.js 16 + Supabase, Repo github.com/edmundlaabs/schlutte, live: https://schlutte.vercel.app).
+Arbeitsverzeichnis: `schlutte_develop` (Next.js 16 + Supabase, Repo github.com/edmundlaabs/schlutte, live: https://intern.grabner.design, alt: https://schlutte.vercel.app).
 
 ## Worum es geht
 Die Schreinerei nimmt fertige Baustellen mit dem Kunden ab. Bisher auf Papier. Neu: Tablet-App in der Schlutte.
