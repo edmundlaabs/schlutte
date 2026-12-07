@@ -4,14 +4,14 @@ Abnahmeprotokoll und Regiebericht für die Baustelle: Tablet-Begehung auch ohne 
 
 ## Einrichtung (einmalig)
 
-1. **Migration** `supabase/migrations/20261120_abnahme.sql` im Supabase SQL-Editor ausführen (vorher Backup nach `../Backup/…`). Sie legt die Tabellen `abnahme_*`, RLS, Sperr-Trigger, die Checkout-Funktionen, den privaten Storage-Bucket `abnahme` und die Startvorlagen an. Danach (ab 1.3.0) `20261126_abnahme_abgleich.sql` (Archiv der Protokoll-Stände für den Abgleich) und (ab 1.4.0) `20261127_abnahme_regie_abgleich.sql` (dasselbe für Regieberichte), (ab 1.5.0) `20261128_abnahme_objektfotos.sql` (Fotos vom Objekt auch bei i. O.), (ab 1.7.0) `20261129_abnahme_fotolink.sql` (Online-Link, Foto-Varianten, PDF-Historie), (ab 1.8.0) `20261130_abnahme_status_fehlt.sql` (Status „fehlt“; im Supabase SQL-Editor nach `20261129_…` ausführen, vorher Backup; Rollback: `../Backup/abnahme-anpassungen-2026-11-30/rollback/20261130_abnahme_status_fehlt_rollback.sql`). Zuvor (ab 1.2.0) `20261125_abnahme_manuell.sql`: Protokolle ohne Kommission, Herkunft `quelle`, Protokoll-Vorlagen (zwei Startvorlagen).
+1. **Migration** `supabase/migrations/20261120_abnahme.sql` im Supabase SQL-Editor ausführen (vorher Backup nach `../Backup/…`). Sie legt die Tabellen `abnahme_*`, RLS, Sperr-Trigger, die Checkout-Funktionen, den privaten Storage-Bucket `abnahme` und die Startvorlagen an. Danach (ab 1.3.0) `20261126_abnahme_abgleich.sql` (Archiv der Protokoll-Stände für den Abgleich) und (ab 1.4.0) `20261127_abnahme_regie_abgleich.sql` (dasselbe für Regieberichte), (ab 1.5.0) `20261128_abnahme_objektfotos.sql` (Fotos vom Objekt auch bei i. O.), (ab 1.7.0) `20261129_abnahme_fotolink.sql` (Online-Link, Foto-Varianten, PDF-Historie), (ab 1.17.0) `20261208_abnahme_zuweisung.sql` (Zuweisungen und deren Mails; am 07.12.2026 eingespielt), (ab 1.8.0) `20261130_abnahme_status_fehlt.sql` (Status „fehlt“; im Supabase SQL-Editor nach `20261129_…` ausführen, vorher Backup; Rollback: `../Backup/abnahme-anpassungen-2026-11-30/rollback/20261130_abnahme_status_fehlt_rollback.sql`). Zuvor (ab 1.2.0) `20261125_abnahme_manuell.sql`: Protokolle ohne Kommission, Herkunft `quelle`, Protokoll-Vorlagen (zwei Startvorlagen).
 2. **Zugang**: unter *Admin → Zugänge* den Haken „Abnahme“ pro Mitarbeiter setzen (CEO/Admin haben immer Zugriff). Bestehende Mitarbeiter bekommen ihn nicht automatisch.
 3. **Mailversand (Resend)**: Schritt-für-Schritt-Anleitung im Abschnitt „Resend einrichten (ab 1.7.0)“ weiter unten. Nur als Umgebungsvariablen (nie im Code):
    | Variable | Bedeutung |
    |---|---|
    | `RESEND_API_KEY` | API-Key von resend.com |
    | `MAIL_FROM` | Absender, z. B. `Grabner Design <abnahme@deine-domain.de>` (Domain bei Resend verifiziert) |
-   | `MAIL_FROM_UPDATES` | Absender der Update-Mails an die Mitarbeiter (`/admin/updates`), z. B. `Schlutte <schlutte@grabner.design>`. Fehlt er, gehen keine Update-Mails raus |
+   | `MAIL_FROM_UPDATES` | Absender der Update-Mails an die Mitarbeiter (`/admin/updates`) und (ab 1.17.0) der Zuweisungs-Mails, z. B. `Schlutte <schlutte@grabner.design>`. Fehlt er, gehen keine Update-/Zuweisungs-Mails raus |
    | `MAIL_COPY_TO` | optional: interne Kopie (BCC), mehrere durch Komma (derzeit nicht gewünscht: leer lassen) |
    | `MAIL_REDIRECT_TO` | Testschutz: gesetzt = alle Mails gehen nur an diese Adresse (kein BCC), Betreff `[TEST → Empfänger]` |
    | `MAIL_CONTACT` | seit 1.13.0 ungenutzt (Kontakt und Reply-To kommen vom durchführenden Mitarbeiter, sonst info@grabner.design) |
@@ -28,6 +28,19 @@ Abnahmeprotokoll und Regiebericht für die Baustelle: Tablet-Begehung auch ohne 
 - **Preise und Summen** landen nirgends im Protokoll. AB-Nr., AB-Datum und Sachbearbeiter stehen nur als Info im Import und werden nicht gespeichert.
 - Bei gefundener Kommission gilt weiter der Kundenname aus der Schlutte.
 - Ein weiteres Dokument im selben Layout (z. B. Profacto-Angebot) wird in `DOKUMENTE_IM_AB_LAYOUT` ergänzt.
+
+## Zuweisen + Benachrichtigung (ab 1.17.0)
+
+Auf der Protokoll-Detailseite (nur nicht abgeschlossene Protokolle) heißt „Mitarbeiter ändern“ jetzt **„Zuweisen“**. Ablauf bleibt: Erstellen → Protokoll prüfen/ergänzen → Abnahme/Begehung starten; Zuweisen ist eine Online-Aktion ohne Aus-/Einchecken.
+
+- **Auswahl:** aktive Mitarbeiter; markiert „(keine E-Mail)“ und „(kein Zugriff auf Abnahme)“ (Rechte wie `requireAppAccess`: CEO/Admin immer, sonst Haken „Abnahme“). Optional eine **Notiz** (max. 500 Zeichen), die in der Mail steht.
+- **Speichern zuerst:** `mitarbeiter_id`/`_name`, `rev + 1` (nur auf dem gelesenen Stand; bei paralleler Änderung Meldung „bitte neu laden“). Danach die Mail; scheitert sie, bleibt die Zuweisung.
+- **Mail** an den neuen Mitarbeiter (`lib/abnahme/zuweisung-mail.ts`): Absender `MAIL_FROM_UPDATES` (kein Rückfall auf `MAIL_FROM`), Reply-To = E-Mail der Person, die zuweist (ohne gültige Adresse kein Reply-To und kein „antworten“-Satz). Betreff „Abnahmeprotokoll vorbereitet – Kunde, Projekt“ (ohne Projekt „Kommission Nr.“, ohne beides nur Kunde). Link `<Basis>/abnahme/protokoll/<id>`; Basis aus `lib/app-url.ts`: `NEXT_PUBLIC_APP_URL` → `NEXT_PUBLIC_PUBLIC_BASE_URL` → `https://intern.grabner.design`. Nicht angemeldet führt der Link über `/login?next=…` nach dem Login zurück aufs Protokoll (nur relative Ziele).
+- **Keine Mail** bei Selbstzuweisung, ohne E-Mail („Gespeichert, keine Mail – keine E-Mail hinterlegt“) und ohne Zugriff auf Abnahme (Hinweis „Link funktioniert für ihn nicht“). Fehlt `MAIL_FROM_UPDATES`/`RESEND_API_KEY`: „Gespeichert, Mail nicht verschickt: nicht konfiguriert“. Der bisherige Mitarbeiter wird nicht informiert.
+- **Anzeige:** unter „Mitarbeiter“ „zugewiesen von … am …“ und Status der letzten Benachrichtigung (gesendet / Fehler / keine Mail). **„Benachrichtigung erneut senden“** schickt die Mail an den aktuell Zugewiesenen mit der zuletzt gespeicherten Notiz (nicht sichtbar, wenn man selbst zugewiesen ist).
+- **Daten:** Tabelle `abnahme_zuweisungen` (Migration `20261208_abnahme_zuweisung.sql`, eine Zeile je Zuweisung bzw. erneutem Senden, `erneut = true`); `abnahme_versand` (Kundenversand) bleibt unberührt.
+- **Abgleich/Sync:** Die Zuweisung erhöht `rev`, ein Gerät mit älterem Stand muss abgleichen; die Server-Zuweisung ist vorausgewählt, solange der Mitarbeiter auf dem Gerät nicht selbst geändert wurde (auch bei Kopien ohne gemeinsamen Stand). Ein Sync ohne Versionsangabe führt zum Abgleich statt zu überschreiben; fehlt der Mitarbeiter im Gerätestand, bleibt der vom Server.
+- **Testen** nur mit gesetztem `MAIL_REDIRECT_TO` (Betreff `[TEST → …]`, Vermerk „umgeleitet an …“ auf der Seite).
 
 ## Kulanz (ab 1.16.0)
 
@@ -76,7 +89,7 @@ PDF-Dateinamen: `Abnahme_<Kommission>_<Kunde-kurz>_<JJJJ-MM-TT>.pdf`, `Regieberi
 
 **Begehung (ab 1.5.0)**: Statusknöpfe mit Symbolen (Haken, Hammer, X). Jede Position hat „Foto vom Objekt“ (Kamera, mehrere Fotos, lokal komprimiert, im Sync hochgeladen) – gedacht auch für i. O.; das Foto ist optional, die Position zeigt bei i. O. ohne Foto einen Hinweis. Im PDF stehen die Objektfotos unter den Prüfpunkten der Position. Räume lassen sich in der Begehung hinzufügen, umbenennen (Name, Etage) und löschen (in der Übersicht und im Raum) (samt Positionen, Mängeln, Fotos, Unterschriften; mit Rückfrage, auch offline).
 
-**Durchführender Mitarbeiter**: wählbar im manuellen Editor, im Abschluss der Begehung (auch offline, aus der geladenen Mitarbeiterliste) und auf der Protokollseite (online, solange nicht abgeschlossen).
+**Durchführender Mitarbeiter**: wählbar im manuellen Editor, im Abschluss der Begehung (auch offline, aus der geladenen Mitarbeiterliste) und auf der Protokollseite über „Zuweisen“ (online, solange nicht abgeschlossen; ab 1.17.0 mit Mail, siehe oben).
 
 **Navigation**: die Seitenleiste lässt sich ab 768 px über ‹ aus- und mit ☰ wieder einblenden (merkt sich das Gerät). **Prüfpunkt-Vorlagen** (CEO/Admin): `/abnahme/vorlagen`, je Möbeltyp eigene Punkte „Deutsch | English“; im Import und in der Begehung lassen sich zusätzlich eigene Prüfpunkte je Position ergänzen.
 

@@ -11,7 +11,9 @@ import { DetailAktionen } from "@/components/abnahme/DetailAktionen";
 import { KommissionZuordnen } from "@/components/abnahme/KommissionZuordnen";
 import { BearbeitenButton } from "@/components/abnahme/BearbeitenButton";
 import { KopfBearbeiten } from "@/components/abnahme/KopfBearbeiten";
-import { MitarbeiterAendern } from "@/components/abnahme/MitarbeiterAendern";
+import { ProtokollZuweisen } from "@/components/abnahme/ProtokollZuweisen";
+import { ladeZuweisungAnzeige, zielVon } from "@/lib/data/abnahme-zuweisung";
+import { datumBerlin, mailStatusText } from "@/lib/abnahme/zuweisung";
 import { getActiveEmployees } from "@/lib/data/employees";
 import { hatKommission, kommissionAnzeige } from "@/lib/abnahme/kommission";
 import { dokumenteFuerDateien, ladeKommissionsDateien } from "@/lib/data/abnahme-dateien";
@@ -25,18 +27,21 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
   const { id } = await params;
   const doc = await ladeProtokollDoc(id);
   if (!doc) notFound();
-  const [versand, versionen, staende, pdfHistorie, dateien] = await Promise.all([
+  const [versand, versionen, staende, pdfHistorie, dateien, zuweisung] = await Promise.all([
     listVersand("abnahme", id), listVersionen(id), listStaende(id), listPdfHistorie(id),
     dokumenteFuerDateien(doc.kommissionNr.trim() || null, id).then(ladeKommissionsDateien).catch((e) => {
       console.error("Dateiübersicht:", e);
       return [];
     }),
+    // 1.17.0: letzte Zuweisung und Benachrichtigung (null vor der Migration oder ohne Zuweisung).
+    ladeZuweisungAnzeige(id).catch(() => null),
   ]);
   const f = fortschritt(relevantePositionen(doc));
   const offene = doc.maengel.filter((m) => !m.erledigtAt);
   const istAdmin = ctx.isFinance;
   const mitarbeiterAlle = (await getActiveEmployees().catch(() => [])).filter((e) => e.id && e.is_active !== false);
-  const mitarbeiterListe = mitarbeiterAlle.map((e) => ({ id: e.id as string, name: e.name }));
+  const zuweisungsZiele = mitarbeiterAlle.map(zielVon);
+  const zuweisungStatus = zuweisung ? mailStatusText(zuweisung) : null;
   // 1.12.0: Vorschlag für „erneut senden“ = dieselben Empfänger wie beim Abschluss (Teilnehmer, Mitarbeiter, Kopie, Altfeld).
   const empfaenger = empfaengerListe(doc, mitarbeiterAlle.map((e) => ({ id: e.id as string, name: e.name, email: e.email && !isSyntheticLoginEmail(e.email) ? e.email : null })));
   const art = abnahmeArtVon(doc);
@@ -56,7 +61,19 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
           {doc.projekt && (<><dt>Projekt</dt><dd>{doc.projekt}</dd></>)}
           {doc.ort && (<><dt>Ort</dt><dd>{doc.ort}</dd></>)}
           <dt>Herkunft</dt><dd>{doc.quelle === "manuell" ? "manuell angelegt" : doc.quelle === "vorlage" ? "aus Protokoll-Vorlage" : "Profacto-Import"}</dd>
-          <dt>Mitarbeiter</dt><dd>{doc.mitarbeiterName || "—"} {doc.status !== "abgeschlossen" && <MitarbeiterAendern id={id} aktuell={doc.mitarbeiterName} mitarbeiter={mitarbeiterListe} />}</dd>
+          <dt>Mitarbeiter</dt>
+          <dd>
+            {doc.mitarbeiterName || "—"}
+            {zuweisung?.am && (
+              <span className="abn-zuweisung-info">
+                zugewiesen{zuweisung.vonName ? ` von ${zuweisung.vonName}` : ""} am {datumBerlin(zuweisung.am)}
+                {zuweisungStatus && <> · <span className={zuweisung.mailStatus === "fehler" ? "abn-zuweisung-fehler" : undefined}>{zuweisungStatus}</span></>}
+              </span>
+            )}
+            {doc.status !== "abgeschlossen" && (
+              <ProtokollZuweisen id={id} aktuellId={doc.mitarbeiterId} aktuellName={doc.mitarbeiterName} ichId={ctx.employee?.id ?? null} mitarbeiter={zuweisungsZiele} />
+            )}
+          </dd>
           {(doc.weitereMitarbeiter ?? []).length > 0 && (<><dt>Weitere Mitarbeiter</dt><dd>{doc.weitereMitarbeiter!.map((m) => m.name).join(", ")}</dd></>)}
           {doc.teilnehmer.length > 0 && (<><dt>Teilnehmer</dt><dd>{teilnehmerText(doc.teilnehmer)}</dd></>)}
           <dt>Art</dt><dd>{art === "teilabnahme" ? "Teilabnahme" : "Abnahme"}{doc.status !== "abgeschlossen" && <span className="aus-muted"> (wird beim Abschluss festgelegt)</span>}</dd>

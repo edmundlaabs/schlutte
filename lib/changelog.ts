@@ -31,6 +31,21 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.17.0",
+    date: "07.12.2026",
+    mail: [
+      { bereich: "Abnahme", text: "Ein vorbereitetes Abnahmeprotokoll lässt sich jetzt auf der Protokollseite einem Kollegen zuweisen – er bekommt eine Mail mit Link und kann direkt mit der Prüfung oder Begehung starten." },
+      { bereich: "Abnahme", text: "Beim Zuweisen kann eine kurze Notiz mitgeschickt werden, z. B. was noch zu prüfen ist; so ist klar, worauf es ankommt." },
+      { bereich: "Abnahme", text: "Auf der Protokollseite steht, wer wann zugewiesen hat und ob die Mail angekommen ist; die Benachrichtigung lässt sich erneut schicken." },
+    ],
+    changes: [
+      "Abnahme: „Mitarbeiter ändern“ heißt jetzt „Zuweisen“ (nur nicht abgeschlossene Protokolle) mit optionaler Notiz (max. 500 Zeichen); der neue Mitarbeiter bekommt eine Mail mit Link auf das Protokoll (Absender MAIL_FROM_UPDATES, Antwort an die Person, die zuweist)",
+      "Abnahme: keine Mail bei Selbstzuweisung, ohne hinterlegte E-Mail oder ohne Zugriff auf Abnahme (Hinweis statt Mail, Zuweisung bleibt); fehlt die Mail-Konfiguration oder scheitert der Versand, bleibt die Zuweisung gespeichert und die Meldung sagt es",
+      "Abnahme: Protokollseite zeigt „zugewiesen von … am …“ und den Status der letzten Benachrichtigung, Knopf „Benachrichtigung erneut senden“; neue Tabelle abnahme_zuweisungen",
+      "Abnahme: Abgleich – eine ältere Kopie auf einem Gerät setzt eine Zuweisung aus dem Büro nicht mehr still zurück (ohne gemeinsamen Stand ist der Server-Mitarbeiter vorausgewählt, Sync ohne Versionsangabe führt zum Abgleich, fehlender Mitarbeiter im Gerätestand übernimmt den vom Server)",
+    ],
+  },
+  {
     version: "1.16.0",
     date: "07.12.2026",
     mail: [

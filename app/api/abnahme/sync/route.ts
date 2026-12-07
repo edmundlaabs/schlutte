@@ -9,6 +9,7 @@ import type { RegieStandArchiv, StandArchiv } from "@/lib/abnahme/staende";
 import { istPublicToken } from "@/lib/abnahme/public-token";
 import { erzeugeBehebungsListe } from "@/lib/data/abnahme-behebung";
 import { ntEintraege, wunschFotoPfade } from "@/lib/abnahme/kundenwunsch";
+import { mitarbeiterFuerSync } from "@/lib/abnahme/zuweisung";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
 
   const cur = await supabase
     .from("abnahme_protokolle")
-    .select("id,status,rev")
+    .select("id,status,rev,mitarbeiter_id,mitarbeiter_name")
     .eq("id", doc.id)
     .maybeSingle();
   if (cur.error) return jsonFehler(500, cur.error.message);
@@ -53,7 +54,9 @@ export async function POST(request: Request) {
   if (cur.data!.status === "abgeschlossen") return jsonFehler(409, "Das Protokoll ist serverseitig bereits abgeschlossen.");
   // Kein Auschecken: Hat sich der Server-Stand seit dem letzten Abgleich verändert (anderes Gerät, Büro), wird nichts
   // überschrieben, sondern der Server-Stand zurückgegeben – das Gerät gleicht ihn mit dem Nutzer ab.
-  if (typeof body.baseRev === "number" && cur.data!.rev !== body.baseRev) {
+  // 1.17.0: Ohne baseRev (sehr alter Gerätestand) gilt das ebenfalls als Abweichung – sonst überschriebe eine alte
+  // Kopie ungeprüft alles, auch eine Zuweisung aus dem Büro.
+  if (typeof body.baseRev !== "number" || cur.data!.rev !== body.baseRev) {
     const serverDoc = await ladeProtokollDoc(doc.id);
     if (!serverDoc) return jsonFehler(500, "Server-Stand konnte nicht gelesen werden.");
     const paths = [...serverDoc.fotos.map((f) => f.path), ...(serverDoc.objektFotos ?? []).map((f) => f.path), ...wunschFotoPfade(serverDoc), ...serverDoc.unterschriften.map((u) => u.bildPath)].filter((x): x is string => Boolean(x));
@@ -75,7 +78,8 @@ export async function POST(request: Request) {
   }
   const nextRev = (cur.data?.rev ?? 0) + 1;
   const abschluss = doc.status === "abgeschlossen";
-  const rows = docToRows({ ...doc, mitarbeiterId: doc.mitarbeiterId ?? ctx.employee?.id ?? null });
+  // 1.17.0: Fehlt der Mitarbeiter im Gerätestand, bleibt der auf dem Server (Zuweisung); erst ohne beide der Anmeldende.
+  const rows = docToRows({ ...doc, ...mitarbeiterFuerSync(doc, cur.data as { mitarbeiter_id?: string | null; mitarbeiter_name?: string | null }, ctx.employee?.id ?? null) });
   // Die Herkunft legt allein der Server fest (beim Anlegen): ein älteres Tablet-Dokument ohne „quelle“
   // würde sonst „manuell“/„vorlage“ auf „profacto“ zurücksetzen.
   delete (rows.protokoll as Record<string, unknown>).quelle;

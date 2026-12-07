@@ -437,3 +437,22 @@ Auftrag: `docs/PROMPT_Abnahme_AB_Import.md`.
 - **Playwright-Chromium heißt inzwischen „Google Chrome for Testing.app“** (Revision 1254), nicht mehr `Chromium.app`; Pfad vor dem Start per `find` bestätigen.
 - **Skripte im Scratchpad mit `npm init -y`** sind CommonJS: TypeScript mit `import` als `.mts` ablegen.
 - **Service Worker im Dev-Browser** lieferte für `/abnahme/import` die Offline-Seite, obwohl die Seite per `fetch` mit 200 kam – Seitenprüfungen im angemeldeten Browser-Fenster nicht als Fehler der Änderung werten, sondern mit `fetch` gegenprüfen.
+
+## 2026-12-07 – Abnahme: Protokoll zuweisen + Benachrichtigung (1.17.0)
+
+Auftrag: `docs/PROMPT_Abnahme_Zuweisung.md`.
+
+- **Kern ohne Framework:** `lib/abnahme/zuweisung.ts` (`weiseZu`, `sendeErneut`, `mailEntscheidung`) bekommt Datenbank, Versand und Konfiguration als Abhängigkeiten (`lib/data/abnahme-zuweisung.ts` verdrahtet Supabase/Resend). So sind alle Fälle (selbst, ohne E-Mail, ohne Zugriff, nicht konfiguriert, Mailfehler, Tabelle fehlt, abgeschlossen, erneut senden) ohne Next/Supabase getestet.
+- **Reihenfolge der Prüfungen:** selbst → keine E-Mail → kein Zugriff → Tabelle fehlt → nicht konfiguriert → senden. Jeder Ausgang schreibt eine Zeile in `abnahme_zuweisungen` (außer vor der Migration). „nicht konfiguriert“ ist `mail_status = 'fehler'` mit Grund (kein eigener Status, die Vorgabe nennt vier Werte).
+- **Zusätzliche Spalte `erneut`** (nicht in der Vorgabe): „zugewiesen von/am“ kommt aus der letzten Zeile mit `erneut = false`, der Mail-Status aus der letzten Zeile überhaupt. Ohne die Spalte hätte „erneut senden“ das Zuweisungsdatum überschrieben.
+- **Speichern nur auf dem gelesenen Stand** (`update … where rev = <gelesen>`): Die alte Aktion schrieb ohne diese Bedingung; eine parallele Änderung (Sync eines Tablets zwischen Lesen und Schreiben) wäre sonst verloren gegangen.
+- **Zugriff des Empfängers** über `resolveAppAccess(app_access, hasAdminRights(rolle))` – dieselbe Regel wie `appAccessOf`/`requireAppAccess`, nichts Neues.
+- **Basis-URL:** Der Auftrag nennt `appBaseUrl()` aus `lib/install.ts`. Die Datei ist `"use client"` und liefert auf dem Server ohne `NEXT_PUBLIC_APP_URL` (lokal und vermutlich in Vercel nicht gesetzt) einen leeren String → kaputter Link. Neu `lib/app-url.ts` (ohne `"use client"`): `NEXT_PUBLIC_APP_URL` → `NEXT_PUBLIC_PUBLIC_BASE_URL` → `STANDARD_BASIS_URL`. `install.ts` bleibt unverändert (QR-Code nutzt weiter die aktuelle Origin als Rückfall).
+- **Login-Weiterleitung** bestand schon (`proxy.ts` → `?next=`, `safeNextPath`, `LoginForm`); jetzt mit Test (Protokoll-Ziel, Open-Redirect-Versuche).
+- **Sync/Abgleich – Befund und Lösung:** Normalfall war schon richtig (Zuweisung erhöht `rev` → 409 → Abgleich, „vom Server“ vorausgewählt). Drei Lücken: (1) Kopie ohne Basis → jeder Unterschied „Konflikt“, Vorauswahl Gerät → alte Kopie setzte die Zuweisung mit einem Klick zurück; jetzt ist für `kopf:mitarbeiter` ohne Basis der Server vorausgewählt (`Aenderung.ohneBasis`), mit Basis und Änderung auf beiden Seiten bleibt das Gerät (bewusst geändert). (2) Sync ohne `baseRev` übersprang die Versionsprüfung ganz → jetzt Abgleich. (3) `mitarbeiterId ?? ctx.employee?.id` machte bei leerem Gerätefeld still den Synchronisierenden zum Mitarbeiter → `mitarbeiterFuerSync`: Gerät → Server (mit Name) → Angemeldeter. Bewusst unverändert: ein auf dem Gerät abgeschlossener Stand wird als Ganzes übernommen (PDF und Unterschrift sind daraus entstanden).
+- **Migration** `20261208_abnahme_zuweisung.sql`: rein additiv, idempotent, mit PGlite geprüft (zweimal ausführbar, Checks, `on delete cascade`/`set null`, RLS, Rollback); am 07.12.2026 über die Supabase-Anbindung eingespielt. Prüfsumme der 6 abgeschlossenen Protokolle vor/nach identisch. Rollback: `../Backup/abnahme-zuweisung-2026-12-07/rollback/`.
+
+### Lessons
+- **`"use client"`-Module nicht für Server-Logik nutzen,** auch wenn die Funktion rein aussieht: Aufrufe aus einer Server Action liefern dort nur eine Client-Referenz bzw. ohne `window` einen leeren Wert. Gemeinsame Helfer in ein Modul ohne Direktive legen.
+- **Fremder Dev-Server im selben Ordner:** Ein anderer Chat hatte `npm run dev` (Port 3030) im Ordner laufen; der Zweigwechsel hier ändert, was dieser Server ausliefert. Vor `git switch` laufende Server im Ordner prüfen (`lsof -iTCP -sTCP:LISTEN`) und den anderen Chat informieren; Screenshots liefen über Playwright gegen diesen Server statt über einen zweiten (`.next`-Sperre).
+

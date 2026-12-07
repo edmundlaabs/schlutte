@@ -20,6 +20,8 @@ import { PDF_NEU_GRUND, historieZeilen, istNeuerPdfPfad } from "@/lib/abnahme/pd
 import { ladeBehebung } from "@/lib/data/abnahme-behebung";
 import { erzeugeZweiteAbnahme } from "@/lib/abnahme/folge";
 import { wunschFuerUebernahme } from "@/lib/abnahme/nachtraege";
+import { sendeErneut, weiseZu, type ZuweisungErgebnis } from "@/lib/abnahme/zuweisung";
+import { zuweisungDeps } from "@/lib/data/abnahme-zuweisung";
 
 export type AbnahmeResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -170,24 +172,31 @@ export async function ordneKommissionZu(
 }
 
 /** Durchführenden Mitarbeiter eines nicht abgeschlossenen Protokolls ändern (Detailseite, online). */
-export async function aendereMitarbeiterAction(id: string, employeeId: string): Promise<AbnahmeResult<{ name: string }>> {
+/**
+ * 1.17.0: Protokoll einem Mitarbeiter zuweisen (nur nicht abgeschlossene). Erst speichern (rev + 1), dann Mail an den
+ * neuen Mitarbeiter (Absender MAIL_FROM_UPDATES, Reply-To = wer zuweist). Keine Mail an sich selbst; der bisherige
+ * Mitarbeiter wird nicht informiert. Ablauf und Regeln: lib/abnahme/zuweisung.ts.
+ */
+export async function weiseProtokollZuAction(id: string, employeeId: string, notiz: string): Promise<AbnahmeResult<ZuweisungErgebnis>> {
   try {
-    await requireAppAccess("abnahme");
-    const e = (await getActiveEmployees()).find((x) => x.id === employeeId && x.is_active !== false);
-    if (!e) return { ok: false, error: "Mitarbeiter nicht gefunden." };
-    const supabase = await createClient();
-    const cur = await supabase.from("abnahme_protokolle").select("id,status,rev").eq("id", id).maybeSingle();
-    if (cur.error || !cur.data) return { ok: false, error: "Protokoll nicht gefunden." };
-    if (cur.data.status === "abgeschlossen") return { ok: false, error: "Abgeschlossene Protokolle lassen sich nicht mehr ändern. Nachtrag nutzen." };
-    const up = await supabase
-      .from("abnahme_protokolle")
-      .update({ mitarbeiter_id: e.id, mitarbeiter_name: e.name, rev: Number(cur.data.rev ?? 0) + 1 })
-      .eq("id", id);
-    if (up.error) return { ok: false, error: up.error.message };
-    revalidatePath(`/abnahme/protokoll/${id}`);
-    return { ok: true, data: { name: e.name } };
+    const ctx = await requireAppAccess("abnahme");
+    const r = await weiseZu({ protokollId: id, employeeId, notiz }, await zuweisungDeps(ctx));
+    if (r.ok) revalidatePath(`/abnahme/protokoll/${id}`);
+    return r;
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Ändern fehlgeschlagen." };
+    return { ok: false, error: err instanceof Error ? err.message : "Zuweisen fehlgeschlagen." };
+  }
+}
+
+/** 1.17.0: Benachrichtigung an den aktuell zugewiesenen Mitarbeiter erneut senden (mit der zuletzt gespeicherten Notiz). */
+export async function sendeZuweisungErneutAction(id: string): Promise<AbnahmeResult<ZuweisungErgebnis>> {
+  try {
+    const ctx = await requireAppAccess("abnahme");
+    const r = await sendeErneut(id, await zuweisungDeps(ctx));
+    revalidatePath(`/abnahme/protokoll/${id}`);
+    return r;
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Senden fehlgeschlagen." };
   }
 }
 

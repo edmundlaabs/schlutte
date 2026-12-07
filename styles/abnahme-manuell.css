@@ -97,3 +97,14 @@
 /* Löschen in der Ablage */
 .abn-eintrag-loeschen { border: 0; background: transparent; padding: 0; min-height: var(--abn-touch, 44px); font: inherit; color: var(--abn-rot, #8C3A2E); text-decoration: underline; cursor: pointer; }
 .abn-eintrag-loeschen:disabled { opacity: 0.5; cursor: default; }
+
+/* 1.17.0: Zuweisen auf der Protokoll-Detailseite */
+.abn-zuweisen { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; max-width: 34rem; }
+.abn-zuweisen-form { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--border, #D9D2C5); background: var(--surface-cream, transparent); }
+.abn-zuweisen-form .aus-select, .abn-zuweisen-notiz { width: 100%; font-size: 16px; }
+.abn-zuweisen-notiz { min-height: 84px; }
+.abn-zuweisen-vorab { margin: 0; font-size: 14px; color: var(--fg-muted); }
+.abn-zuweisen-vorab.is-warn { color: var(--fg); border-left: 3px solid var(--aus-warning); padding-left: 8px; }
+.abn-zuweisen-zaehler { align-self: flex-end; font-size: 12px; color: var(--fg-muted); }
+.abn-zuweisung-info { display: block; margin-top: 2px; font-size: 13px; color: var(--fg-muted); }
+.abn-zuweisung-fehler { color: var(--aus-danger); }

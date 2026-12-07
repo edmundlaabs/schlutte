@@ -26,12 +26,20 @@ export type Aenderung = {
   /** Anzeige des Werts auf der jeweiligen Seite; null = nicht vorhanden. */
   lokal: string | null;
   server: string | null;
+  /** 1.17.0: Es gab keinen gemeinsamen Stand (ältere Kopie) – „beide“ heißt dann nur „unbekannt“. */
+  ohneBasis?: true;
 };
 
 export type Wahlen = Record<string, Seite>;
 
-/** Vorauswahl: die Änderung der Seite, die geändert hat; bei Konflikt der Tablet-Stand. */
+/**
+ * Vorauswahl: die Änderung der Seite, die geändert hat; bei Konflikt der Tablet-Stand.
+ * 1.17.0: Der durchführende Mitarbeiter wird im Büro zugewiesen. Ohne gemeinsamen Stand lässt sich nicht erkennen, ob er
+ * auf dem Gerät bewusst geändert wurde – dann gilt die Zuweisung vom Server (eine alte Kopie setzt sie nicht still zurück).
+ * Mit Basis und Änderung auf beiden Seiten bleibt es beim Gerät (dort wurde er bewusst geändert).
+ */
 export function standardWahl(a: Aenderung): Seite {
+  if (a.key === "kopf:mitarbeiter" && a.ohneBasis) return "server";
   return a.von === "server" ? "server" : "lokal";
 }
 
@@ -196,7 +204,7 @@ export function berechneAenderungen(basis: ProtokollDoc | null | undefined, loka
     const serverGeaendert = !B ? true : (s?.norm ?? null) !== (b?.norm ?? null);
     const von: Aenderung["von"] = lokalGeaendert && serverGeaendert ? "beide" : lokalGeaendert ? "lokal" : "server";
     const ref = l ?? s!;
-    out.push({ key, gruppe: ref.gruppe, titel: ref.titel, von, lokal: l ? l.anzeige : null, server: s ? s.anzeige : null });
+    out.push({ key, gruppe: ref.gruppe, titel: ref.titel, von, lokal: l ? l.anzeige : null, server: s ? s.anzeige : null, ...(B ? {} : { ohneBasis: true as const }) });
   }
   const reihenfolge: Record<Gruppe, number> = { Kopf: 0, Raum: 1, Position: 2, "Prüfpunkt": 3, Mangel: 4, Foto: 5, Objektfoto: 5, Nachtrag: 6, Unterschrift: 7, Arbeitszeile: 8 };
   return out.sort((a, b) => reihenfolge[a.gruppe] - reihenfolge[b.gruppe]);
