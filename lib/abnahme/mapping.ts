@@ -24,6 +24,9 @@ const nn = (s: string): string | null => (s.trim() === "" ? null : s);
 
 export function docToRows(doc: ProtokollDoc): ProtokollRows {
   const pid = doc.id;
+  // Kulanz (seit 1.16.0): nur senden, wenn das Dokument das Feld kennt (ältere Geräte lassen die Spalte unangetastet).
+  // Dann aber für alle Positionen: Ein Upsert füllt fehlende Schlüssel einzelner Zeilen mit NULL (Spalte ist not null).
+  const mitKulanz = doc.positionen.some((p) => p.kulanz !== undefined);
   return {
     protokoll: {
       id: pid,
@@ -70,6 +73,7 @@ export function docToRows(doc: ProtokollDoc): ProtokollRows {
       id: p.id, protokoll_id: pid, raum_id: p.raumId, sort: p.sort, nr: nn(p.nr), menge: nn(p.menge),
       einheit: nn(p.einheit), artikel: nn(p.artikel), titel: p.titel, langtext: nn(p.langtext),
       relevant: p.relevant, vorlage_id: p.vorlageId, status: p.status, bemerkung: nn(p.bemerkung),
+      ...(mitKulanz ? { kulanz: p.kulanz === true } : {}),
     })),
     pruefpunkte: doc.positionen.flatMap((p) =>
       p.pruefpunkte.map((k) => ({
@@ -153,6 +157,7 @@ export function rowsToDoc(rows: ProtokollRows): ProtokollDoc {
       relevant: r.relevant !== false, vorlageId: sn(r.vorlage_id),
       status: (r.status as Position["status"]) ?? "offen", bemerkung: s(r.bemerkung),
       pruefpunkte: (pruefByPos.get(s(r.id)) ?? []).sort((a, b) => a.sort - b.sort),
+      kulanz: r.kulanz === true,
     }))
     .sort((a, b) => a.sort - b.sort);
   const maengel: Mangel[] = rows.maengel

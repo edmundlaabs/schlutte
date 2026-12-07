@@ -19,6 +19,7 @@ export function demoModell(): PublicModell {
   const pos = (n: number, titel: string, mit: number): PublicPosition => ({
     nr: String(n), titel, menge: "1", einheit: "Stk", langtext: n === 1 ? "Korpus Eiche furniert, Fronten matt lackiert, Griffe Messing gebürstet." : "", bemerkung: "",
     status: n === 2 ? "mangel" : n === 3 ? "fehlt" : "io",
+    kulanz: n === 4 || n === 5,
     pruefpunkte: [
       { text: "Oberfläche", status: n === 2 ? "mangel" : n === 3 ? "fehlt" : "io", fotos: n === 2 ? [foto(80, `Küche · ${n} ${titel} · Oberfläche`)] : [] },
       { text: "Funktion", status: "io", fotos: [] },
@@ -48,6 +49,6 @@ export function demoModell(): PublicModell {
       { name: "Erika Demo", rolle: "Kunde", zeitpunkt: "2026-11-27T10:00:00Z", bild: null, titel: "kunde" },
       { name: "Max Muster", rolle: "Mitarbeiter", zeitpunkt: "2026-11-27T10:01:00Z", bild: null, titel: "mitarbeiter" },
     ],
-    hatPdf: false, objektFotoAnzahl: 18, maengelFotoAnzahl: 2,
+    hatPdf: false, objektFotoAnzahl: 18, maengelFotoAnzahl: 2, kulanzNummern: ["4", "5"],
   };
 }

@@ -5,7 +5,7 @@ import { ladePublicProtokoll } from "@/lib/data/abnahme-public";
 import { istPublicToken } from "@/lib/abnahme/public-token";
 import { istGesperrt, meldeFehlversuch } from "@/lib/abnahme/public-rate-limit";
 import { hatKommission, kommissionAnzeige } from "@/lib/abnahme/kommission";
-import { formatDatum, formatDatumZeit, t } from "@/lib/abnahme/i18n";
+import { formatDatum, formatDatumZeit, kulanzZeile, t } from "@/lib/abnahme/i18n";
 import { pt } from "@/lib/abnahme/public-texte";
 import { FotoGalerie } from "@/components/public/FotoGalerie";
 import { PublicPdfVorschau } from "@/components/public/PublicPdfVorschau";
@@ -94,6 +94,8 @@ export default async function PublicProtokollSeite({ params }: { params: Promise
               ))}
             </div>
             <p className="pub-meta">{T.anzahlMaengel(m.maengel.length)}{m.maengel.length > 0 ? ` · ${offene} ${T.offen}` : ""}</p>
+            {/* Seit 1.16.0; ältere Modelle ohne Feld zeigen nichts. */}
+            {kulanzZeile(m.kulanzNummern ?? [], m.sprache) && <p className="pub-meta pub-kulanz-zeile">{kulanzZeile(m.kulanzNummern ?? [], m.sprache)}</p>}
           </section>
 
           {/* 2. Mängel zuerst */}
@@ -197,7 +199,7 @@ function PositionBlock({ p, L, T }: { p: PublicPosition; L: L; T: P }) {
     <article className={`pub-pos${p.status === "fehlt" ? " is-fehlt" : ""}`}>
       <header>
         <span className="pub-pos-nr">{p.nr}</span>
-        <h4>{p.titel}</h4>
+        <h4>{p.titel}{p.kulanz && <span className="pub-kulanz"> · {L.kulanz}</span>}</h4>
         <Chip status={p.status} L={L} />
       </header>
       {p.langtext && <p className="pub-lang">{p.langtext}</p>}

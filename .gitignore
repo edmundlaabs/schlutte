@@ -40,4 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 lib/abnahme/parser/__fixtures__/*.pdf
+# Erwartungswerte echter Kundendokumente (nur lokal)
+lib/abnahme/parser/__fixtures__/*.erwartung.json
 public/_abnahme-test*

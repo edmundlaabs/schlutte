@@ -17,8 +17,8 @@ export function buildDocFromParsed(
 ): ProtokollDoc {
   const raeume: Raum[] = [];
   const raumByTitle = new Map<string, string>();
-  const newRaum = (name: string, materialText = ""): Raum => {
-    const r: Raum = { id: crypto.randomUUID(), sort: raeume.length, name, etage: "", materialText, bemerkung: "" };
+  const newRaum = (name: string, materialText = "", etage = ""): Raum => {
+    const r: Raum = { id: crypto.randomUUID(), sort: raeume.length, name, etage, materialText, bemerkung: "" };
     raeume.push(r);
     return r;
   };
@@ -31,7 +31,7 @@ export function buildDocFromParsed(
   // Räume in Reihenfolge (gleiche Titel bleiben getrennte Räume → Schlüssel = Index)
   const roomIdByIndex = new Map<number, string>();
   for (const p of parsed.positionen) {
-    if (p.typ === "raum") roomIdByIndex.set(p.index, newRaum(p.titel, p.langtext).id);
+    if (p.typ === "raum") roomIdByIndex.set(p.index, newRaum(p.titel, p.langtext, p.etage ?? "").id);
   }
   // Raum eines Eintrags = letzter Raum davor
   let currentRoomId: string | null = needsGeneral ? raumByTitle.get("\u0000")! : null;
@@ -58,6 +58,7 @@ export function buildDocFromParsed(
       status: "offen",
       bemerkung: "",
       pruefpunkte: pruefpunkteAusVorlage(vorlage),
+      kulanz: p.kulanz === true,
     });
   }
 
@@ -67,7 +68,9 @@ export function buildDocFromParsed(
     kunde: parsed.kunde,
     projekt: parsed.projekt,
     titel: "",
-    ort: "",
+    // Auftragsbestätigung: Ort aus dem Adressblock, Ansprechpartner aus der Anrede (nur Vorschlag, editierbar).
+    ort: parsed.kopf?.ort ?? "",
+    ...(parsed.kopf?.ansprechpartner ? { abnehmerName: parsed.kopf.ansprechpartner } : {}),
     sprache: "de",
     status: "bereit",
     quelle: "profacto",

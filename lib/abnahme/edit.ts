@@ -59,6 +59,7 @@ export type PositionEingabe = {
   nr?: string;
   vorlageId?: string | null;
   pruefpunkte?: { de: string; en?: string }[];
+  kulanz?: boolean;
 };
 
 export function baueDokumentPruefpunkte(punkte: { de: string; en?: string }[] = []): Pruefpunkt[] {
@@ -86,6 +87,7 @@ export function neuePosition(doc: ProtokollDoc, raumId: string, e: PositionEinga
     status: "offen",
     bemerkung: "",
     pruefpunkte: baueDokumentPruefpunkte(e.pruefpunkte),
+    kulanz: e.kulanz === true,
   };
   return { doc: { ...doc, positionen: [...doc.positionen, position] }, position };
 }

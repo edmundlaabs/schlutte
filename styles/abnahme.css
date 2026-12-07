@@ -613,6 +613,10 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
   :root:not([data-theme="light"]) .abn { --abn-messing-text: var(--gd-brass-light, #C9A86A); --abn-solid-on: var(--gd-ink, #0E0E0D); }
 }
 .abn-messing { color: var(--abn-messing-text); font-weight: 500; }
+/* Kulanz (1.16.0): gedeckt in Messing, nicht wie ein Mangel */
+.abn-kulanz-label { color: var(--abn-messing-text, #7A5C2E); font-weight: 400; white-space: nowrap; }
+.abn-kulanz-badge { display: inline-flex; align-items: center; margin-left: 8px; padding: 0 8px; min-height: 22px; border: 1px solid var(--abn-messing-text, #7A5C2E); color: var(--abn-messing-text, #7A5C2E); font-size: 12px; font-weight: 500; vertical-align: 2px; }
+.abn-kulanz-schalter { font-size: 14px; }
 
 /* Kopf: oben klein „Kommission · Titel“, darunter der Kunde; Sync als Punkt + Text */
 .abn-bar { align-items: flex-start; gap: 4px 16px; }
@@ -843,3 +847,7 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
 
 /* ── Einheitliche Knopfgröße im ganzen Modul: eine Höhe, eine Schrift (Textlinks ausgenommen) ── */
 .abn .aus-btn:not(.aus-btn-link) { min-height: 48px; padding: 12px 20px; font-size: 12px; letter-spacing: 0.16em; }
+
+/* Import 1.16.0: erkanntes Format */
+.abn-erkannt { margin-top: 12px; }
+.abn-erkannt p { margin: 4px 0; }

@@ -31,6 +31,20 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.16.0",
+    date: "07.12.2026",
+    mail: [
+      { bereich: "Abnahme", text: "Auftragsbestätigungen aus Profacto lassen sich jetzt direkt einlesen – Räume, Positionen und Kulanz werden automatisch übernommen, das spart das Abtippen." },
+      { bereich: "Abnahme", text: "Positionen lassen sich als „Kulanz“ kennzeichnen, im Büro und auf der Baustelle; Protokoll und Online-Link zeigen dem Kunden, was auf Kulanz ausgeführt wurde." },
+    ],
+    changes: [
+      "Abnahme: Import erkennt neben der „Einfachen Positionsliste“ jetzt auch die Profacto-Auftragsbestätigung (Projekt-Nr., Projekt, Kunde, Ort, Ansprechpartner, Räume mit Etage, Positionen mit Menge/Einheit und Langtext)",
+      "Abnahme: Preise und Summen der Auftragsbestätigung werden nicht übernommen; AB-Nr., -Datum und Sachbearbeiter erscheinen nur als Info im Import",
+      "Abnahme: neues Positionsmerkmal „Kulanz“ – Schalter im Import, im Editor und im Positions-Dialog der Begehung; Label an der Position, im PDF „· Kulanz“ und Zeile „Auf Kulanz ausgeführt: Pos. …“ in der Gesamtübersicht, ebenso im Online-Protokoll",
+      "Abnahme: Kulanz wird beim Abgleich, bei der 2. Abnahme und beim Nachtrag mitgenommen; bestehende Protokolle bleiben unverändert",
+    ],
+  },
+  {
     version: "1.15.2",
     date: "07.12.2026",
     mail: [],

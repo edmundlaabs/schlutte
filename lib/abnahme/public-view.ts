@@ -1,5 +1,5 @@
 import type { Mangel, Position, ProtokollDoc, PruefStatus, Raum, Unterschrift } from "./types.ts";
-import { fortschritt, findeUnterschrift, mangelArt, objektFotosVon, positionStatus, relevantePositionen, type MangelArt } from "./logic.ts";
+import { fortschritt, findeUnterschrift, kulanzNummern, mangelArt, objektFotosVon, positionStatus, relevantePositionen, type MangelArt } from "./logic.ts";
 import { pfadOriginal, pfadVorschau } from "./foto-pfade.ts";
 import { abnahmeArtVon, protokollTitel, rolleEn, zeigeGrabnerordner } from "./abschluss-daten.ts";
 import { nachtraegeFuerKunde } from "./nachtraege-kunde.ts";
@@ -14,6 +14,8 @@ export type PublicPruefpunkt = { text: string; status: PruefStatus; fotos: Publi
 export type PublicPosition = {
   nr: string; titel: string; menge: string; einheit: string; langtext: string; bemerkung: string;
   status: PruefStatus; pruefpunkte: PublicPruefpunkt[]; fotos: PublicFoto[];
+  /** Seit 1.16.0: auf Kulanz ausgeführt. */
+  kulanz: boolean;
 };
 /** Seit 1.13.0: Nachtrag für den Kunden – nur NT-Nummer, Beschreibung, Bezug und Fotos (Whitelist, nachtraege-kunde.ts). */
 export type PublicNachtrag = { nr: string; text: string; bezug: string; fotos: PublicFoto[] };
@@ -30,6 +32,8 @@ export type PublicModell = {
   dokTitel: string; weitereMitarbeiter: string[]; pflegeanleitung: boolean; grabnerordner: boolean | null;
   raeume: PublicRaum[]; maengel: PublicMangel[]; nachtraege: PublicNachtrag[]; schluss: PublicSignatur[]; hatPdf: boolean;
   objektFotoAnzahl: number; maengelFotoAnzahl: number;
+  /** Seit 1.16.0: Nummern der Kulanz-Positionen für die Zeile in der Gesamtübersicht (leer = keine Zeile). */
+  kulanzNummern: string[];
 };
 
 /** Alle Storage-Pfade, die für die Seite signiert werden müssen (Vorschau, Original, Unterschriften). */
@@ -86,6 +90,7 @@ export function baueModell(doc: ProtokollDoc, signed: Record<string, string>, ha
   const posModell = (p: Position, raum: Raum): PublicPosition => ({
     nr: p.nr, titel: p.titel, menge: p.menge, einheit: p.einheit, langtext: p.langtext, bemerkung: p.bemerkung,
     status: positionStatus(p),
+    kulanz: p.kulanz === true,
     pruefpunkte: p.pruefpunkte.map((k) => {
       const text = doc.sprache === "en" ? k.textEn || k.textDe : k.textDe;
       return { text, status: k.status, fotos: objektFotos(p, raum, k.id, text) };
@@ -136,5 +141,6 @@ export function baueModell(doc: ProtokollDoc, signed: Record<string, string>, ha
       0,
     ),
     maengelFotoAnzahl: maengel.reduce((n, m) => n + m.fotos.length, 0),
+    kulanzNummern: kulanzNummern(doc),
   };
 }

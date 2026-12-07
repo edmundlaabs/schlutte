@@ -986,11 +986,11 @@ function PositionZeile({
           <span className="abn-zeile-nr aus-mono">{pos.nr}</span>
           {pos.langtext ? (
             <button type="button" className="abn-zeile-titel is-knopf" aria-expanded={langOffen} onClick={() => setLangOffen((o) => !o)}>
-              <span>{pos.titel}</span>
+              <span>{pos.titel}{pos.kulanz && <span className="abn-kulanz-label"> · Kulanz</span>}</span>
               <svg className={`abn-chevron${langOffen ? " is-offen" : ""}`} viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
             </button>
           ) : (
-            <div className="abn-zeile-titel">{pos.titel}</div>
+            <div className="abn-zeile-titel">{pos.titel}{pos.kulanz && <span className="abn-kulanz-label"> · Kulanz</span>}</div>
           )}
           {unterzeile.length > 0 && (
             <div className="abn-zeile-unter">

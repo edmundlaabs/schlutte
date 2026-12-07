@@ -17,8 +17,11 @@ import { validiereNeuesProtokoll } from "@/lib/abnahme/validate";
 
 export function ImportWizard({
   mitarbeiter,
+  findeKommission = findeKommissionAction,
 }: {
   mitarbeiter: { id: string | null; name: string };
+  /** Kommissionssuche (Standard: Server Action). Austauschbar für Ansichtstests ohne Anmeldung. */
+  findeKommission?: (nr: string) => Promise<{ id: string; nr: string; kunde: string; projekt: string } | null>;
 }) {
   const [doc, setDoc] = useState<ProtokollDoc | null>(null);
   const [parsed, setParsed] = useState<ParsedList | null>(null);
@@ -35,7 +38,7 @@ export function ImportWizard({
   async function kommissionAusPdf(nr: string, kunde: string, projekt: string): Promise<KundeKommission> {
     const clean = nr.trim();
     if (!clean) return { ...LEERE_AUSWAHL, kunde, projekt };
-    const t = await findeKommissionAction(clean);
+    const t = await findeKommission(clean);
     if (t) return { modus: "bestehend", commissionId: t.id, nr: t.nr, kunde: t.kunde || kunde, projekt: projekt || t.projekt };
     return { modus: /^\d{6}$/.test(clean) ? "neu" : "bestehend", commissionId: null, nr: /^\d{6}$/.test(clean) ? clean : "", kunde, projekt };
   }
@@ -61,7 +64,7 @@ export function ImportWizard({
       setKk(await kommissionAusPdf(neu.kommissionNr, neu.kunde, neu.projekt));
     } catch (e) {
       console.error(e);
-      setFehler("Die PDF konnte nicht gelesen werden. Ist es die Profacto-Liste „Einfache Positionsliste“?");
+      setFehler("Die PDF konnte nicht gelesen werden. Erwartet wird eine Profacto-Positionsliste oder -Auftragsbestätigung.");
     } finally {
       setBusy("");
     }
@@ -165,6 +168,23 @@ export function ImportWizard({
           onChange={(e) => dateiGewaehlt(e.target.files?.[0] ?? null)}
         />
         {busy === "lesen" && <p className="aus-muted">PDF wird gelesen …</p>}
+        {doc && parsed && (
+          <div className="abn-erkannt" role="status">
+            <p>
+              <strong>Erkannt:</strong>{" "}
+              {parsed.format === "auftragsbestaetigung" ? `Auftragsbestätigung${parsed.kopf?.abNr ? ` ${parsed.kopf.abNr}` : ""}` : "Positionsliste"}
+              {" · "}{parsed.positionen.filter((p) => p.typ !== "raum").length} Positionen, {parsed.positionen.filter((p) => p.typ === "raum").length} Räume
+              {doc.positionen.some((p) => p.kulanz) && <>, davon {doc.positionen.filter((p) => p.kulanz).length} auf Kulanz</>}
+            </p>
+            {/* Nur zur Info, wird nicht gespeichert (auch nicht in der Bemerkung). */}
+            {parsed.format === "auftragsbestaetigung" && (parsed.kopf?.abDatum || parsed.kopf?.sachbearbeiter) && (
+              <p className="aus-muted">
+                {[parsed.kopf?.abDatum && `vom ${parsed.kopf.abDatum}`, parsed.kopf?.sachbearbeiter && `Sachbearbeiter: ${parsed.kopf.sachbearbeiter}`].filter(Boolean).join(" · ")}
+                {" "}· Preise und Summen werden nicht übernommen.
+              </p>
+            )}
+          </div>
+        )}
         {fehler && !doc && <p className="aus-field-error" role="alert">{fehler}</p>}
       </section>
 
@@ -191,6 +211,12 @@ export function ImportWizard({
                 <span className="aus-label">Baustellenadresse / Ort</span>
                 <input className="aus-input" value={doc.ort} onChange={(e) => update({ ort: e.target.value })} />
               </label>
+              {parsed.format === "auftragsbestaetigung" && (
+                <label className="aus-field">
+                  <span className="aus-label">Abnehmer beim Kunden (Vorschlag aus der Anrede)</span>
+                  <input className="aus-input" value={doc.abnehmerName ?? ""} onChange={(e) => update({ abnehmerName: e.target.value })} />
+                </label>
+              )}
               <label className="aus-field">
                 <span className="aus-label">Bezeichnung (z. B. Teilabnahme EG)</span>
                 <input className="aus-input" value={doc.titel} onChange={(e) => update({ titel: e.target.value })} />

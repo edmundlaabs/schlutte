@@ -3,9 +3,9 @@
 import { useState } from "react";
 import type { Position } from "@/lib/abnahme/types";
 
-export type NeuePosition = { titel: string; menge: string; einheit: string; langtext: string; vorlageId: string | null; pruefpunkte: { de: string; en?: string }[] };
+export type NeuePosition = { titel: string; menge: string; einheit: string; langtext: string; vorlageId: string | null; pruefpunkte: { de: string; en?: string }[]; kulanz: boolean };
 
-export type PositionDaten = { nr: string; titel: string; menge: string; einheit: string; langtext: string };
+export type PositionDaten = { nr: string; titel: string; menge: string; einheit: string; langtext: string; kulanz: boolean };
 
 /** Position anlegen (Titel, Menge, Prüfpunkte frei oder per Tipp auf Vorschläge) oder – mit `bestehend` – nur ihre Stammdaten ändern. */
 export function PositionDialog({ raumName, bestehend, vorschlaege = [], onSave, onSaveDaten, onCancel }: {
@@ -24,16 +24,17 @@ export function PositionDialog({ raumName, bestehend, vorschlaege = [], onSave, 
   const einheit = bestehend ? bestehend.einheit : "";
   const [langtext, setLangtext] = useState(bestehend?.langtext ?? "");
   const [frei, setFrei] = useState("");
+  const [kulanz, setKulanz] = useState(bestehend?.kulanz === true);
 
   function speichern() {
     if (bestehend) {
-      onSaveDaten?.({ nr: nr.trim(), titel: titel.trim(), menge: menge.trim(), einheit: einheit.trim(), langtext: langtext.trim() });
+      onSaveDaten?.({ nr: nr.trim(), titel: titel.trim(), menge: menge.trim(), einheit: einheit.trim(), langtext: langtext.trim(), kulanz });
       return;
     }
     const punkte = [
       ...frei.split("\n").map((z) => z.trim()).filter(Boolean).map((z) => ({ de: z, en: z })),
     ];
-    onSave?.({ titel: titel.trim(), menge: menge.trim(), einheit: einheit.trim(), langtext: langtext.trim(), vorlageId: null, pruefpunkte: punkte });
+    onSave?.({ titel: titel.trim(), menge: menge.trim(), einheit: einheit.trim(), langtext: langtext.trim(), vorlageId: null, pruefpunkte: punkte, kulanz });
   }
 
   return (
@@ -48,6 +49,10 @@ export function PositionDialog({ raumName, bestehend, vorschlaege = [], onSave, 
           <input className="aus-input" value={titel} onChange={(e) => setTitel(e.target.value)} autoFocus /></label>
         <label className="aus-field"><span className="aus-label">Beschreibung (optional)</span>
           <textarea className="aus-textarea" rows={2} value={langtext} onChange={(e) => setLangtext(e.target.value)} /></label>
+        <label className="abn-inline abn-kulanz-schalter">
+          <input type="checkbox" checked={kulanz} onChange={(e) => setKulanz(e.target.checked)} />
+          Auf Kulanz ausgeführt
+        </label>
         {!bestehend && (<>
         {vorschlaege.length > 0 && (
           <div className="aus-field">

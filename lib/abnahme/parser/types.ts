@@ -19,6 +19,22 @@ export type ParsedPosition = {
   raum: string | null;
   /** Grund für „ausgeblendet“. */
   grund?: "artikel" | "mehrpreis" | "minderpreis" | "krankosten";
+  /** Nur bei Räumen aus der Auftragsbestätigung: abgespaltene Etage („2. OG“). Alter Parser: fehlt. */
+  etage?: string;
+  /** Position wird auf Kulanz ausgeführt (Auftragsbestätigung: eigene Zeile „Kulanz“). */
+  kulanz?: boolean;
+};
+
+/** Welches Profacto-Dokument eingelesen wurde. Später ggf. auch "angebot" (gleiches Layout). */
+export type ProfactoFormat = "positionsliste" | "auftragsbestaetigung";
+
+/** Zusätzliche Kopfangaben (nur Auftragsbestätigung). AB-Nr., -Datum, Sachbearbeiter nur zur Anzeige im Import. */
+export type ParsedKopf = {
+  ort?: string;
+  ansprechpartner?: string;
+  abNr?: string;
+  abDatum?: string;
+  sachbearbeiter?: string;
 };
 
 export type ParsedList = {
@@ -27,4 +43,7 @@ export type ParsedList = {
   kunde: string;
   positionen: ParsedPosition[];
   warnings: string[];
+  /** Erkanntes Format (fehlt = Positionsliste, wie vor 1.16.0). */
+  format?: ProfactoFormat;
+  kopf?: ParsedKopf;
 };

@@ -6,6 +6,8 @@ const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.sli
 export const ink = hex("#0E0E0D"); // --gd-ink
 export const muted = hex("#5C5852"); // --gd-stone-700
 export const brass = hex("#A6824A"); // --gd-brass
+/** Messing für Text (5,5:1 auf Weiß; `brass` selbst nur 3,3:1), z. B. „· Kulanz“. */
+export const brassText = hex("#7A5C2E");
 export const red = hex("#8C3A2E"); // --gd-danger (Ochsenblut)
 export const green = hex("#55613F"); // dunkles Moos (--gd-success, für Text abgedunkelt)
 export const line = hex("#D9D2C5"); // --gd-sand, Haarlinien

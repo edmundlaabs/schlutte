@@ -172,6 +172,7 @@ export function StrukturEditor({
                     ) : (
                       <div className="abn-pos-title">
                         <span className="aus-mono">{p.nr}</span> {p.titel}
+                        {p.kulanz && <span className="abn-kulanz-badge">Kulanz</span>}
                       </div>
                     )}
                     {p.relevant && (
@@ -230,6 +231,10 @@ export function StrukturEditor({
                     )}
                   </div>
                   <div className="abn-pos-side">
+                    <label className="abn-inline abn-kulanz-schalter">
+                      <input type="checkbox" checked={p.kulanz === true} onChange={(e) => setDoc((d) => aenderePosition(d, p.id, { kulanz: e.target.checked }))} />
+                      Kulanz
+                    </label>
                     {p.relevant ? (
                       <>
                         {manuell ? (
