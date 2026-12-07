@@ -14,6 +14,8 @@ export type MailLayoutInput = {
   punkte?: string[];
   /** Optional: gegliederte Aufzählung mit Überschriften (Update-Mails). Hat Vorrang vor `punkte`. */
   abschnitte?: MailAbschnitt[];
+  /** Optional: Angabenblock nach den Absätzen (Zuweisungs-Mail): fette Überschrift, darunter „Bezeichnung: Wert“-Zeilen. */
+  angaben?: { titel: string; zeilen: [string, string][] };
   /** Button + Klartext-Link – nur wenn ein Link vorhanden ist. */
   link?: string | null;
   /** Beschriftung des Buttons (Standard: „Fotos in voller Auflösung ansehen“). */
@@ -58,6 +60,11 @@ export function baueMailHtml(i: MailLayoutInput): string {
           : "") + liste(a.punkte)
     )
     .join("");
+  const angaben = i.angaben && i.angaben.zeilen.length
+    ? `<p style="margin:0 0 6px 0;font-family:${FONT};font-size:15px;line-height:1.55;font-weight:600;color:${INK};">${esc(i.angaben.titel)}</p><p style="margin:0 0 20px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${i.angaben.zeilen
+        .map(([k, v]) => `<span style="color:${MUTED};">${esc(k)}:</span> ${esc(v).replace(/\n/g, "<br>")}`)
+        .join("<br>")}</p>`
+    : "";
   const linkLabel = i.linkLabel ?? (en ? "View photos in full resolution" : "Fotos in voller Auflösung ansehen");
   const kopieren = i.kopierenLabel ?? (en ? "Or copy this link:" : "Oder diesen Link kopieren:");
   const firma = i.firma ?? ["Grabner Design GmbH", "Tüchlinger Weg 1, 79400 Kandern"];
@@ -79,6 +86,7 @@ export function baueMailHtml(i: MailLayoutInput): string {
 <tr><td style="padding:16px 32px 8px 32px;">
 <p style="margin:0 0 16px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${esc(i.anrede)}</p>
 ${absaetze}
+${angaben}
 ${punkte}
 ${button}
 ${kontakt}
