@@ -1,3 +1,4 @@
+import type { BehebungPunkt } from "./behebung.ts";
 import type { RegieDoc, RegieZeile } from "./types.ts";
 
 export const ROLLEN = ["Meister", "Monteur", "Lehrling", "Helfer"] as const;
@@ -24,8 +25,61 @@ export function neueZeile(doc: RegieDoc, heute: string): RegieZeile {
   const letzte = doc.zeilen[doc.zeilen.length - 1];
   return {
     id: crypto.randomUUID(), pos: doc.zeilen.length + 1, datum: letzte?.datum || heute, text: "", menge: "", laenge: "", breite: "",
-    staerke: "", km: null, stdMeister: 0, stdMonteur: 0, stdLehrling: 0, stdHelfer: 0,
+    staerke: "", km: null, stdMeister: 0, stdMonteur: 0, stdLehrling: 0, stdHelfer: 0, behebungId: null,
   };
+}
+
+/** Lokales Datum (JJJJ-MM-TT) eines ISO-Zeitpunkts. */
+function lokalesDatum(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** Text einer Regie-Zeile aus einem Mangel: „Raum · Positions-Nr. Titel – Prüfpunkt · Bemerkung“, leere Teile entfallen. */
+export function regieTextAusMangel(p: Pick<BehebungPunkt, "raum" | "titel" | "bemerkung">): string {
+  return [p.raum, p.titel, p.bemerkung].map((x) => (x ?? "").trim()).filter(Boolean).join(" · ");
+}
+
+/** Mangel, wie ihn die Übernahme in den Regiebericht braucht (Zeile in `abnahme_behebung` muss existieren). */
+export type RegieMangel = Pick<BehebungPunkt, "raum" | "titel" | "bemerkung" | "behobenAt"> & { id: string };
+
+/**
+ * Neue Regie-Zeile aus einem Punkt der Mängelliste (seit 1.18.0): Text wie oben, Datum = Tag von „behoben“, sonst heute.
+ * Stunden, Menge, Maße und km bleiben leer – die trägt der Monteur ein. Der Text bleibt danach frei editierbar.
+ */
+export function zeileAusMangel(m: RegieMangel, heute: string): RegieZeile {
+  return {
+    id: crypto.randomUUID(), pos: 0, datum: (m.behobenAt && lokalesDatum(m.behobenAt)) || heute, text: regieTextAusMangel(m),
+    menge: "", laenge: "", breite: "", staerke: "", km: null, stdMeister: 0, stdMonteur: 0, stdLehrling: 0, stdHelfer: 0, behebungId: m.id,
+  };
+}
+
+/** Hängt Mängel als Zeilen hinten an; Punkte, die schon im Bericht stehen, werden übersprungen. */
+export function haengeMaengelAn(doc: RegieDoc, maengel: readonly RegieMangel[], heute: string): RegieDoc {
+  const schon = verknuepfteBehebungen(doc);
+  const neu = maengel.filter((m) => !schon.has(m.id)).map((m) => zeileAusMangel(m, heute));
+  return { ...doc, zeilen: nummeriere([...doc.zeilen, ...neu]) };
+}
+
+/** IDs der Mängel, die in diesem Bericht schon als Zeile stehen. */
+export const verknuepfteBehebungen = (doc: Pick<RegieDoc, "zeilen">): Set<string> =>
+  new Set(doc.zeilen.map((z) => z.behebungId).filter((x): x is string => Boolean(x)));
+
+/**
+ * Mitarbeiter-ID für den Sync: nur eine gültige UUID vom Gerät zählt, sonst der Angemeldete (1.18.0). Vorher führte eine
+ * ungültige ID (z. B. aus alten Testdaten im Gerätespeicher) bei jedem Sync zu einem Datenbankfehler – der Bericht hing fest.
+ */
+export function regieMitarbeiterId(vomGeraet: string | null | undefined, angemeldet: string | null | undefined): string | null {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  return vomGeraet && uuid.test(vomGeraet) ? vomGeraet : (angemeldet ?? null);
+}
+
+/** Lokale Dokumente von vor 1.18.0 haben `behebungId` noch nicht: auf null setzen. */
+export function normalisiereRegie(doc: RegieDoc): RegieDoc {
+  if (doc.zeilen.every((z) => z.behebungId !== undefined)) return doc;
+  return { ...doc, zeilen: doc.zeilen.map((z) => ({ ...z, behebungId: z.behebungId ?? null })) };
 }
 
 /** Pos wird automatisch fortlaufend vergeben. */
@@ -72,7 +126,7 @@ export function regieToRows(doc: RegieDoc): { regie: Row; zeilen: Row[] } {
     zeilen: doc.zeilen.map((z) => ({
       id: z.id, regiebericht_id: doc.id, pos: z.pos, datum: nn(z.datum), text: nn(z.text), menge: nn(z.menge), laenge: nn(z.laenge),
       breite: nn(z.breite), staerke: nn(z.staerke), km: z.km, std_meister: halbeStunden(z.stdMeister), std_monteur: halbeStunden(z.stdMonteur),
-      std_lehrling: halbeStunden(z.stdLehrling), std_helfer: halbeStunden(z.stdHelfer),
+      std_lehrling: halbeStunden(z.stdLehrling), std_helfer: halbeStunden(z.stdHelfer), behebung_id: z.behebungId ?? null,
     })),
   };
 }
@@ -91,6 +145,7 @@ export function rowsToRegie(row: Row, zeilen: Row[]): RegieDoc {
         id: s(z.id), pos: Number(z.pos ?? 0), datum: s(z.datum).slice(0, 10), text: s(z.text), menge: s(z.menge), laenge: s(z.laenge),
         breite: s(z.breite), staerke: s(z.staerke), km: z.km == null ? null : Number(z.km), stdMeister: Number(z.std_meister ?? 0),
         stdMonteur: Number(z.std_monteur ?? 0), stdLehrling: Number(z.std_lehrling ?? 0), stdHelfer: Number(z.std_helfer ?? 0),
+        behebungId: z.behebung_id ? s(z.behebung_id) : null,
       }))
       .sort((a, b) => a.pos - b.pos),
   };

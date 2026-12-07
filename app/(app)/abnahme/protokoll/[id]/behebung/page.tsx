@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAppAccess } from "@/lib/auth/app-access";
 import { ladeProtokollDoc } from "@/lib/data/abnahme";
-import { ladeBehebungAnsicht } from "@/lib/data/abnahme-behebung";
+import { ladeBehebungAnsicht, regieVerweise } from "@/lib/data/abnahme-behebung";
+import { REGIE_AKTIV } from "@/lib/abnahme/regie-aktiv";
 import { getActiveEmployees } from "@/lib/data/employees";
 import { createClient } from "@/lib/supabase/server";
 import { kommissionAnzeige } from "@/lib/abnahme/kommission";
@@ -18,6 +19,9 @@ export default async function BehebungSeite({ params }: { params: Promise<{ id: 
   const mitarbeiter = (await getActiveEmployees().catch(() => [])).filter((e) => e.id && e.is_active !== false).map((e) => ({ id: e.id as string, name: e.name }));
   const ansicht = doc.status === "abgeschlossen" ? await ladeBehebungAnsicht(doc, mitarbeiter) : { zeilen: [], nachherFehlt: false };
   const supabase = await createClient();
+  // 1.18.0: Regiebericht aus der Mängelliste – Verweise auf Regieberichte, in denen Punkte schon stehen.
+  const verweise = REGIE_AKTIV ? await regieVerweise(ansicht.zeilen.map((z) => z.id).filter((x): x is string => Boolean(x))) : new Map();
+  const me = { id: ctx.employee?.id ?? null, name: ctx.employee?.name ?? "" };
   const folge = await supabase.from("abnahme_protokolle").select("id,status,created_at").eq("folge_von", id).order("created_at", { ascending: false });
 
   return (
@@ -39,6 +43,7 @@ export default async function BehebungSeite({ params }: { params: Promise<{ id: 
           meId={ctx.employee?.id ?? null}
           nachherFehlt={ansicht.nachherFehlt}
           folgeAbnahmen={(folge.data ?? []).map((f) => ({ id: f.id as string, status: f.status as string }))}
+          regie={REGIE_AKTIV ? { kommissionNr: doc.kommissionNr ?? "", kunde: doc.kunde, sprache: doc.sprache, me, verweise: Object.fromEntries(verweise) } : null}
         />
       )}
     </>

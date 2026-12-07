@@ -5,6 +5,8 @@ import {
 } from "@/lib/abnahme/behebung";
 import { pfadOriginal, pfadVorschau } from "@/lib/abnahme/foto-pfade";
 import type { ProtokollDoc } from "@/lib/abnahme/types";
+import { gruppiereRegieMaengel, type RegieMangelGruppe, type RegieMangelProtokoll, type RegieVerweis } from "@/lib/abnahme/regie-maengel";
+import { ladeProtokollDoc } from "@/lib/data/abnahme";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -82,4 +84,70 @@ export async function ladeBehebungAnsicht(doc: ProtokollDoc, mitarbeiter: { id: 
       behobenVonName: p.behobenVon ? name.get(p.behobenVon) ?? "" : "",
     })),
   };
+}
+
+// ─── Übernahme in den Regiebericht (1.18.0) ─────────────────────────────────
+
+/** Regie-Verweise je Mangel (`behebung_id` → Bericht und Datum). Fehlt die Spalte noch (Migration), bleibt die Map leer. */
+export async function regieVerweise(behebungIds: string[]): Promise<Map<string, RegieVerweis>> {
+  const out = new Map<string, RegieVerweis>();
+  if (behebungIds.length === 0) return out;
+  const supabase = await createClient();
+  for (let i = 0; i < behebungIds.length; i += 200) {
+    const r = await supabase
+      .from("abnahme_regie_zeilen")
+      .select("behebung_id, regiebericht_id, abnahme_regieberichte(datum)")
+      .in("behebung_id", behebungIds.slice(i, i + 200));
+    if (r.error) {
+      console.warn("Regie-Verweise:", r.error.message);
+      return out;
+    }
+    for (const z of r.data ?? []) {
+      const kopf = z.abnahme_regieberichte as { datum?: string } | { datum?: string }[] | null;
+      const datum = (Array.isArray(kopf) ? kopf[0]?.datum : kopf?.datum) ?? "";
+      out.set(z.behebung_id as string, { id: z.regiebericht_id as string, datum: String(datum).slice(0, 10) });
+    }
+  }
+  return out;
+}
+
+/**
+ * Alle Punkte der Mängellisten einer Kommission (alle abgeschlossenen Protokolle mit dieser Nummer, inkl. 2. Abnahme).
+ * Fehlt die Mängelliste eines Protokolls noch (nie geöffnet), wird sie zuerst angelegt – so hat jeder Punkt eine
+ * Zeile in `abnahme_behebung` und damit eine ID für die Verknüpfung.
+ */
+export async function ladeMaengelFuerRegie(kommissionNr: string): Promise<RegieMangelGruppe[]> {
+  const nr = kommissionNr.trim();
+  if (!nr) return [];
+  const supabase = await createClient();
+  const pr = await supabase
+    .from("abnahme_protokolle")
+    .select("id, titel, abgeschlossen_at, folge_von")
+    .eq("kommission_nr", nr)
+    .eq("status", "abgeschlossen");
+  if (pr.error) throw new Error(`Protokolle: ${pr.error.message}`);
+  const protokolle: RegieMangelProtokoll[] = (pr.data ?? []).map((p) => ({
+    id: p.id as string, titel: (p.titel as string | null) ?? "", abgeschlossenAt: (p.abgeschlossen_at as string | null) ?? null, zweite: Boolean(p.folge_von),
+  }));
+  if (protokolle.length === 0) return [];
+  const ids = protokolle.map((p) => p.id);
+  const lies = () => supabase.from("abnahme_behebung").select("*").in("protokoll_id", ids).order("sort");
+  let r = await lies();
+  if (r.error) throw new Error(`Mängelliste: ${r.error.message}`);
+  const mitListe = new Set((r.data ?? []).map((x) => x.protokoll_id as string));
+  const ohne = ids.filter((id) => !mitListe.has(id));
+  if (ohne.length) {
+    for (const id of ohne) {
+      const doc = await ladeProtokollDoc(id);
+      if (doc?.status === "abgeschlossen") {
+        const e = await erzeugeBehebungsListe(supabase, doc);
+        if (e.error) throw new Error(`Mängelliste: ${e.error}`);
+      }
+    }
+    r = await lies();
+    if (r.error) throw new Error(`Mängelliste: ${r.error.message}`);
+  }
+  const punkte = (r.data ?? []).map((row) => ({ ...rowZuPunkt(row), id: row.id as string, protokollId: row.protokoll_id as string }));
+  const verweise = await regieVerweise(punkte.map((p) => p.id));
+  return gruppiereRegieMaengel(protokolle, punkte, verweise);
 }

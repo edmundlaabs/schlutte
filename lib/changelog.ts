@@ -31,6 +31,23 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.18.0",
+    date: "07.12.2026",
+    mail: [
+      { bereich: "Abnahme", text: "Der Regiebericht ist wieder da: im Menü, in der Begehung unter „Neuer Regiebericht“ und in der Ablage – so lassen sich Zusatzarbeiten wieder direkt auf der Baustelle erfassen und vom Kunden unterschreiben." },
+      { bereich: "Abnahme", text: "Mängel lassen sich in den Regiebericht übernehmen: in der Mängelliste Punkte mit „für Regiebericht“ auswählen oder im Regiebericht „Aus Mängelliste übernehmen“ tippen – die Beschreibung steht dann schon drin, nur noch Stunden eintragen." },
+      { bereich: "Abnahme", text: "Ein Mangel kann nur in einem Regiebericht stehen; in der Mängelliste steht dann „Regie: Datum“ mit Link, damit nichts doppelt abgerechnet wird." },
+      { bereich: "Abnahme", text: "Behobene Mängel sind in der Mängelliste jetzt grün hinterlegt statt durchgestrichen – auch im Ausdruck gut lesbar." },
+    ],
+    changes: [
+      "Abnahme: Regiebericht wieder eingeblendet (REGIE_AKTIV = true): Menüpunkt, „Neuer Regiebericht“, Ablage-Filter, Regie-Einträge in „Für Baustelle laden“",
+      "Abnahme: Mängelliste – Auswahl „für Regiebericht“ je Punkt und Knopf „Regiebericht aus Auswahl erstellen“ (Kopf vorbelegt, öffnet den Regie-Editor; nur online, nur mit Kommission)",
+      "Abnahme: Regie-Editor – „Aus Mängelliste übernehmen“ zeigt alle Mängellisten-Punkte der Kommission (alle abgeschlossenen Protokolle inkl. 2. Abnahme, nach Protokoll und Raum); Zeilen werden hinten angehängt (Text „Raum · Position · Bemerkung“, Datum = behoben, sonst heute)",
+      "Abnahme: neue Spalte abnahme_regie_zeilen.behebung_id; ein Mangel steht höchstens in einem Regiebericht (gesperrt mit Verweis, Zeile löschen gibt ihn frei; beim Abgleich zweier Geräte bleibt die Zeile, die doppelte Verknüpfung entfällt mit Hinweis)",
+      "Abnahme: behobene Mängel hellgrün mit grünem Rand und Haken statt durchgestrichen, auch im Druck",
+    ],
+  },
+  {
     version: "1.17.0",
     date: "07.12.2026",
     mail: [

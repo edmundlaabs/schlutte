@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { UserContext } from "@/lib/auth/roles";
 import { jsonFehler } from "@/lib/abnahme/server-auth";
-import { regieToRows } from "@/lib/abnahme/regie-logic";
+import { regieMitarbeiterId, regieToRows } from "@/lib/abnahme/regie-logic";
 import type { RegieDoc } from "@/lib/abnahme/types";
 import { rowsToRegie } from "@/lib/abnahme/regie-logic";
 import type { RegieStandArchiv } from "@/lib/abnahme/staende";
@@ -51,7 +51,29 @@ export async function syncRegie(supabase: SupabaseClient, ctx: UserContext, body
     const k = await supabase.from("commissions").select("id").eq("commission_number", doc.kommissionNr.trim()).maybeSingle();
     commissionId = k.data?.id ?? null;
   }
-  const rows = regieToRows({ ...doc, commissionId, mitarbeiterId: doc.mitarbeiterId ?? ctx.employee?.id ?? null });
+  // 1.18.0 Doppelschutz: Ein Mangel darf nur in einem Regiebericht stehen. Steckt er schon in einem anderen
+  // (z. B. zwei Geräte haben ihn parallel übernommen), bleibt die Zeile samt Text, nur die Verknüpfung entfällt.
+  const entknuepft: string[] = [];
+  const zeilen = (doc.zeilen ?? []).map((z) => ({ ...z, behebungId: z.behebungId ?? null }));
+  const verknuepft = [...new Set(zeilen.map((z) => z.behebungId).filter((x): x is string => Boolean(x)))];
+  if (verknuepft.length) {
+    const belegt = await supabase.from("abnahme_regie_zeilen").select("behebung_id").in("behebung_id", verknuepft).neq("regiebericht_id", doc.id);
+    if (belegt.error) return jsonFehler(500, `Mängelliste: ${belegt.error.message}`);
+    const anderswo = new Set((belegt.data ?? []).map((r) => r.behebung_id as string));
+    // Inzwischen gelöschte Mängelliste (Protokoll gelöscht): Verknüpfung entfällt, sonst scheitert der Fremdschlüssel.
+    const da = await supabase.from("abnahme_behebung").select("id").in("id", verknuepft);
+    if (da.error) return jsonFehler(500, `Mängelliste: ${da.error.message}`);
+    const vorhanden = new Set((da.data ?? []).map((r) => r.id as string));
+    for (const id of verknuepft) if (!vorhanden.has(id)) anderswo.add(id);
+    const gesehen = new Set<string>();
+    for (const z of zeilen) {
+      if (!z.behebungId) continue;
+      // auch innerhalb desselben Berichts nur einmal (nach einem Abgleich zweier Stände denkbar)
+      if (anderswo.has(z.behebungId) || gesehen.has(z.behebungId)) { entknuepft.push(z.id); z.behebungId = null; }
+      else gesehen.add(z.behebungId);
+    }
+  }
+  const rows = regieToRows({ ...doc, zeilen, commissionId, mitarbeiterId: regieMitarbeiterId(doc.mitarbeiterId, ctx.employee?.id) });
 
   const p = await supabase.from("abnahme_regieberichte").upsert({
     ...rows.regie,
@@ -78,5 +100,5 @@ export async function syncRegie(supabase: SupabaseClient, ctx: UserContext, body
       .eq("id", doc.id);
     if (f.error) return jsonFehler(500, `Abschluss: ${f.error.message}`);
   }
-  return Response.json({ ok: true, rev: nextRev, abgeschlossen: abschluss });
+  return Response.json({ ok: true, rev: nextRev, abgeschlossen: abschluss, entknuepft });
 }

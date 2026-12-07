@@ -130,11 +130,16 @@ export function db(): Promise<IDBPDatabase<Schema>> {
   return dbPromise;
 }
 
+/** Regieberichte von vor 1.18.0 haben in den Zeilen kein `behebungId`: beim Lesen auf null setzen. */
+function normalisiere<T extends LokalesDokument | undefined>(d: T): T {
+  if (!d || d.typ !== "regie" || !Array.isArray(d.doc?.zeilen) || d.doc.zeilen.every((z) => z.behebungId !== undefined)) return d;
+  return { ...d, doc: { ...d.doc, zeilen: d.doc.zeilen.map((z) => ({ ...z, behebungId: z.behebungId ?? null })) } };
+}
 export async function alleDokumente(): Promise<LokalesDokument[]> {
-  return (await db()).getAll("docs");
+  return (await (await db()).getAll("docs")).map(normalisiere);
 }
 export async function holeDokument(id: string): Promise<LokalesDokument | undefined> {
-  return (await db()).get("docs", id);
+  return normalisiere(await (await db()).get("docs", id));
 }
 export async function speichereDokument(d: LokalesDokument): Promise<void> {
   await (await db()).put("docs", d);

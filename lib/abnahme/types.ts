@@ -245,6 +245,8 @@ export type RegieZeile = {
   stdMonteur: number;
   stdLehrling: number;
   stdHelfer: number;
+  /** Übernommen aus der Mängelliste: Zeile in `abnahme_behebung` (seit 1.18.0; alte Dokumente ohne Feld = null). */
+  behebungId: string | null;
 };
 
 export type RegieDoc = {

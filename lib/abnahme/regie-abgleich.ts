@@ -31,7 +31,7 @@ function zeileEintrag(z: RegieZeile): Eintrag {
   const std = [z.stdMeister && `M ${z.stdMeister}`, z.stdMonteur && `Mo ${z.stdMonteur}`, z.stdLehrling && `L ${z.stdLehrling}`, z.stdHelfer && `H ${z.stdHelfer}`].filter(Boolean).join(" ");
   return {
     gruppe: "Arbeitszeile", titel: `Zeile: ${(z.text || "ohne Text").slice(0, 50)}`,
-    norm: j([z.datum, z.text, z.menge, z.laenge, z.breite, z.staerke, z.km, z.stdMeister, z.stdMonteur, z.stdLehrling, z.stdHelfer]),
+    norm: j([z.datum, z.text, z.menge, z.laenge, z.breite, z.staerke, z.km, z.stdMeister, z.stdMonteur, z.stdLehrling, z.stdHelfer, z.behebungId ?? null]),
     anzeige: [z.datum, z.text, z.menge && `Menge ${z.menge}`, std && `Std ${std}`, z.km != null && `${z.km} km`].filter(Boolean).join(" · "),
   };
 }

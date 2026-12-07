@@ -16,6 +16,15 @@ import { BehebungGalerie } from "./BehebungGalerie";
 import { useSpeicherSchlange, type Ergebnis } from "./useSpeicherSchlange";
 import { starteVorgang } from "@/lib/fortschritt";
 import { useWarteAnzeige } from "@/components/ui/useWarteAnzeige";
+import { deDatum, type RegieVerweis } from "@/lib/abnahme/regie-maengel";
+import type { Sprache } from "@/lib/abnahme/types";
+
+/** Einstieg „Regiebericht aus Auswahl erstellen“ (1.18.0); null, solange der Regiebericht ausgeblendet ist. */
+export type RegieEinstieg = {
+  kommissionNr: string; kunde: string; sprache: Sprache; me: { id: string | null; name: string };
+  /** Mangel (`abnahme_behebung.id`) → Regiebericht, in dem er schon steht. */
+  verweise: Record<string, RegieVerweis>;
+};
 
 const ART: Record<BehebungPunkt["art"], string> = { mangel: "Mangel", fehlt: "fehlt", nicht_pruefbar: "nicht prüfbar" };
 type Mitarbeiter = { id: string; name: string };
@@ -184,9 +193,9 @@ async function ladeHoch(protokollId: string, f: NeuesFoto): Promise<Omit<Nachher
  * Lightbox). „Behoben“ nur mit Nachher-Foto und Mitarbeiter. Alle Änderungen laufen über die Speicher-Warteschlange
  * mit dem schwebenden Knopf unten rechts. Daneben: „2. Abnahme“ – neues Protokoll nur mit den noch offenen Punkten.
  */
-export function BehebungListe({ protokollId, kopf, zeilen: start, mitarbeiter, meId, nachherFehlt, folgeAbnahmen }: {
+export function BehebungListe({ protokollId, kopf, zeilen: start, mitarbeiter, meId, nachherFehlt, folgeAbnahmen, regie }: {
   protokollId: string; kopf: string; zeilen: BehebungZeile[]; mitarbeiter: Mitarbeiter[]; meId: string | null; nachherFehlt: boolean;
-  folgeAbnahmen: { id: string; status: string }[];
+  folgeAbnahmen: { id: string; status: string }[]; regie: RegieEinstieg | null;
 }) {
   const router = useRouter();
   const [zeilen, setZeilen] = useState(start);
@@ -194,6 +203,8 @@ export function BehebungListe({ protokollId, kopf, zeilen: start, mitarbeiter, m
   const [filter, setFilter] = useState<"alle" | "intern" | "extern">("alle");
   const [auf, setAuf] = useState<Set<string>>(() => new Set());
   const [dialog, setDialog] = useState<BehebungZeile | null>(null);
+  const [regieWahl, setRegieWahl] = useState<Set<string>>(() => new Set());
+  const [regieLaeuft, setRegieLaeuft] = useState(false);
   const [pending, start_] = useTransition();
   useWarteAnzeige(pending, "Wird ausgeführt");
   const online = useOnline();
@@ -257,6 +268,41 @@ export function BehebungListe({ protokollId, kopf, zeilen: start, mitarbeiter, m
     });
   }
 
+  function regieWaehlen(id: string, an: boolean) {
+    setRegieWahl((s) => {
+      const n = new Set(s);
+      if (an) n.add(id);
+      else n.delete(id);
+      return n;
+    });
+  }
+
+  /** Neuer Regiebericht mit den gewählten Mängeln als Zeilen; danach im Regie-Editor öffnen. Nur online. */
+  async function regieErstellen() {
+    if (!regie || regieLaeuft) return;
+    const gewaehlt = zeilen.filter((z) => z.id && regieWahl.has(z.id) && !regie.verweise[z.id]);
+    if (gewaehlt.length === 0) return;
+    setFehler("");
+    setRegieLaeuft(true);
+    const v = starteVorgang("Regiebericht wird angelegt", { dauerMs: 4000 });
+    try {
+      const [{ legeRegieLokalAn }, { syncDokument }] = await Promise.all([import("@/lib/abnahme/offline/regie-neu"), import("@/lib/abnahme/offline/sync")]);
+      const id = await legeRegieLokalAn({
+        kommissionNr: regie.kommissionNr, kunde: regie.kunde, sprache: regie.sprache, me: regie.me,
+        maengel: gewaehlt.map((z) => ({ id: z.id!, raum: z.raum, titel: z.titel, bemerkung: z.bemerkung, behobenAt: z.behobenAt })),
+      });
+      v.melde(30, "Wird gespeichert");
+      const s = await syncDokument(id, v.bereich(30, 95));
+      if (s.ok) v.fertig();
+      else v.fehler(); // bleibt lokal gespeichert, der Editor synchronisiert erneut
+      router.push(`/abnahme/begehung?id=${encodeURIComponent(id)}`);
+    } catch (e) {
+      v.fehler();
+      setFehler(e instanceof Error ? e.message : "Regiebericht konnte nicht angelegt werden.");
+      setRegieLaeuft(false);
+    }
+  }
+
   function folge() {
     setFehler("");
     start_(async () => {
@@ -289,6 +335,14 @@ export function BehebungListe({ protokollId, kopf, zeilen: start, mitarbeiter, m
           <span className="abn-beh-pfeil" aria-hidden="true">{istAuf ? "▴" : "▾"}</span>
         </button>
         <div className="abn-beh-zuordnung">
+          {regie && p.id && (regie.verweise[p.id] ? (
+            <Link className="abn-beh-regie" href={`/abnahme/regie/ansicht/${regie.verweise[p.id].id}`}>Regie: {deDatum(regie.verweise[p.id].datum)}</Link>
+          ) : (
+            <label className="abn-beh-regiewahl">
+              <input type="checkbox" aria-label={`${p.titel}: für Regiebericht auswählen`} checked={regieWahl.has(p.id)} onChange={(e) => regieWaehlen(p.id!, e.target.checked)} />
+              <span>für Regiebericht</span>
+            </label>
+          ))}
           <select className="aus-select" aria-label="Verantwortlich" value={p.verantwortlich ?? ""}
             onChange={(e) => zuordnen(p, { verantwortlich: (e.target.value || null) as "intern" | "extern" | null })}>
             {p.art === "nicht_pruefbar" && <option value="">nicht zugeordnet</option>}
@@ -366,6 +420,21 @@ export function BehebungListe({ protokollId, kopf, zeilen: start, mitarbeiter, m
       {gruppe("Intern (wir)", gruppen.intern)}
       {gruppe("Extern", gruppen.extern)}
       {gruppe("Noch nicht zugeordnet", gruppen.offen, "Nicht prüfbare Punkte brauchen keine Zuordnung, bis sie geprüft werden können. Mängel sind automatisch intern; extern lässt sich je Punkt mit Gewerk/Firma eintragen.")}
+
+      {regie && (
+        <div className="aus-card abn-beh-regieleiste">
+          <p>
+            <strong>Regiebericht aus Auswahl:</strong> {regieWahl.size === 0 ? "Punkte über „für Regiebericht“ auswählen." : `${regieWahl.size} ${regieWahl.size === 1 ? "Punkt" : "Punkte"} ausgewählt.`}
+          </p>
+          <div className="aus-actions">
+            {regieWahl.size > 0 && <button type="button" className="aus-btn aus-btn-quiet" onClick={() => setRegieWahl(new Set())}>Auswahl leeren</button>}
+            <button type="button" className="aus-btn aus-btn-primary" disabled={regieWahl.size === 0 || !online || !regie.kommissionNr.trim() || regieLaeuft}
+              onClick={() => void regieErstellen()}>{regieLaeuft ? "Wird angelegt …" : "Regiebericht aus Auswahl erstellen"}</button>
+          </div>
+          {!online && <p className="aus-muted">Nur mit Internet.</p>}
+          {online && !regie.kommissionNr.trim() && <p className="aus-muted">Protokoll hat keine Kommission – ein Regiebericht braucht eine Kommissionsnummer.</p>}
+        </div>
+      )}
 
       {dialog && (
         <BehobenDialog zeile={dialog} mitarbeiter={mitarbeiter} meId={meId} online={online}

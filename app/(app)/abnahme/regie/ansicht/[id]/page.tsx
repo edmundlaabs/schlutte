@@ -12,6 +12,9 @@ import { PdfKnopf } from "@/components/abnahme/PdfKnopf";
 
 export const metadata = { title: "Regiebericht" };
 
+/** Stunden mit Dezimalkomma wie im Editor und PDF (1,5 statt 1.5). */
+const h = (n: number) => String(n).replace(".", ",");
+
 export default async function RegieAnsicht({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await requireAppAccess("abnahme");
   const { id } = await params;
@@ -38,7 +41,7 @@ export default async function RegieAnsicht({ params }: { params: Promise<{ id: s
           {(doc.strasse || doc.ort) && (<><dt>Adresse</dt><dd>{[doc.strasse, doc.ort].filter(Boolean).join(", ")}</dd></>)}
           {doc.telefon && (<><dt>Telefon</dt><dd>{doc.telefon}</dd></>)}
           <dt>Mitarbeiter</dt><dd>{doc.mitarbeiterName || "—"}</dd>
-          <dt>Arbeitszeit</dt><dd>Meister {sum.Meister} · Monteur {sum.Monteur} · Lehrling {sum.Lehrling} · Helfer {sum.Helfer} · gesamt {sum.gesamt} h</dd>
+          <dt>Arbeitszeit</dt><dd>Meister {h(sum.Meister)} · Monteur {h(sum.Monteur)} · Lehrling {h(sum.Lehrling)} · Helfer {h(sum.Helfer)} · gesamt {h(sum.gesamt)} h</dd>
           {doc.beschreibung && (<><dt>Auftrag</dt><dd>{doc.beschreibung}</dd></>)}
         </dl>
         {doc.pdfPath && (

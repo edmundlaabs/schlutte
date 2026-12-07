@@ -237,7 +237,7 @@ async function syncDokumentIntern(id: string, a: ReturnType<typeof syncAnzeige>)
     const { regiePfadeSetzen } = await import("./regie-laden");
     payloadDoc = regiePfadeSetzen(cur.doc, gesetzt);
   }
-  const res = await post<{ rev: number; ntNummern?: Record<string, number>; ntHoechste?: number }>("/api/abnahme/sync", {
+  const res = await post<{ rev: number; ntNummern?: Record<string, number>; ntHoechste?: number; entknuepft?: string[] }>("/api/abnahme/sync", {
     typ: cur.typ, deviceId, baseRev: payloadDoc.rev, doc: cur.typ === "abnahme" ? payloadDoc : undefined, regie: cur.typ === "regie" ? payloadDoc : undefined,
     archiv: cur.archiv ?? undefined,
   });
@@ -262,16 +262,25 @@ async function syncDokumentIntern(id: string, a: ReturnType<typeof syncAnzeige>)
     merged.doc = wendeNtNummernAn(setzePfade(merged.doc, id, gesetzt), res.ntNummern ?? {}, res.ntHoechste);
     payloadDoc = wendeNtNummernAn(payloadDoc as ProtokollDoc, res.ntNummern ?? {}, res.ntHoechste);
   }
+  let regieHinweis = "";
   if (neu.typ === "regie" && merged.typ === "regie") {
     const { regiePfadeSetzen } = await import("./regie-laden");
     merged.doc = regiePfadeSetzen(merged.doc, gesetzt);
+    // 1.18.0: Mängel, die inzwischen in einem anderen Regiebericht stehen, hat der Server entknüpft (Text bleibt).
+    const weg = new Set(res.entknuepft ?? []);
+    if (weg.size) {
+      const lose = <T extends RegieDoc>(d: T): T => ({ ...d, zeilen: d.zeilen.map((z) => (weg.has(z.id) ? { ...z, behebungId: null } : z)) });
+      merged.doc = lose(merged.doc);
+      payloadDoc = lose(payloadDoc as RegieDoc);
+      regieHinweis = `Hinweis: ${weg.size} übernommene(r) Mangel ist schon in einem anderen Regiebericht oder nicht mehr in der Mängelliste – die Zeile bleibt, die Verknüpfung zur Mängelliste wurde entfernt.`;
+    }
   }
   // Hinweis (kein Blockieren): Fotos/Unterschriften ohne Speicherpfad, z. B. weil die Datei lokal fehlt.
   const warnungen = merged.typ === "abnahme" ? pfadWarnungen(merged.doc) : null;
   if (warnungen && (warnungen.fotos > 0 || warnungen.unterschriften > 0)) console.warn("Sync: Einträge ohne Speicherpfad", warnungen);
   const hinweis = warnungen && (warnungen.fotos > 0 || warnungen.unterschriften > 0)
     ? `Hinweis: ${warnungen.unterschriften > 0 ? `${warnungen.unterschriften} Unterschrift(en)` : ""}${warnungen.unterschriften > 0 && warnungen.fotos > 0 ? " und " : ""}${warnungen.fotos > 0 ? `${warnungen.fotos} Foto(s)` : ""} ohne Speicherpfad – bitte Büro informieren.`
-    : "";
+    : regieHinweis;
   await speichereDokument({
     ...merged,
     basis: klon({ ...payloadDoc, rev: res.rev }), konflikt: null, archiv: null,
