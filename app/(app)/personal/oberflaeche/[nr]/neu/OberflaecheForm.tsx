@@ -81,7 +81,8 @@ export function OberflaecheForm({
     if (e.key === "Enter" && (e.target as HTMLElement).tagName !== "TEXTAREA") e.preventDefault();
   };
 
-  const handleSave = async (e: React.FormEvent) => {
+  // „Speichern & drucken“ (Formular-Submit) öffnet den Druck; „Nur speichern“ legt das Label ins Archiv der Kommission.
+  const handleSave = async (e: React.FormEvent, nurSpeichern = false) => {
     e.preventDefault();
     let hasError = false;
     if (!countValid) {
@@ -103,7 +104,9 @@ export function OberflaecheForm({
       return;
     }
     setIsSaved(true);
-    router.push(`/print-personal/oberflaeche/document/${result.documentId}`);
+    router.push(
+      nurSpeichern ? `/personal/oberflaeche/${commission.no}` : `/print-personal/oberflaeche/document/${result.documentId}`
+    );
     router.refresh();
   };
 
@@ -120,7 +123,7 @@ export function OberflaecheForm({
       <div style={{ flex: "1 1 460px", maxWidth: 560, minWidth: 0, display: "flex", flexDirection: "column", gap: 22 }}>
         {isSaved && (
           <div role="alert" style={alertStyle("var(--gd-success)")}>
-            ✓ Auftragsoberfläche gespeichert! Weiterleitung...
+            ✓ Auftragsoberfläche gespeichert. Weiterleitung...
           </div>
         )}
         {saveError && (
@@ -197,7 +200,16 @@ export function OberflaecheForm({
             <Icon name="print" size={14} />
             {isSaved ? "Weiterleitung..." : isSaving ? "Wird gespeichert..." : "Speichern & drucken"}
           </button>
-          <Link href="/personal/oberflaeche" className="grb-btn grb-btn-quiet">
+          <button
+            type="button"
+            className="grb-btn grb-btn-ghost"
+            disabled={isSaving || isSaved}
+            onClick={(e) => handleSave(e, true)}
+            title="Ins Archiv der Kommission legen und später gemeinsam mit anderen Labels drucken"
+          >
+            <Icon name="archive" size={14} /> Nur speichern
+          </button>
+          <Link href={`/personal/oberflaeche/${commission.no}`} className="grb-btn grb-btn-quiet">
             Abbrechen
           </Link>
         </div>

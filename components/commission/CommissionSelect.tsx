@@ -9,11 +9,14 @@ export function CommissionSelect({
   commissions,
   documentType,
   formBase,
+  formSuffix = "/neu",
 }: {
   commissions: Commission[];
   documentType: "laufzettel" | "palette" | "oberflaeche";
   /** Abweichender Formular-Pfad (ohne Kommissionsnummer), z. B. "/personal/oberflaeche" → …/{nr}/neu. */
   formBase?: string;
+  /** Pfad hinter der Kommissionsnummer bei `formBase` (Standard "/neu"; "" = Übersicht der Kommission, z. B. Label-Archiv). */
+  formSuffix?: string;
 }) {
   const [query, setQuery] = useState("");
 
@@ -28,7 +31,7 @@ export function CommissionSelect({
   });
 
   const getFormUrl = (no: string) => {
-    if (formBase) return `${formBase}/${no}/neu`;
+    if (formBase) return `${formBase}/${no}${formSuffix}`;
     return `/werkstatt/kommissionen/${no}/dokumente/${documentType}/neu`;
   };
 

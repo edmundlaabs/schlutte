@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { OberflaecheSheets } from "@/components/print/OberflaecheSheets";
+import { OberflaecheSheets, labelsForDocument } from "@/components/print/OberflaecheSheets";
 import { PrintToolbar } from "@/components/print/PrintToolbar";
 import { getOberflaechePrintDataByDocId } from "@/lib/data/documents";
 
@@ -14,8 +14,8 @@ export default async function OberflaecheDocPrintPage({
 
   return (
     <>
-      <PrintToolbar backUrl={`/personal/oberflaeche/${data.commissionNo}/${id}/bearbeiten`} />
-      <OberflaecheSheets data={data.formData} />
+      <PrintToolbar backUrl={`/personal/oberflaeche/${data.commissionNo}`} />
+      <OberflaecheSheets labels={labelsForDocument(data.formData)} />
     </>
   );
 }
