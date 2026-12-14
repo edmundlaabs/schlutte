@@ -4,15 +4,20 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DateiAuswahl } from "@/components/visu/DateiAuswahl";
 import { useAnsichtenUpload } from "@/components/visu/useAnsichtenUpload";
-import { ansichtLoeschenAction, ansichtUmbenennenAction } from "../../actions";
+import { ansichtHinweisAction, ansichtLoeschenAction, ansichtUmbenennenAction, rechnenAction } from "../../actions";
+import type { VersionAnzeige } from "@/lib/data/visu";
+import { formatUsd } from "@/lib/visu/auftrag";
 
 export type AnsichtKarte = {
   id: string; name: string; breite: number | null; hoehe: number | null; quelle: string | null;
-  vorschauUrl: string | null; originalUrl: string | null; freigegeben: boolean;
+  vorschauUrl: string | null; originalUrl: string | null; freigegeben: boolean; hinweis: string | null;
+  versionen: VersionAnzeige[];
 };
 
+const STATUS_TEXT: Record<VersionAnzeige["status"], string> = { wartend: "wartet", laeuft: "rechnet …", fertig: "fertig", fehler: "Fehler", verworfen: "abgebrochen" };
+
 /** Ansichten des Projekts (Vorschau, Name, Größe, Quelle), umbenennen, löschen, weitere hochladen. */
-export function ProjektAnsichten({ projektId, ansichten, gesperrt }: { projektId: string; ansichten: AnsichtKarte[]; gesperrt: boolean }) {
+export function ProjektAnsichten({ projektId, ansichten, gesperrt, rechnenMoeglich, bilderJeAnsicht }: { projektId: string; ansichten: AnsichtKarte[]; gesperrt: boolean; rechnenMoeglich: boolean; bilderJeAnsicht: number }) {
   const router = useRouter();
   const upload = useAnsichtenUpload();
   const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
@@ -46,8 +51,15 @@ export function ProjektAnsichten({ projektId, ansichten, gesperrt }: { projektId
                 <div className="visu-ansicht-text">
                   <AnsichtName id={a.id} name={a.name} gesperrt={gesperrt || pending} onSpeichern={(name) => ausfuehren(() => ansichtUmbenennenAction(a.id, name), "Name gespeichert.")} />
                   <span className="aus-item-meta">{a.breite && a.hoehe ? `${a.breite} × ${a.hoehe} px` : ""}{a.quelle ? ` · ${a.quelle}` : ""}</span>
+                  <AnsichtHinweis id={a.id} hinweis={a.hinweis} gesperrt={gesperrt || pending} onSpeichern={(t) => ausfuehren(() => ansichtHinweisAction(a.id, t), "Hinweis gespeichert.")} />
+                  {a.versionen.length > 0 && <Versionen versionen={a.versionen} />}
                 </div>
                 {!gesperrt && (
+                  <div className="visu-ansicht-aktionen">
+                    <button
+                      type="button" className="aus-btn aus-btn-secondary aus-btn-sm" disabled={pending || !rechnenMoeglich || !bilderJeAnsicht}
+                      onClick={() => ausfuehren(() => rechnenAction(projektId, [a.id]), `„${a.name}“ wird gerechnet.`)}
+                    >Rechnen{bilderJeAnsicht > 1 ? ` (${bilderJeAnsicht})` : ""}</button>
                   <button
                     type="button" className="aus-btn aus-btn-quiet aus-btn-sm" disabled={pending}
                     onClick={() => {
@@ -55,6 +67,7 @@ export function ProjektAnsichten({ projektId, ansichten, gesperrt }: { projektId
                       ausfuehren(() => ansichtLoeschenAction(a.id), `„${a.name}“ gelöscht.`);
                     }}
                   >Löschen</button>
+                  </div>
                 )}
               </li>
             ))}
@@ -90,5 +103,38 @@ function AnsichtName({ id, name, gesperrt, onSpeichern }: { id: string; name: st
       <input id={`an-${id}`} className="aus-input" aria-label="Name der Ansicht" value={wert} onChange={(e) => setWert(e.target.value)} disabled={gesperrt} />
       {geaendert && <button type="submit" className="aus-btn aus-btn-secondary aus-btn-sm" disabled={gesperrt || !wert.trim()}>Speichern</button>}
     </form>
+  );
+}
+
+function AnsichtHinweis({ id, hinweis, gesperrt, onSpeichern }: { id: string; hinweis: string | null; gesperrt: boolean; onSpeichern: (t: string) => void }) {
+  const [wert, setWert] = useState(hinweis ?? "");
+  const geaendert = wert.trim() !== (hinweis ?? "");
+  return (
+    <form className="visu-ansicht-name" onSubmit={(e) => { e.preventDefault(); if (geaendert) onSpeichern(wert); }}>
+      <input id={`ah-${id}`} className="aus-input" aria-label="Hinweis zur Ansicht (englisch)" placeholder="Hinweis (englisch), z. B. Keep the green sofa exactly as is." value={wert} onChange={(e) => setWert(e.target.value)} disabled={gesperrt} maxLength={600} />
+      {geaendert && <button type="submit" className="aus-btn aus-btn-secondary aus-btn-sm" disabled={gesperrt}>Speichern</button>}
+    </form>
+  );
+}
+
+function Versionen({ versionen }: { versionen: VersionAnzeige[] }) {
+  return (
+    <ul className="visu-versionen" aria-label="Versionen">
+      {versionen.map((v) => (
+        <li key={v.id} className={`visu-version is-${v.status}`}>
+          <a className="visu-version-bild" href={v.ergebnisUrl ?? undefined} target="_blank" rel="noreferrer" aria-label={`V${v.nr} ${v.modellLabel} öffnen`}>
+            {v.vorschauUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={v.vorschauUrl} alt="" loading="lazy" />
+            ) : <span className="aus-help">{STATUS_TEXT[v.status]}</span>}
+          </a>
+          <span className="visu-version-text">
+            <strong>V{v.nr}</strong> · {v.modellLabel}
+            <span className="aus-item-meta">{v.status === "fertig" ? formatUsd(v.kosten_usd) : STATUS_TEXT[v.status]}</span>
+            {v.fehler && <span className="aus-field-error" title={v.fehler}>{v.fehler.length > 80 ? `${v.fehler.slice(0, 80)} …` : v.fehler}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

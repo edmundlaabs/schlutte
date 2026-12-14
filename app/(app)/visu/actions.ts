@@ -5,7 +5,10 @@ import { requireAppAccess } from "@/lib/auth/app-access";
 import {
   aendereProjekt, ansichtFuerSchreiben, benenneAnsicht, bestaetigeAnsicht, erzeugeUploadZiele, findeKommission,
   legeProjektAn, loescheAnsicht, projektFuerSchreiben, schreibeLog, type UploadZiel,
+  ansichtenFuerSchreiben, offeneVersionen, setzeAnsichtHinweis, setzeProjektRechnen,
 } from "@/lib/data/visu";
+import { gleicheAb, starteBerechnung, verwerfeWartende } from "@/lib/data/visu-rechnen";
+import { bereinige } from "@/lib/visu/prompt";
 import { ladeEinstellungen } from "@/lib/data/visu-einstellungen";
 import { ladeAllePresets } from "@/lib/data/visu-presets";
 import { aktuelleFassungen, neuesteFassung } from "@/lib/visu/presets";
@@ -157,6 +160,94 @@ export async function ansichtLoeschenAction(ansichtId: string): Promise<Ergebnis
     });
     revalidatePath(`/visu/projekt/${a.projekt_id}`);
     return { ok: true, daten: undefined };
+  } catch (err) {
+    return fehler(err);
+  }
+}
+
+// ── Rechnen (Phase 3) ────────────────────────────────────────────────────────
+
+async function offenesProjekt(id: string) {
+  const projekt = await projektFuerSchreiben(id);
+  if (!projekt) throw new Error("Dieses Projekt gibt es nicht mehr.");
+  if (projekt.status === "archiviert") throw new Error("Archivierte Projekte lassen sich nicht ändern.");
+  return projekt;
+}
+
+/** Presets (Boden/Wand/Licht) und Modelle des Projekts. */
+export async function rechenEinstellungenAction(projektId: string, e: { boden_id: string | null; wand_id: string | null; licht_id: string | null; modelle: string[] }): Promise<Ergebnis> {
+  await requireAppAccess("visu");
+  try {
+    await offenesProjekt(projektId);
+    const [{ einstellungen }, { presets }] = await Promise.all([ladeEinstellungen(), ladeAllePresets()]);
+    const aktiv = aktuelleFassungen(presets).filter((x) => x.aktiv);
+    const pruefe = (kat: string, id: string | null) => {
+      if (!id) return null;
+      if (!aktiv.some((x) => x.id === id && x.kategorie === kat)) throw new Error("Dieses Preset gibt es nicht (mehr).");
+      return id;
+    };
+    const erlaubt = new Set(aktiveModelle(einstellungen).map((m) => m.key));
+    const modelle = [...new Set((e.modelle ?? []).filter((k) => erlaubt.has(k)))];
+    if (!modelle.length) return { ok: false, error: "Mindestens ein Modell wählen." };
+    await setzeProjektRechnen(projektId, { boden_id: pruefe("boden", e.boden_id), wand_id: pruefe("wand", e.wand_id), licht_id: pruefe("licht", e.licht_id) }, modelle);
+    revalidatePath(`/visu/projekt/${projektId}`);
+    return { ok: true, daten: undefined, message: "Gespeichert." };
+  } catch (err) {
+    return fehler(err);
+  }
+}
+
+/** Englischer Zusatzhinweis einer Ansicht (geht als eigene Zeile in den Prompt). */
+export async function ansichtHinweisAction(ansichtId: string, text: string): Promise<Ergebnis> {
+  await requireAppAccess("visu");
+  const hinweis = bereinige(text).slice(0, 600) || null;
+  try {
+    const a = await ansichtFuerSchreiben(ansichtId);
+    if (!a) return { ok: false, error: "Diese Ansicht gibt es nicht mehr." };
+    await offenesProjekt(a.projekt_id);
+    await setzeAnsichtHinweis(a.id, hinweis);
+    revalidatePath(`/visu/projekt/${a.projekt_id}`);
+    return { ok: true, daten: undefined };
+  } catch (err) {
+    return fehler(err);
+  }
+}
+
+/** Rechnen: ausgewählte Ansichten (null = alle) mit den Projektmodellen (oder einer Auswahl). */
+export async function rechnenAction(projektId: string, ansichtIds: string[] | null, modellKeys: string[] | null = null): Promise<Ergebnis<{ angelegt: number }>> {
+  const ctx = await requireAppAccess("visu");
+  try {
+    const projekt = await offenesProjekt(projektId);
+    const ansichten = await ansichtenFuerSchreiben(projekt.id, ansichtIds);
+    const r = await starteBerechnung({ projekt, ansichten, modellKeys, nutzerId: ctx.employee?.id ?? null });
+    revalidatePath(`/visu/projekt/${projekt.id}`);
+    revalidatePath("/visu", "layout");
+    return { ok: true, daten: { angelegt: r.angelegt } };
+  } catch (err) {
+    return fehler(err);
+  }
+}
+
+/** Abgleich beim Anbieter (Rückfall ohne Webhook); liefert die Zahl offener Versionen. */
+export async function abgleichAction(projektId: string): Promise<Ergebnis<{ offen: number }>> {
+  await requireAppAccess("visu");
+  if (!istUuid(projektId)) return { ok: false, error: "Ungültiges Projekt." };
+  try {
+    await gleicheAb(projektId);
+    return { ok: true, daten: { offen: await offeneVersionen(projektId) } };
+  } catch (err) {
+    return fehler(err);
+  }
+}
+
+export async function wartendeAbbrechenAction(projektId: string): Promise<Ergebnis<{ anzahl: number }>> {
+  await requireAppAccess("visu");
+  try {
+    const projekt = await offenesProjekt(projektId);
+    const ansichten = await ansichtenFuerSchreiben(projekt.id, null);
+    const anzahl = await verwerfeWartende(ansichten.map((a) => a.id));
+    revalidatePath(`/visu/projekt/${projekt.id}`);
+    return { ok: true, daten: { anzahl } };
   } catch (err) {
     return fehler(err);
   }

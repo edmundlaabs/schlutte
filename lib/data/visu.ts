@@ -243,3 +243,68 @@ export async function schreibeLog(e: { aktion: "zip" | "geloescht" | "aufbewahru
     aktion: e.aktion, projekt_id: e.projektId, details: e.details, nutzer_id: e.nutzerId, nutzer_name: e.nutzerName, anzahl: e.anzahl, bytes: e.bytes,
   });
 }
+
+// ── Versionen (Anzeige) ──────────────────────────────────────────────────────
+
+export type VersionAnzeige = {
+  id: string; ansicht_id: string; nr: number; status: "wartend" | "laeuft" | "fertig" | "fehler" | "verworfen";
+  modell: string; modellLabel: string; kosten_usd: number | null; fehler: string | null; qc_status: string | null;
+  created_at: string; fertig_at: string | null; vorschauUrl: string | null; ergebnisUrl: string | null;
+};
+
+/** Alle Versionen der Ansichten, neueste zuerst, mit Signed URLs für Vorschau und Ergebnis. */
+export async function ladeVersionen(ansichtIds: string[]): Promise<VersionAnzeige[]> {
+  if (!ansichtIds.length) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("visu_versionen")
+    .select("id, ansicht_id, nr, status, modell, parameter, kosten_usd, fehler, qc_status, created_at, fertig_at, ergebnis_path, vorschau_path")
+    .in("ansicht_id", ansichtIds)
+    .order("nr", { ascending: false });
+  if (error) {
+    if (istTabelleFehlt(error)) return [];
+    throw new Error(`Versionen konnten nicht geladen werden: ${error.message}`);
+  }
+  const zeilen = data ?? [];
+  const urls = await signierteUrls(zeilen.flatMap((v) => [v.vorschau_path as string, v.ergebnis_path as string].filter(Boolean)));
+  return zeilen.map((v) => {
+    const p = (v.parameter ?? {}) as Record<string, unknown>;
+    return {
+      id: v.id as string, ansicht_id: v.ansicht_id as string, nr: v.nr as number, status: v.status as VersionAnzeige["status"],
+      modell: v.modell as string, modellLabel: typeof p.label === "string" && p.label ? p.label : (v.modell as string),
+      kosten_usd: v.kosten_usd === null ? null : Number(v.kosten_usd), fehler: (v.fehler as string) ?? null, qc_status: (v.qc_status as string) ?? null,
+      created_at: v.created_at as string, fertig_at: (v.fertig_at as string) ?? null,
+      vorschauUrl: v.vorschau_path ? urls.get(v.vorschau_path as string) ?? null : null,
+      ergebnisUrl: v.ergebnis_path ? urls.get(v.ergebnis_path as string) ?? null : null,
+    };
+  });
+}
+
+/** Rechen-Einstellungen eines Projekts (Presets, Modelle) und Hinweis einer Ansicht. */
+export async function setzeProjektRechnen(id: string, presets: Record<string, string | null>, modelle: string[]): Promise<void> {
+  const { error } = await createAdminClient().from("visu_projekte").update({ presets, modelle, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw new Error(`Projekt konnte nicht gespeichert werden: ${error.message}`);
+}
+
+export async function setzeAnsichtHinweis(id: string, hinweis: string | null): Promise<void> {
+  const { error } = await createAdminClient().from("visu_ansichten").update({ hinweis_en: hinweis }).eq("id", id);
+  if (error) throw new Error(`Hinweis konnte nicht gespeichert werden: ${error.message}`);
+}
+
+export async function ansichtenFuerSchreiben(projektId: string, ids: string[] | null): Promise<AnsichtZeile[]> {
+  let q = createAdminClient().from("visu_ansichten").select(ANSICHT_SPALTEN).eq("projekt_id", projektId);
+  if (ids) q = q.in("id", ids.filter(istUuid));
+  const { data, error } = await q;
+  if (error) throw new Error(`Ansichten konnten nicht geladen werden: ${error.message}`);
+  return ((data ?? []) as AnsichtZeile[]).sort((a, b) => a.sortierung - b.sortierung || vergleicheNatuerlich(a.name, b.name));
+}
+
+/** Offene Versionen (wartend/laeuft) eines Projekts zählen. */
+export async function offeneVersionen(projektId: string): Promise<number> {
+  const admin = createAdminClient();
+  const { data: ans } = await admin.from("visu_ansichten").select("id").eq("projekt_id", projektId);
+  const ids = (ans ?? []).map((a) => a.id as string);
+  if (!ids.length) return 0;
+  const { count } = await admin.from("visu_versionen").select("id", { count: "exact", head: true }).in("ansicht_id", ids).in("status", ["wartend", "laeuft"]);
+  return count ?? 0;
+}
