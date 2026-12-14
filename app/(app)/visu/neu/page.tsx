@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NeuesProjekt } from "./NeuesProjekt";
 
 export const metadata: Metadata = { title: "Neues Projekt" };
 
@@ -8,14 +9,12 @@ export default function VisuNeuPage() {
       <header className="aus-head">
         <span className="aus-eyebrow">Visu</span>
         <h1 className="aus-h1">Neues Projekt</h1>
-        <p className="aus-lede">Titel, optional Kommissionsnummer, dann Vectorworks-PDFs oder Bilder hochladen.</p>
+        <p className="aus-lede">
+          Titel und optional die Kommissionsnummer, dann die Vectorworks-PDFs oder Bilder ablegen. Die Renderings werden im Browser in
+          Originalauflösung ausgelesen und direkt gespeichert.
+        </p>
       </header>
-      <div className="aus-note is-warn" role="status">
-        <div className="aus-note-body">
-          <p className="aus-note-title">Im Aufbau</p>
-          <p>Das Anlegen von Projekten und der Upload folgen im nächsten Schritt.</p>
-        </div>
-      </div>
+      <NeuesProjekt />
     </>
   );
 }
