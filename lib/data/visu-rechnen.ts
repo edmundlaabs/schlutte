@@ -249,6 +249,8 @@ async function schickeAb(v: VersionZeile): Promise<void> {
         await setze({ status: "wartend", gestartet_at: null });
         return;
       }
+      if (/not_enough_credits/i.test(text)) throw new Error("Higgsfield: Das API-Guthaben reicht nicht. Bitte in der Higgsfield-Konsole (API) aufladen und neu rechnen.");
+      if (antwort.status === 401) throw new Error(`Higgsfield 401: Zugangsdaten abgelehnt (${text.slice(0, 120)}).`);
       throw new Error(`Higgsfield ${antwort.status}: ${text.slice(0, 300)}`);
     }
     const { requestId } = leseAuftrag(JSON.parse(text));
