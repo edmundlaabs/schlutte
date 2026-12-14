@@ -52,16 +52,43 @@ const VORSCHAU_PX = 1600;
 
 // ── Zugang ───────────────────────────────────────────────────────────────────
 
-const env = (...namen: string[]) => namen.map((n) => process.env[n]?.trim()).find(Boolean) ?? "";
+/** Wert bereinigen: Leerraum, umschließende Anführungszeichen, vorangestelltes „Key “. */
+const sauber = (v: string | undefined) => (v ?? "").trim().replace(/^(["'])(.*)\1$/s, "$2").trim().replace(/^Key\s+/i, "");
+const env = (...namen: string[]) => namen.map((n) => sauber(process.env[n])).find(Boolean) ?? "";
 
-/** Zugang aus HF_API_KEY_ID/HF_API_KEY_SECRET (oder gängigen Varianten; auch ein kombinierter Schlüssel „id:secret“). */
+function teile(kombi: string): { id: string; secret: string } | null {
+  const i = kombi.indexOf(":");
+  return i > 0 && i < kombi.length - 1 ? { id: kombi.slice(0, i).trim(), secret: kombi.slice(i + 1).trim() } : null;
+}
+
+/** Zugang aus HF_API_KEY_ID/HF_API_KEY_SECRET (oder Varianten, auch kombiniert „id:secret“ wie HF_KEY/HF_CREDENTIALS der SDKs). */
 export function hfZugang(): { id: string; secret: string } | null {
   const id = env("HF_API_KEY_ID", "HIGGSFIELD_API_KEY_ID", "HF_KEY_ID", "HIGGSFIELD_KEY_ID");
   const secret = env("HF_API_KEY_SECRET", "HIGGSFIELD_API_KEY_SECRET", "HF_KEY_SECRET", "HIGGSFIELD_KEY_SECRET", "HF_API_SECRET", "HIGGSFIELD_API_SECRET");
+  // Steht im ID-Feld schon „id:secret“, gilt das (häufiger Eintragungsfehler).
+  if (id.includes(":")) return teile(id);
   if (id && secret) return { id, secret };
-  const kombi = env("HF_API_KEY", "HIGGSFIELD_API_KEY", "HF_KEY", "HIGGSFIELD_KEY").replace(/^Key\s+/i, "");
-  const i = kombi.indexOf(":");
-  return i > 0 && i < kombi.length - 1 ? { id: kombi.slice(0, i), secret: kombi.slice(i + 1) } : null;
+  return teile(env("HF_CREDENTIALS", "HF_KEY", "HF_API_KEY", "HIGGSFIELD_API_KEY", "HIGGSFIELD_KEY"));
+}
+
+/** Form der Zugangsdaten (nie die Werte) für die Fehlersuche durch CEO/Admin. */
+export function hfZugangForm(): string {
+  const roh = (n: string) => process.env[n] ?? "";
+  const form = (n: string) => {
+    const v = roh(n);
+    if (!v) return `${n}: fehlt`;
+    const t = v.trim();
+    const merk = [
+      `${t.length} Zeichen`,
+      v !== t ? "Leerraum am Rand" : "",
+      /^["']/.test(t) ? "Anführungszeichen" : "",
+      t.includes(":") ? "enthält Doppelpunkt" : "",
+      /\s/.test(t) ? "Leerzeichen innen" : "",
+      /^Key\s/i.test(t) ? "beginnt mit „Key“" : "",
+    ].filter(Boolean);
+    return `${n}: ${merk.join(", ")}`;
+  };
+  return ["HF_API_KEY_ID", "HF_API_KEY_SECRET"].map(form).join(" · ");
 }
 
 /** Nur die NAMEN vorhandener Higgsfield-Variablen (Fehlersuche für CEO/Admin, nie die Werte). */

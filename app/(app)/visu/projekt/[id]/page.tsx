@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ladeProjekt, ladeVersionen } from "@/lib/data/visu";
 import { ladeEinstellungen } from "@/lib/data/visu-einstellungen";
 import { ladeAllePresets } from "@/lib/data/visu-presets";
-import { hfVariablenNamen, hfZugang } from "@/lib/data/visu-rechnen";
+import { hfVariablenNamen, hfZugang, hfZugangForm } from "@/lib/data/visu-rechnen";
 import { requireAppAccess } from "@/lib/auth/app-access";
 import { projektModelle } from "@/lib/visu/auftrag";
 import { aktiveModelle } from "@/lib/visu/einstellungen";
@@ -36,7 +36,10 @@ export default async function VisuProjektPage({ params }: { params: Promise<{ id
   const wartend = versionen.filter((v) => v.status === "wartend").length;
   const zugangFehlt = !hfZugang();
   const ctx = await requireAppAccess("visu");
-  const diagnose = zugangFehlt && ctx.isFinance ? `Umgebung: ${process.env.VERCEL_ENV ?? "lokal"}. Gefundene Variablen: ${hfVariablenNamen().join(", ") || "keine mit HF/HIGGS"}.` : null;
+  const abgelehnt = versionen.some((v) => v.status === "fehler" && /Higgsfield 401/.test(v.fehler ?? ""));
+  const diagnose = ctx.isFinance && (zugangFehlt || abgelehnt)
+    ? `Umgebung: ${process.env.VERCEL_ENV ?? "lokal"}. Gefundene Variablen: ${hfVariablenNamen().join(", ") || "keine mit HF/HIGGS"}. ${hfZugangForm()}.`
+    : null;
 
   return (
     <>
@@ -75,6 +78,7 @@ export default async function VisuProjektPage({ params }: { params: Promise<{ id
           bestaetigenAb={einstellungen.kosten_bestaetigung_ab_usd}
           zugangFehlt={zugangFehlt}
           diagnose={diagnose}
+          zugangAbgelehnt={abgelehnt}
         />
         <ProjektAnsichten
           projektId={projekt.id}
