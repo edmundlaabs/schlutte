@@ -16,3 +16,29 @@
 .visu-modelle { overflow-x: auto; }
 .visu-modelle .visu-tabelle td:first-child { width: 40px; }
 @media (min-width: 900px) { .visu-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ── Phase 2: Ablage, Auswahl, Ansichten ── */
+.visu-drop {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  padding: var(--sp-5); border: 1px dashed var(--border-strong); background: var(--bg-alt);
+}
+.visu-drop.is-ueber { border-color: var(--fg); background: var(--bg-raised); }
+.visu-drop.is-gesperrt { opacity: 0.6; }
+.aus .visu-drop-titel { font-size: 15px; font-weight: 500; color: var(--fg); }
+.visu-auswahl, .visu-ansichten { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.visu-auswahl-zeile, .visu-ansicht { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.visu-auswahl-bild, .visu-ansicht-bild {
+  flex: 0 0 auto; width: 120px; aspect-ratio: 16 / 10; background: var(--bg-alt);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.visu-ansicht-bild { width: 180px; }
+.visu-auswahl-bild img, .visu-ansicht-bild img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.visu-auswahl-text, .visu-ansicht-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.visu-auswahl-zeile.is-fertig { opacity: 0.7; }
+.visu-ansicht-name { display: flex; gap: 8px; align-items: center; }
+.visu-ansicht-name .aus-input { max-width: 360px; }
+.visu-thumb img { object-fit: contain; }
+@media (max-width: 600px) {
+  .visu-ansicht { flex-wrap: wrap; }
+  .visu-ansicht-bild { width: 100%; }
+}
