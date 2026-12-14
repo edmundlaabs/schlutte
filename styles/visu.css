@@ -42,3 +42,20 @@
   .visu-ansicht { flex-wrap: wrap; }
   .visu-ansicht-bild { width: 100%; }
 }
+
+/* ── Phase 3: Rechnen, Versionen ── */
+.visu-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .visu-grid-3 { grid-template-columns: 1fr; } }
+.visu-modellwahl { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.visu-modellwahl legend { margin-bottom: 8px; }
+.visu-ansicht { align-items: flex-start; }
+.visu-ansicht-aktionen { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.visu-versionen { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.visu-version { width: 150px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.visu-version-bild { aspect-ratio: 16 / 10; background: var(--bg-alt); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.visu-version-bild img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.visu-version-text { display: flex; flex-direction: column; gap: 2px; }
+.visu-version.is-laeuft .visu-version-bild, .visu-version.is-wartend .visu-version-bild { animation: visu-puls 1.6s ease-in-out infinite; }
+.visu-version.is-verworfen { opacity: 0.5; }
+@keyframes visu-puls { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .visu-version-bild { animation: none !important; } }

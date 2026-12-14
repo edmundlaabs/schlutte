@@ -48,6 +48,9 @@ export async function proxy(request: NextRequest) {
     return supabaseResponse;
   }
 
+  // Webhook von Higgsfield (Visu): ohne Sitzung, durch die eigene Signaturprüfung geschützt.
+  if (path === "/api/visu/webhook") return supabaseResponse;
+
   // Retrieve authenticated user
   const {
     data: { user },
