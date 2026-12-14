@@ -220,8 +220,8 @@ export async function ansichtFuerSchreiben(id: string): Promise<AnsichtZeile | n
 
 export async function benenneAnsicht(ansicht: AnsichtZeile, name: string): Promise<void> {
   const { error } = await createAdminClient().from("visu_ansichten").update({ name }).eq("id", ansicht.id);
+  // Reihenfolge bleibt: Umbenennen soll eine Ansicht nicht verschieben.
   if (error) throw new Error(`Name konnte nicht gespeichert werden: ${error.message}`);
-  await nummeriereNachName(ansicht.projekt_id);
 }
 
 /** Ansicht löschen: erst die Zeile (mit Versionen per Cascade), dann alle Dateien im Ordner. Liefert gelöschte Bytes. */
