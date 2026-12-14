@@ -1,6 +1,44 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { loginRedirectTarget, safeNextPath } from "@/lib/auth/next-path";
+import { inaktivHtml } from "@/lib/visitenkarten/inaktiv";
+import { isBrandKey } from "@/lib/visitenkarten/brands";
+import { istSlug } from "@/lib/visitenkarten/slug";
+
+/**
+ * Visitenkarte deaktiviert? Dann neutrale Seite im Brand mit Status 410 (eine Seite kann keinen 410 setzen).
+ * Fragt nur die öffentliche Funktion visitenkarte_public ab (anon-Key, ohne Sitzung). Fehler → normal weiter.
+ */
+async function inaktiveKarte(slug: string): Promise<Response | null> {
+  if (!istSlug(slug)) return null;
+  try {
+    const r = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/visitenkarte_public`, {
+      method: "POST",
+      headers: {
+        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ p_slug: slug }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!r.ok) return null;
+    const k = (await r.json()) as { aktiv?: boolean; brand?: unknown } | null;
+    if (!k || k.aktiv !== false || !isBrandKey(k.brand)) return null;
+    return new Response(inaktivHtml(k.brand), {
+      status: 410,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex, nofollow, noarchive",
+        "Referrer-Policy": "no-referrer",
+      },
+    });
+  } catch {
+    return null;
+  }
+}
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -35,6 +73,17 @@ export async function proxy(request: NextRequest) {
   // Öffentliche Protokollseite /p/<token> (Online-Link aus PDF/QR): ohne Anmeldung, Zugriff nur über den Token.
   // Kein Session-Zugriff (keine Cookies lesen/setzen); die Schutz-Header setzt next.config.ts.
   if (path.startsWith("/p/")) {
+    return NextResponse.next();
+  }
+
+  // Öffentliche Visitenkarten /k/<slug> (QR-Code, NFC-Karte, Link): ohne Anmeldung, ohne Session-Zugriff.
+  // Schutz-Header setzt next.config.ts. Deaktivierte Karte → 410 im Brand.
+  if (path.startsWith("/k/")) {
+    const teile = path.split("/");
+    if (teile.length === 3 && request.method === "GET") {
+      const antwort = await inaktiveKarte(decodeURIComponent(teile[2]));
+      if (antwort) return antwort;
+    }
     return NextResponse.next();
   }
 

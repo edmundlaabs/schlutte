@@ -5,7 +5,7 @@ import { getLoginEmails } from "@/lib/data/auth-admin";
 import { Icon } from "@/components/ui/Icon";
 import { isFinanceRole, roleLabel } from "@/lib/auth/app-role";
 import { hasAdminRights } from "@/lib/auth/app-role";
-import { ALL_APP_KEYS, appTitle, resolveAppAccess } from "@/lib/apps";
+import { GRANTABLE_APP_KEYS, appTitle, resolveAppAccess } from "@/lib/apps";
 import { getPendingEmployeeIds } from "@/lib/data/registration";
 import { EmployeeActions } from "./EmployeeActions";
 import { mitarbeiterHinweise } from "@/lib/mitarbeiter-name";
@@ -191,7 +191,7 @@ export default async function MitarbeiterPage() {
                         title={apps.length ? apps.map(appTitle).join(", ") : "Keine App freigeschaltet"}
                         style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: apps.length ? "var(--fg)" : "var(--fg-subtle)" }}
                       >
-                        {apps.length === ALL_APP_KEYS.length ? "Alle" : `${apps.length}/${ALL_APP_KEYS.length}`}
+                        {apps.length >= GRANTABLE_APP_KEYS.length ? "Alle" : `${apps.length}/${GRANTABLE_APP_KEYS.length}`}
                       </span>
                     );
                   })()}

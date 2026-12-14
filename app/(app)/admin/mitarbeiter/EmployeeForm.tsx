@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import type { Employee } from "@/lib/types";
 import { APP_ROLES, roleLabel } from "@/lib/auth/app-role";
-import { ALL_APP_KEYS, APPS } from "@/lib/apps";
+import { GRANTABLE_APP_KEYS, GRANTABLE_APPS } from "@/lib/apps";
 import { createEmployeeAction, updateEmployeeAction } from "./actions";
 
 type State = { error?: string } | null;
@@ -21,7 +21,7 @@ export function EmployeeForm({
   // Bestehender Name wird am letzten Leerzeichen geteilt (z. B. „Anna Maria Muster“ → „Anna Maria“ / „Muster“).
   const namensTeile = teileName(employee?.name);
   // Bearbeiten: vergebene Apps (Spalte fehlt noch → alle). Neu: keine Vorauswahl.
-  const grantedApps = isEditing ? employee?.app_access ?? ALL_APP_KEYS : [];
+  const grantedApps = isEditing ? employee?.app_access ?? GRANTABLE_APP_KEYS : [];
 
   // Bind the id for update action
   const boundAction = isEditing
@@ -220,7 +220,7 @@ export function EmployeeForm({
         </legend>
         <input type="hidden" name="apps_present" value="1" />
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "10px 24px", maxWidth: 640 }}>
-          {APPS.map((app) => (
+          {GRANTABLE_APPS.map((app) => (
             <label
               key={app.key}
               style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer", fontFamily: "var(--font-sans)", fontSize: 14 }}

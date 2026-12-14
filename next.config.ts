@@ -18,6 +18,15 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Öffentliche Visitenkarten (/k/<slug>): nicht indexieren, kein Referrer. Die Seite ist dynamisch (Deaktivieren wirkt sofort).
+        source: "/k/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+      {
         // Service Worker nur für das Modul /abnahme: Scope-Freigabe, nie aus dem HTTP-Cache.
         source: "/sw-abnahme.js",
         headers: [
