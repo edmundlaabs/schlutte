@@ -21,6 +21,7 @@ export async function saveOberflaecheAction(
     }
     revalidatePath(`/werkstatt/kommissionen/${commissionNo}`);
     revalidatePath("/personal");
+    revalidatePath(`/personal/oberflaeche/${commissionNo}`);
     revalidatePath("/werkstatt");
     return { success: true, documentId: finalDocId };
   } catch (e) {

@@ -5,7 +5,7 @@ const TEMPLATES = [
   {
     id: "oberflaeche",
     name: "Auftragsoberfläche (Muster)",
-    hint: "Geölt · Gebeizt · Lackiert. A5-Label, zwei pro A4-Blatt (quer).",
+    hint: "Geölt · Gebeizt · Lackiert. A5-Label, zwei pro A4-Blatt (quer). Archiv je Kommission: kopieren und mehrere gemeinsam drucken.",
     href: "/personal/oberflaeche",
   },
 ];

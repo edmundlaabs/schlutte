@@ -31,6 +31,22 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.20.0",
+    date: "14.12.2026",
+    mail: [
+      { bereich: "Auftragsoberfläche", text: "Zu jeder Kommission gibt es jetzt ein Archiv aller erstellten Oberflächen-Labels mit Vorschau, Datum und Druckhistorie – so findet man frühere Muster sofort wieder." },
+      { bereich: "Auftragsoberfläche", text: "Ein Label lässt sich mit „Kopieren“ als Vorlage für ein neues nehmen: Inhalt ist schon ausgefüllt, nur noch anpassen – das Original bleibt unverändert." },
+      { bereich: "Auftragsoberfläche", text: "Mehrere Labels können im Archiv ausgewählt und gemeinsam gedruckt werden, je Label mit eigener Anzahl, immer 2 Labels je A4-Blatt – das spart Papier und Druckgänge." },
+      { bereich: "Auftragsoberfläche", text: "Mit „Nur speichern“ landet ein Label direkt im Archiv, ohne sofort zu drucken." },
+    ],
+    changes: [
+      "Auftragsoberfläche: Archiv je Kommission unter /personal/oberflaeche/[nr] (Kommissionsauswahl führt jetzt dorthin) – Karten mit Mini-Vorschau, Position, Holzart, Behandlung, Erstellt/Von, Druckhistorie aus document_prints",
+      "Auftragsoberfläche: Label kopieren (…/neu?von=<id>) – Inhalt übernommen, Datum leer, Mitarbeiter = angemeldete Person; Original unverändert",
+      "Auftragsoberfläche: Sammeldruck /print-personal/oberflaeche/auswahl?l=<id>:<anzahl>,… – Labels fortlaufend 2 je A4 quer (auch über Dokumente hinweg), Anzahl je Auswahl änderbar (1–200), jeder Druck wird protokolliert",
+      "Auftragsoberfläche: Knopf „Nur speichern“ im Formular (→ Archiv); Zurück-Links von Formular, Bearbeiten und Druck führen ins Archiv; Kommissionsseite verlinkt „Archiv & Sammeldruck“",
+    ],
+  },
+  {
     version: "1.18.0",
     date: "07.12.2026",
     mail: [

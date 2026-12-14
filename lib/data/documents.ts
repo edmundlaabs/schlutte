@@ -954,3 +954,98 @@ export async function getOberflaechePrintDataByDocId(
     return null;
   }
 }
+
+/* ---------- Auftragsoberfläche: Archiv und Sammeldruck ---------- */
+
+export type OberflaecheArchivEintrag = {
+  id: string;
+  createdAt: string;
+  updatedAt: string | null;
+  by: string;
+  formData: OberflaecheFormData;
+  /** Anzahl protokollierter Drucke und letzter Druck (aus document_prints). */
+  printCount: number;
+  lastPrintedAt: string | null;
+};
+
+/** Alle Auftragsoberflächen-Labels einer Kommission, neueste zuerst, mit Druckhistorie. */
+export async function getOberflaecheArchiv(commissionNo: string): Promise<OberflaecheArchivEintrag[]> {
+  const supabase = await createClient();
+  const { data: comm } = await supabase
+    .from("commissions")
+    .select("id")
+    .eq("commission_number", commissionNo)
+    .maybeSingle();
+  if (!comm) return [];
+
+  const { data, error } = await supabase
+    .from("documents")
+    .select("id, form_data, created_by_initials, created_at, updated_at")
+    .eq("commission_id", comm.id)
+    .eq("document_type", "oberflaeche")
+    .order("created_at", { ascending: false });
+  if (error || !data) {
+    if (error) console.error("Error loading Auftragsoberfläche-Archiv:", error.message);
+    return [];
+  }
+
+  const prints = new Map<string, { count: number; last: string | null }>();
+  if (data.length > 0) {
+    const { data: rows, error: printErr } = await supabase
+      .from("document_prints")
+      .select("document_id, created_at")
+      .in("document_id", data.map((d) => d.id));
+    if (printErr) console.warn("Druckhistorie Auftragsoberfläche nicht ladbar:", printErr.message);
+    for (const r of rows ?? []) {
+      const e = prints.get(r.document_id) ?? { count: 0, last: null };
+      e.count += 1;
+      if (!e.last || r.created_at > e.last) e.last = r.created_at;
+      prints.set(r.document_id, e);
+    }
+  }
+
+  return data.map((d) => ({
+    id: d.id,
+    createdAt: d.created_at,
+    updatedAt: d.updated_at ?? null,
+    by: d.created_by_initials || "EDL",
+    formData: normalizeOberflaecheFormData(d.form_data as unknown as OberflaecheFormData),
+    printCount: prints.get(d.id)?.count ?? 0,
+    lastPrintedAt: prints.get(d.id)?.last ?? null,
+  }));
+}
+
+/**
+ * Sammeldruck: lädt mehrere Labels (je mit eigener Anzahl) in der gewünschten Reihenfolge
+ * und protokolliert jeden Druck. Unbekannte IDs werden übersprungen.
+ */
+export async function getOberflaecheSammeldruck(
+  auswahl: { id: string; count: number }[]
+): Promise<{ labels: OberflaecheFormData[]; commissionNo: string | null }> {
+  if (auswahl.length === 0) return { labels: [], commissionNo: null };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("documents")
+    .select("id, form_data, created_by_initials, commissions(commission_number)")
+    .in("id", auswahl.map((a) => a.id))
+    .eq("document_type", "oberflaeche");
+  if (error || !data) {
+    if (error) console.error("Error in getOberflaecheSammeldruck:", error.message);
+    return { labels: [], commissionNo: null };
+  }
+
+  const byId = new Map(data.map((d) => [d.id, d]));
+  const labels: OberflaecheFormData[] = [];
+  let commissionNo: string | null = null;
+  for (const a of auswahl) {
+    const row = byId.get(a.id);
+    if (!row) continue;
+    const fd = normalizeOberflaecheFormData(row.form_data as unknown as OberflaecheFormData);
+    const count = Number.isInteger(a.count) && a.count >= 1 ? Math.min(a.count, 200) : fd.labelCount;
+    for (let i = 0; i < count; i++) labels.push(fd);
+    const comm = row.commissions as unknown as { commission_number: string } | null;
+    commissionNo ??= comm?.commission_number ?? fd.commissionNo;
+    await logPrintAction(row.id, `Auftragsoberfläche Sammeldruck (${count} Labels)`, row.created_by_initials || "EDL");
+  }
+  return { labels, commissionNo };
+}

@@ -33,18 +33,18 @@ export default async function CreateOberflaecheSelectPage() {
             ← Vorlagen
           </Link>
           <span className="grb-eyebrow" style={{ display: "block", marginTop: 18 }}>
-            Auftragsoberfläche erstellen
+            Auftragsoberfläche
           </span>
           <h1 className="grb-h-h1" style={{ marginTop: 6 }}>
             Kommission auswählen
           </h1>
           <p className="gd-lede" style={{ marginTop: 10 }}>
-            Für welche Kommission soll die Auftragsoberfläche angelegt werden?
+            Zu welcher Kommission? Dort siehst du alle bisherigen Labels, kannst sie kopieren, neue anlegen und mehrere gemeinsam drucken.
           </p>
         </div>
       </div>
 
-      <CommissionSelect commissions={commissions} documentType="oberflaeche" formBase="/personal/oberflaeche" />
+      <CommissionSelect commissions={commissions} documentType="oberflaeche" formBase="/personal/oberflaeche" formSuffix="" />
     </div>
   );
 }

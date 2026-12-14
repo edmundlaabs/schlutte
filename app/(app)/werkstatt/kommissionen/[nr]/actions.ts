@@ -26,6 +26,7 @@ export async function deleteDocumentAction(
   try {
     await deleteDocument(documentId);
     revalidatePath(`/werkstatt/kommissionen/${commissionNo}`);
+    revalidatePath(`/personal/oberflaeche/${commissionNo}`);
     revalidatePath("/werkstatt/kommissionen");
     revalidatePath("/werkstatt");
     return { success: true };

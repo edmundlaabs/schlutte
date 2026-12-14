@@ -185,6 +185,14 @@ Die Tabellen wurden verifiziert und die Data-Schicht auf das reale Schema angepa
 - **Zuordnung zur App „Druckvorlagen Büro/Personal“ (Kachel 03, App-Key `personal`):** Die Auftragsoberfläche gehört nicht zur Werkstatt. Eigene Routen `/personal` (Startseite), `/personal/oberflaeche` (Kommission wählen), `/personal/oberflaeche/[nr]/neu` und `…/[nr]/[id]/bearbeiten`, Druck unter `/print-personal/oberflaeche/document/[id]` mit eigenem Layout und Zugriffsschutz `requireAppAccess("personal")`. Aus Werkstatt-Dashboard, Dokumenttyp-Auswahl und Vorlagenliste ist sie entfernt. Die Kommissionsseite zeigt die Dokumente weiter und verlinkt in die Personal-Routen.
 
 
+## Auftragsoberfläche: Archiv, Kopieren, Sammeldruck (Version 1.20.0, 2026-12-14)
+
+- **Archiv je Kommission:** `/personal/oberflaeche/[nr]` listet alle `oberflaeche`-Dokumente der Kommission (neueste zuerst) mit Mini-Vorschau (dieselbe `OberflaecheLabel`-Komponente, verkleinert) und Druckhistorie aus `document_prints`. Die Kommissionsauswahl führt dorthin (`CommissionSelect` mit `formSuffix=""`), nicht mehr direkt ins Formular.
+- **Kopieren = neues Dokument:** `…/[nr]/neu?von=<id>` füllt das Formular mit dem Inhalt des Originals; Datum leer, Mitarbeiter = angemeldete Person. Gespeichert wird immer ein neues Dokument, das Original bleibt unverändert. Kein serverseitiges „Duplizieren“ ohne Formular, weil eine Kopie fast immer angepasst wird (z. B. andere Position).
+- **Sammeldruck ohne neue Tabelle:** Die Auswahl lebt nur im Browser und geht als URL an `/print-personal/oberflaeche/auswahl?l=<id>:<anzahl>,…`. Die Labels laufen fortlaufend über die Blätter (2 je A4 quer, Imposition wie bisher), auch über Dokumentgrenzen hinweg; ungerade Summe → letztes Blatt nur links. Reihenfolge = Reihenfolge im Archiv. Anzahl je Auswahl 1–200, Vorgabe = gespeicherte `labelCount`. Jeder Druck wird je Dokument in `document_prints` protokolliert. Keine Migration.
+- **„Nur speichern“:** zweiter Knopf im Formular, legt das Label ins Archiv statt sofort zu drucken (für „später gemeinsam drucken“).
+- **`OberflaecheSheets`** nimmt jetzt eine Label-Liste (`labels`) statt eines Dokuments; `labelsForDocument()` erzeugt die Liste für den Einzeldruck.
+
 ## Navigation, Layout und Modulstruktur (Version 0.3.0)
 
 - **Ein Rahmen für alle Seiten:** `components/shell/AppShell.tsx` im Layout der Route Group `app/(app)`. Zeile 1 überall gleich: Logo (→ `/`), App-Wechsler, Breadcrumb, Feedback-Icon, Avatar-Menü (Mein Konto, Passwort ändern, Admin nur CEO/Admin, Design, App installieren, Abmelden). Zeile 2: Tabs der aktuellen App, mobil (< 768 px) als Tab-Leiste unten. Keine Suche, bis es eine globale Suche gibt.

@@ -505,11 +505,11 @@ export default async function CommissionDetailPage({
           index={oberflaecheDocs.length > 0 ? `${oberflaecheDocs.length} Stück` : undefined}
           action={
             <Link
-              href={`/personal/oberflaeche/${commission.no}/neu`}
+              href={`/personal/oberflaeche/${commission.no}`}
               className="grb-btn-link"
               style={{ fontSize: 11 }}
             >
-              Neue Auftragsoberfläche <Icon name="arrow" size={12} />
+              Archiv &amp; Sammeldruck <Icon name="arrow" size={12} />
             </Link>
           }
         />
