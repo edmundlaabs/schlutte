@@ -53,7 +53,7 @@ const VORSCHAU_PX = 1600;
 // ── Zugang ───────────────────────────────────────────────────────────────────
 
 /** Wert bereinigen: Leerraum, umschließende Anführungszeichen, vorangestelltes „Key “. */
-const sauber = (v: string | undefined) => (v ?? "").trim().replace(/^(["'])(.*)\1$/s, "$2").trim().replace(/^Key\s+/i, "");
+const sauber = (v: string | undefined) => (v ?? "").trim().replace(/^(["'])([\s\S]*)\1$/, "$2").trim().replace(/^Key\s+/i, "");
 const env = (...namen: string[]) => namen.map((n) => sauber(process.env[n])).find(Boolean) ?? "";
 
 function teile(kombi: string): { id: string; secret: string } | null {
