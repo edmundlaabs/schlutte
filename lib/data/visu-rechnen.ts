@@ -52,15 +52,26 @@ const VORSCHAU_PX = 1600;
 
 // ── Zugang ───────────────────────────────────────────────────────────────────
 
+const env = (...namen: string[]) => namen.map((n) => process.env[n]?.trim()).find(Boolean) ?? "";
+
+/** Zugang aus HF_API_KEY_ID/HF_API_KEY_SECRET (oder gängigen Varianten; auch ein kombinierter Schlüssel „id:secret“). */
 export function hfZugang(): { id: string; secret: string } | null {
-  const id = process.env.HF_API_KEY_ID?.trim();
-  const secret = process.env.HF_API_KEY_SECRET?.trim();
-  return id && secret ? { id, secret } : null;
+  const id = env("HF_API_KEY_ID", "HIGGSFIELD_API_KEY_ID", "HF_KEY_ID", "HIGGSFIELD_KEY_ID");
+  const secret = env("HF_API_KEY_SECRET", "HIGGSFIELD_API_KEY_SECRET", "HF_KEY_SECRET", "HIGGSFIELD_KEY_SECRET", "HF_API_SECRET", "HIGGSFIELD_API_SECRET");
+  if (id && secret) return { id, secret };
+  const kombi = env("HF_API_KEY", "HIGGSFIELD_API_KEY", "HF_KEY", "HIGGSFIELD_KEY").replace(/^Key\s+/i, "");
+  const i = kombi.indexOf(":");
+  return i > 0 && i < kombi.length - 1 ? { id: kombi.slice(0, i), secret: kombi.slice(i + 1) } : null;
+}
+
+/** Nur die NAMEN vorhandener Higgsfield-Variablen (Fehlersuche für CEO/Admin, nie die Werte). */
+export function hfVariablenNamen(): string[] {
+  return Object.keys(process.env).filter((n) => /^(HF|HIGGS)/i.test(n) && process.env[n]?.trim()).sort();
 }
 
 /** Webhook nur, wo Higgsfield die Adresse ohne Vercel-Anmeldung erreicht (Produktion) und ein Secret gesetzt ist. */
 export function webhookUrl(): string | null {
-  if (!process.env.HF_WEBHOOK_SECRET?.trim()) return null;
+  if (!env("HF_WEBHOOK_SECRET", "HIGGSFIELD_WEBHOOK_SECRET")) return null;
   const fest = process.env.VISU_WEBHOOK_URL?.trim();
   if (fest) return fest;
   const host = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();

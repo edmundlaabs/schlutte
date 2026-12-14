@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { ladeProjekt, ladeVersionen } from "@/lib/data/visu";
 import { ladeEinstellungen } from "@/lib/data/visu-einstellungen";
 import { ladeAllePresets } from "@/lib/data/visu-presets";
-import { hfZugang } from "@/lib/data/visu-rechnen";
+import { hfVariablenNamen, hfZugang } from "@/lib/data/visu-rechnen";
+import { requireAppAccess } from "@/lib/auth/app-access";
 import { projektModelle } from "@/lib/visu/auftrag";
 import { aktiveModelle } from "@/lib/visu/einstellungen";
 import { aktuelleFassungen } from "@/lib/visu/presets";
@@ -34,6 +35,8 @@ export default async function VisuProjektPage({ params }: { params: Promise<{ id
   const offen = versionen.filter((v) => v.status === "wartend" || v.status === "laeuft").length;
   const wartend = versionen.filter((v) => v.status === "wartend").length;
   const zugangFehlt = !hfZugang();
+  const ctx = await requireAppAccess("visu");
+  const diagnose = zugangFehlt && ctx.isFinance ? `Umgebung: ${process.env.VERCEL_ENV ?? "lokal"}. Gefundene Variablen: ${hfVariablenNamen().join(", ") || "keine mit HF/HIGGS"}.` : null;
 
   return (
     <>
@@ -71,6 +74,7 @@ export default async function VisuProjektPage({ params }: { params: Promise<{ id
           wartend={wartend}
           bestaetigenAb={einstellungen.kosten_bestaetigung_ab_usd}
           zugangFehlt={zugangFehlt}
+          diagnose={diagnose}
         />
         <ProjektAnsichten
           projektId={projekt.id}

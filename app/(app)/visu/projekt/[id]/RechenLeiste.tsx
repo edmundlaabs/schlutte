@@ -10,7 +10,7 @@ export type ModellOption = { key: string; label: string; preis_usd: number; aufl
 
 /** Presets und Modelle des Projekts, „Alle rechnen“ mit Kostenschätzung, laufender Abgleich. */
 export function RechenLeiste({
-  projektId, gesperrt, presets, optionen, modelle, gewaehlt, anzahlAnsichten, offen, wartend, bestaetigenAb, zugangFehlt,
+  projektId, gesperrt, presets, optionen, modelle, gewaehlt, anzahlAnsichten, offen, wartend, bestaetigenAb, zugangFehlt, diagnose,
 }: {
   projektId: string;
   gesperrt: boolean;
@@ -23,6 +23,7 @@ export function RechenLeiste({
   wartend: number;
   bestaetigenAb: number | null;
   zugangFehlt: boolean;
+  diagnose?: string | null;
 }) {
   const router = useRouter();
   const [wahl, setWahl] = useState(presets);
@@ -58,7 +59,7 @@ export function RechenLeiste({
   return (
     <section className="aus-card" aria-labelledby="visu-rechnen-titel">
       <div className="aus-card-head"><h2 id="visu-rechnen-titel" className="aus-card-title">Rechnen</h2></div>
-      {zugangFehlt && <div className="aus-note is-warn" role="status"><div className="aus-note-body"><p>Der Higgsfield-Zugang ist noch nicht eingerichtet. Rechnen geht erst, wenn CEO/Admin ihn hinterlegt hat.</p></div></div>}
+      {zugangFehlt && <div className="aus-note is-warn" role="status"><div className="aus-note-body"><p>Der Higgsfield-Zugang ist noch nicht eingerichtet. Rechnen geht erst, wenn CEO/Admin ihn hinterlegt hat.</p>{diagnose && <p className="aus-help">{diagnose}</p>}</div></div>}
       {meldung && <div className={`aus-note ${meldung.ok ? "is-success" : "is-danger"}`} role={meldung.ok ? "status" : "alert"}><div className="aus-note-body"><p>{meldung.text}</p></div></div>}
       <div className="aus-grid visu-grid-3">
         {KAT.map((k) => (

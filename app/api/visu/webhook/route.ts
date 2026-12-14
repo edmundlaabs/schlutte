@@ -9,7 +9,7 @@ import { verarbeiteWebhook } from "@/lib/data/visu-rechnen";
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
-  const secret = process.env.HF_WEBHOOK_SECRET?.trim();
+  const secret = (process.env.HF_WEBHOOK_SECRET ?? process.env.HIGGSFIELD_WEBHOOK_SECRET)?.trim();
   if (!secret) return NextResponse.json({ error: "nicht eingerichtet" }, { status: 503 });
   const body = await req.text();
   const ok = pruefeWebhook(secret, {
