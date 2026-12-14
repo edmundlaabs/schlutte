@@ -24,7 +24,8 @@ export type AppKey =
   | "projekte"
   | "pandacad"
   | "auslagen"
-  | "abnahme";
+  | "abnahme"
+  | "visu";
 
 export type AppGroup = "werkstatt-lager" | "buero-personal" | "planung-tools";
 
@@ -36,7 +37,7 @@ export const APP_GROUPS: readonly { key: AppGroup; title: string }[] = [
 
 /** Icon-Namen der App-Kacheln und des App-Wechslers (gerendert in components/ui/AppIcon.tsx). */
 export type AppIconName =
-  | "workshop" | "staff" | "order" | "vacation" | "inventory" | "report" | "receipt" | "cad" | "project" | "abnahme";
+  | "workshop" | "staff" | "order" | "vacation" | "inventory" | "report" | "receipt" | "cad" | "project" | "abnahme" | "visu";
 
 /** Eintrag der Unternavigation (Zeile 2 der Shell, mobil Tab-Leiste unten). */
 export type AppNavItem = {
@@ -148,6 +149,18 @@ export const APPS: readonly AppDefinition[] = [
     href: "/projekte", group: "planung-tools", icon: "project",
     hint: "Projekte, Aufgaben und Dateien im Team.",
     nav: [],
+  },
+  {
+    key: "visu", title: "Visu", enforcement: "intern", live: true, sideNav: true,
+    href: "/visu", group: "planung-tools", icon: "visu",
+    hint: "Vectorworks-Renderings fotorealistisch aufbereiten: Parkett, matte Wände, echtes Licht – Geometrie bleibt exakt.",
+    nav: [
+      { label: "Übersicht", href: "/visu", exact: true, icon: "home", match: ["/visu/projekt"] },
+      { label: "Neues Projekt", href: "/visu/neu", icon: "doc-stripe" },
+      { label: "Archiv", href: "/visu/archiv", icon: "archive" },
+      { label: "Presets", href: "/visu/presets", finance: true, icon: "list" },
+      { label: "Einstellungen", href: "/visu/einstellungen", finance: true, icon: "settings" },
+    ],
   },
   {
     key: "pandacad", title: "PandaCAD", enforcement: "intern", live: true,
