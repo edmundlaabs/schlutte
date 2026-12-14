@@ -9,7 +9,7 @@ import { formatDate } from "@/lib/utils";
 import type { OberflaecheArchivEintrag } from "@/lib/data/documents";
 import type { OberflaecheFormData } from "@/lib/types";
 
-const THUMB_SCALE = 0.36;
+const THUMB_SCALE = 0.3;
 const MM_PX = 96 / 25.4;
 
 /** Kurzbeschreibung der Behandlung für die Karte, z. B. „Geölt · Lackiert“. */
@@ -113,7 +113,7 @@ export function OberflaecheArchiv({
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 20 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 400px), 1fr))", gap: 20 }}>
         {eintraege.map((e) => {
           const fd = e.formData;
           const selected = auswahl.has(e.id);
