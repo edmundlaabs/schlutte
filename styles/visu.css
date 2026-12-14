@@ -1,0 +1,18 @@
+/* App Visu – nutzt die Bausteine von Auslagen (aus-*) und die Seitenleiste der Abnahme (abn-side*).
+   Hier nur, was es dort nicht gibt. */
+.visu-guthaben { margin-bottom: var(--sp-5); }
+.visu-tabelle { width: 100%; border-collapse: collapse; font-size: 14px; }
+.visu-tabelle th, .visu-tabelle td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--hairline, var(--border)); vertical-align: top; }
+.visu-tabelle th { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-muted); }
+.visu-tabelle input.aus-input, .visu-tabelle select.aus-select { min-width: 0; }
+.visu-prompt { font-family: var(--font-mono); font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg); background: var(--bg-alt); padding: 10px 12px; margin: 0; }
+.visu-preset { border-top: 1px solid var(--border); padding: var(--sp-4) 0; display: flex; flex-direction: column; gap: 8px; }
+.visu-preset:first-child { border-top: 0; }
+.visu-preset-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.visu-preset-name { font-weight: 600; color: var(--fg); }
+.visu-verlauf { font-size: 13px; color: var(--fg-muted); }
+.visu-verlauf summary { cursor: pointer; }
+.visu-verlauf ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.visu-modelle { overflow-x: auto; }
+.visu-modelle .visu-tabelle td:first-child { width: 40px; }
+@media (min-width: 900px) { .visu-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
