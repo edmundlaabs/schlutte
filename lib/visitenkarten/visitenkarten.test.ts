@@ -144,7 +144,8 @@ test("vCard: Inhalt (Name, Firma aus Brand, Kontakte, Adresse, Kontaktseite als 
 });
 
 test("vCard: leere Felder entfallen", () => {
-  const v = baueVCard({ vorname: "A", nachname: "B", kartenUrl: "https://x.de/k/a", brand: BRANDS.grabner_projects });
+  const ohneAdresse = { ...BRANDS.grabner_projects, strasse: null, plz: null, ort: null, land: null };
+  const v = baueVCard({ vorname: "A", nachname: "B", kartenUrl: "https://x.de/k/a", brand: ohneAdresse });
   assert.ok(!v.includes("TEL"));
   assert.ok(!v.includes("EMAIL"));
   assert.ok(!v.includes("ADR"));
@@ -285,4 +286,12 @@ test("Wallpaper BF2: QR 640 px inkl. Ruhezone, Module bündig bei x = 96, Farben
   assert.ok(nameGroesse("Maximiliane", "Schwarzenbach-Oberholzer") < 100);
   assert.equal(logoEinfaerben('<rect fill="#fff"/><style>.a{fill:#fff;}</style>', "#080808"), '<rect fill="#080808"/><style>.a{fill:#080808;}</style>');
   assert.equal(rgba("#080808", 0.92), "rgba(8, 8, 8, 0.92)");
+});
+
+test("grabner projects: Ort Basel ohne Straße – Adresse in vCard, aber keine Route", () => {
+  const b = BRANDS.grabner_projects;
+  assert.equal(kurzAdresse(b), "Basel");
+  assert.equal(routenLinks(b), null);
+  const v = baueVCard({ vorname: "A", nachname: "B", kartenUrl: "https://x.de/k/a", brand: b });
+  assert.ok(v.includes("ADR;TYPE=WORK;CHARSET=UTF-8:;;;Basel;;;Schweiz"));
 });

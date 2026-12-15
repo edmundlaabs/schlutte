@@ -4,8 +4,11 @@
  */
 import { STANDARD_BASIS_URL } from "../abnahme/public-token.ts";
 
-/** NFC-Karte zurückgestellt: Oberfläche blendet sie aus. Die Zählung von ?s=nfc bleibt technisch erhalten. */
-export const NFC_AKTIV = false;
+/**
+ * NFC-Karte (eigene Phase): NFC-Adresse (?s=nfc), Zählung und Statistik sind eingeblendet.
+ * Das Druck-PDF der Karte folgt, sobald der Entwurf D entschieden ist. false blendet alles NFC-Bezogene aus.
+ */
+export const NFC_AKTIV = true;
 
 export type Quelle = "qr" | "nfc" | "link";
 
