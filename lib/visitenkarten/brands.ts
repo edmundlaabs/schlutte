@@ -66,12 +66,6 @@ export type BrandConfig = {
   dunkel: boolean;
   /** Eckenradius in px */
   radius: number;
-  wallpaper: {
-    /** Erzwingt einen hellen Schleier, falls Scanner den invertierten Code (hell auf dunkel) nicht lesen. */
-    hellerSchleierErzwingen: boolean;
-    /** Standard-Hintergrundbild unter /public, falls die Karte keins hat */
-    standardHintergrund: string | null;
-  };
   /** Fehlende Unterlagen (für Hinweise im Admin) */
   offen: string[];
 };
@@ -100,7 +94,6 @@ const HOELLENTAL: BrandConfig = {
   farben: { grund: "#080808", flaeche: "#222222", linie: "#606060", text2: "#D0D0D0", text: "#F0F0F0" },
   dunkel: true,
   radius: 0,
-  wallpaper: { hellerSchleierErzwingen: false, standardHintergrund: null },
   offen: ["Standard-Hintergrund fürs Wallpaper"],
 };
 
@@ -122,7 +115,6 @@ const GRABNER_DESIGN: BrandConfig = {
   farben: { grund: "#080808", flaeche: "#222222", linie: "#606060", text2: "#D0D0D0", text: "#F0F0F0" },
   dunkel: true,
   radius: 0,
-  wallpaper: { hellerSchleierErzwingen: false, standardHintergrund: null },
   offen: ["Schrift", "Farben (vorerst dunkler Grund wie höllental)", "Standard-Hintergrund fürs Wallpaper"],
 };
 
@@ -145,7 +137,6 @@ const GRABNER_PROJECTS: BrandConfig = {
   farben: { grund: "#080808", flaeche: "#222222", linie: "#606060", text2: "#D0D0D0", text: "#F0F0F0" },
   dunkel: true,
   radius: 0,
-  wallpaper: { hellerSchleierErzwingen: false, standardHintergrund: null },
   offen: ["Firmierung", "Straße und PLZ in Basel (bis dahin ohne „Route“)", "Schrift", "Farben (vorerst dunkler Grund wie höllental)", "Standard-Hintergrund fürs Wallpaper"],
 };
 

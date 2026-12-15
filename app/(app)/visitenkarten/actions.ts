@@ -8,14 +8,18 @@ import {
   entferneDatei,
   ladeKarte,
   legeKarteAn,
+  legeHintergrundAn,
+  loescheHintergrund,
   setzeAktiv,
-  setzeBild,
+  setzeFoto,
+  setzeWallpaper,
   speichereInhaber,
   speichereKarte,
   type KartenFelder,
   type NeuerInhaber,
 } from "@/lib/data/visitenkarten";
 import { isBrandKey } from "@/lib/visitenkarten/brands";
+import { isFinishKey } from "@/lib/visitenkarten/finishes";
 import { LINK_TYPEN, normalisiereUrl, type KartenLink } from "@/lib/visitenkarten/links";
 
 export type FormState = { fehler?: string; ok?: string } | null;
@@ -138,20 +142,71 @@ export async function slugAction(id: string, neu: string): Promise<FormState> {
   return { ok: "Adresse geändert." };
 }
 
-/** Nach dem Hochladen im Browser: Pfad speichern und die alte Datei löschen. */
-export async function bildAction(id: string, art: "foto" | "wallpaper", pfad: string | null): Promise<FormState> {
+/** Nach dem Hochladen im Browser: Fotopfad speichern und die alte Datei löschen. */
+export async function fotoAction(id: string, pfad: string | null): Promise<FormState> {
   try {
     await requireAdmin();
     const k = await ladeKarte(id);
     if (!k) return { fehler: "Karte nicht gefunden." };
-    const ordner = art === "foto" ? "fotos" : "wallpaper";
-    if (pfad && !pfad.startsWith(`${ordner}/${id}/`)) return { fehler: "Ungültiger Dateipfad." };
-    const alt = art === "foto" ? k.karte.fotoPfad : k.karte.wallpaperPfad;
-    await setzeBild(id, art, pfad);
+    if (pfad && !pfad.startsWith(`fotos/${id}/`)) return { fehler: "Ungültiger Dateipfad." };
+    const alt = k.karte.fotoPfad;
+    await setzeFoto(id, pfad);
     if (alt && alt !== pfad) await entferneDatei(alt).catch(() => {});
   } catch (e) {
     return { fehler: e instanceof Error ? e.message : "Bild konnte nicht gespeichert werden." };
   }
   revalidatePath(`/visitenkarten/karte/${id}`);
-  return { ok: "Bild gespeichert." };
+  return { ok: "Foto gespeichert." };
+}
+
+const UUID = /^[0-9a-f-]{36}$/i;
+
+/** Wallpaper-Hintergrund wählen: ein Finish (höllental, löst ein Bibliotheksbild ab) oder ein Bild aus der Bibliothek. */
+export async function wallpaperAction(id: string, wahl: { finish: string } | { hintergrundId: string } | { brand: true }): Promise<FormState> {
+  try {
+    await requireAdmin();
+    const k = await ladeKarte(id);
+    if (!k) return { fehler: "Karte nicht gefunden." };
+    if ("finish" in wahl) {
+      if (k.karte.brand !== "hoellental") return { fehler: "Finishes gibt es nur bei höllental." };
+      if (!isFinishKey(wahl.finish)) return { fehler: "Unbekanntes Finish." };
+      await setzeWallpaper(id, { finish: wahl.finish, hintergrundId: null });
+    } else if ("hintergrundId" in wahl) {
+      if (!UUID.test(wahl.hintergrundId)) return { fehler: "Unbekannter Hintergrund." };
+      await setzeWallpaper(id, { hintergrundId: wahl.hintergrundId });
+    } else {
+      await setzeWallpaper(id, { hintergrundId: null });
+    }
+  } catch (e) {
+    return { fehler: e instanceof Error ? e.message : "Wallpaper konnte nicht gespeichert werden." };
+  }
+  revalidatePath(`/visitenkarten/karte/${id}`);
+  return { ok: "Wallpaper gespeichert." };
+}
+
+/** Nach dem Hochladen im Browser: Bild in die Bibliothek aufnehmen und für die Karte wählen. */
+export async function hintergrundAction(karteId: string, name: string, pfad: string): Promise<FormState> {
+  try {
+    const admin = await requireAdmin();
+    if (!/^hintergruende\/[0-9a-f-]{36}\.jpg$/i.test(pfad)) return { fehler: "Ungültiger Dateipfad." };
+    const titel = name.trim().replace(/\s+/g, " ").slice(0, 80) || "Hintergrund";
+    const hid = await legeHintergrundAn(titel, pfad, admin.id ?? null);
+    await setzeWallpaper(karteId, { hintergrundId: hid });
+  } catch (e) {
+    return { fehler: e instanceof Error ? e.message : "Hintergrund konnte nicht gespeichert werden." };
+  }
+  revalidatePath(`/visitenkarten/karte/${karteId}`);
+  return { ok: "Hintergrund in die Bibliothek aufgenommen und gewählt." };
+}
+
+export async function hintergrundLoeschenAction(karteId: string, hintergrundId: string): Promise<FormState> {
+  try {
+    await requireAdmin();
+    if (!UUID.test(hintergrundId)) return { fehler: "Unbekannter Hintergrund." };
+    await loescheHintergrund(hintergrundId);
+  } catch (e) {
+    return { fehler: e instanceof Error ? e.message : "Hintergrund konnte nicht gelöscht werden." };
+  }
+  revalidatePath(`/visitenkarten/karte/${karteId}`);
+  return { ok: "Hintergrund gelöscht." };
 }

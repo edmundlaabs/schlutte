@@ -31,6 +31,19 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.22.0",
+    date: "15.12.2026",
+    changes: [
+      "Visitenkarten: QR-Wallpaper im Entwurf B2.3 „Lack vollflächig“ – Lacktextur randlos, Logo, Position, Name, freistehender QR-Code und Kurzadresse (ohne URL), Schrift höllental PP Neue Montreal Book.",
+      "Visitenkarten: Finish je höllental-Karte (Dust, Sand, Earth, Chocolate, Plant, Ocean, Shadow; Standard Shadow) als Farbfelder mit Namen; Schrift-, QR- und Logofarbe fest aus finishes.json.",
+      "Visitenkarten: Hintergrund-Bibliothek – nur CEO/Admin laden Bilder hoch, jede Karte jedes Brands kann sie wählen; Schrift, Logo und Code stellt die App automatisch auf den besten Kontrast (fast schwarz oder weiß).",
+      "Visitenkarten: Wallpaper für iPhone (1290 × 2796) und Android (1440 × 3200), im Admin und im Fenster „Visitenkarte“; die helle Scanner-Variante entfällt.",
+    ],
+    mail: [
+      { bereich: "Visitenkarte", text: "Das Wallpaper mit deinem QR-Code gibt es jetzt im neuen Lack-Design und getrennt für iPhone und Android: Im Fenster „Visitenkarte“ lädst du die passende Größe für dein Handy, damit nichts abgeschnitten wird." },
+    ],
+  },
+  {
     version: "1.21.2",
     date: "15.12.2026",
     changes: [

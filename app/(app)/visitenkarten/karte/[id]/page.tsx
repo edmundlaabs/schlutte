@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { bildUrl, ladeKarte } from "@/lib/data/visitenkarten";
+import { bildUrl, ladeHintergruende, ladeKarte } from "@/lib/data/visitenkarten";
 import { BRANDS } from "@/lib/visitenkarten/brands";
 import { KarteBearbeiten } from "@/components/visitenkarten/KarteBearbeiten";
 
@@ -19,7 +19,8 @@ export default async function KarteSeite({
   const r = await ladeKarte(id);
   if (!r) notFound();
   const { karte: k, inhaber: i } = r;
-  const [fotoUrl, wallpaperUrl] = await Promise.all([bildUrl(k.fotoPfad), bildUrl(k.wallpaperPfad)]);
+  const [fotoUrl, hintergruende] = await Promise.all([bildUrl(k.fotoPfad), ladeHintergruende()]);
+  const bibliothek = await Promise.all(hintergruende.map(async (h) => ({ id: h.id, name: h.name, url: await bildUrl(h.pfad) })));
 
   return (
     <div className="m-page vka-seite">
@@ -64,7 +65,9 @@ export default async function KarteSeite({
           website: k.website,
           links: k.links,
           fotoUrl,
-          wallpaperUrl,
+          wallpaperFinish: k.wallpaperFinish,
+          wallpaperHintergrundId: k.wallpaperHintergrundId,
+          bibliothek,
           stand: k.geaendert,
           inhaber: {
             vorname: i.vorname,

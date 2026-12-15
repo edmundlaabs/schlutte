@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { aktivAction, bildAction, slugAction, speichereKarteAction, type FormState } from "@/app/(app)/visitenkarten/actions";
+import { aktivAction, fotoAction, slugAction, speichereKarteAction, type FormState } from "@/app/(app)/visitenkarten/actions";
 import { createClient } from "@/lib/supabase/client";
 import { BRANDS, type BrandKey } from "@/lib/visitenkarten/brands";
 import { linkVon, type KartenLink } from "@/lib/visitenkarten/links";
@@ -10,6 +10,8 @@ import { istSlug } from "@/lib/visitenkarten/slug";
 import { NFC_AKTIV, kartenUrl } from "@/lib/visitenkarten/url";
 import { Vorschau } from "@/components/visitenkarten/Vorschau";
 import { KartenFelder, leseLinksAusState, type FelderState } from "@/components/visitenkarten/KartenFelder";
+import { WallpaperWahl, type BibliotheksBild } from "@/components/visitenkarten/WallpaperWahl";
+import type { FinishKey } from "@/lib/visitenkarten/finishes";
 
 export type BearbeitenDaten = {
   id: string;
@@ -23,7 +25,9 @@ export type BearbeitenDaten = {
   website: string | null;
   links: KartenLink[];
   fotoUrl: string | null;
-  wallpaperUrl: string | null;
+  wallpaperFinish: FinishKey;
+  wallpaperHintergrundId: string | null;
+  bibliothek: BibliotheksBild[];
   /** Zeitstempel der letzten Änderung (frische Wallpaper-Vorschau) */
   stand: string;
   inhaber: {
@@ -36,26 +40,19 @@ export type BearbeitenDaten = {
   };
 };
 
-/** Bild im Browser verkleinern: Foto quadratisch 800 px, Hintergrund max. 1600 × 3000 px, als JPEG. */
-async function verkleinere(datei: File, art: "foto" | "wallpaper"): Promise<Blob> {
+/** Foto im Browser quadratisch auf 800 px verkleinern, als JPEG. */
+async function verkleinere(datei: File): Promise<Blob> {
   const bild = await createImageBitmap(datei).catch(() => {
     throw new Error("Das Bild lässt sich nicht lesen. Bitte JPEG oder PNG verwenden.");
   });
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d")!;
-  if (art === "foto") {
-    const s = Math.min(bild.width, bild.height);
-    const ziel = Math.min(800, s);
-    canvas.width = canvas.height = ziel;
-    ctx.drawImage(bild, (bild.width - s) / 2, (bild.height - s) / 2, s, s, 0, 0, ziel, ziel);
-  } else {
-    const f = Math.min(1, 1600 / bild.width, 3000 / bild.height);
-    canvas.width = Math.round(bild.width * f);
-    canvas.height = Math.round(bild.height * f);
-    ctx.drawImage(bild, 0, 0, canvas.width, canvas.height);
-  }
+  const s = Math.min(bild.width, bild.height);
+  const ziel = Math.min(800, s);
+  canvas.width = canvas.height = ziel;
+  ctx.drawImage(bild, (bild.width - s) / 2, (bild.height - s) / 2, s, s, 0, 0, ziel, ziel);
   return new Promise((ok, fehler) =>
-    canvas.toBlob((b) => (b ? ok(b) : fehler(new Error("Bild konnte nicht umgewandelt werden."))), "image/jpeg", art === "foto" ? 0.85 : 0.9)
+    canvas.toBlob((b) => (b ? ok(b) : fehler(new Error("Bild konnte nicht umgewandelt werden."))), "image/jpeg", 0.85)
   );
 }
 
@@ -125,16 +122,16 @@ export function KarteBearbeiten({ d, neu }: { d: BearbeitenDaten; neu: boolean }
     });
   }
 
-  function ladeHoch(art: "foto" | "wallpaper", datei: File | undefined) {
+  function ladeHoch(datei: File | undefined) {
     if (!datei) return;
     starte(async () => {
       try {
         if (datei.size > 25 * 1024 * 1024) throw new Error("Die Datei ist größer als 25 MB.");
-        const blob = await verkleinere(datei, art);
-        const pfad = `${art === "foto" ? "fotos" : "wallpaper"}/${d.id}/${Date.now()}.jpg`;
+        const blob = await verkleinere(datei);
+        const pfad = `fotos/${d.id}/${Date.now()}.jpg`;
         const { error } = await createClient().storage.from("visitenkarten").upload(pfad, blob, { contentType: "image/jpeg", upsert: false });
         if (error) throw new Error(`Hochladen fehlgeschlagen: ${error.message}`);
-        setMeldung(await bildAction(d.id, art, pfad));
+        setMeldung(await fotoAction(d.id, pfad));
         router.refresh();
       } catch (e) {
         setMeldung({ fehler: e instanceof Error ? e.message : "Hochladen fehlgeschlagen." });
@@ -142,10 +139,10 @@ export function KarteBearbeiten({ d, neu }: { d: BearbeitenDaten; neu: boolean }
     });
   }
 
-  function entferneBild(art: "foto" | "wallpaper") {
-    if (!window.confirm(art === "foto" ? "Foto entfernen?" : "Wallpaper-Hintergrund entfernen?")) return;
+  function entferneFoto() {
+    if (!window.confirm("Foto entfernen?")) return;
     starte(async () => {
-      setMeldung(await bildAction(d.id, art, null));
+      setMeldung(await fotoAction(d.id, null));
       router.refresh();
     });
   }
@@ -212,14 +209,12 @@ export function KarteBearbeiten({ d, neu }: { d: BearbeitenDaten; neu: boolean }
             <a className="grb-btn grb-btn-quiet" href={`/visitenkarten/karte/${d.id}/qr?format=png`}>
               QR als PNG
             </a>
-            <a className="grb-btn grb-btn-quiet" href={`/visitenkarten/karte/${d.id}/wallpaper`}>
-              Wallpaper (PNG)
+            <a className="grb-btn grb-btn-quiet" href={`/visitenkarten/karte/${d.id}/wallpaper?geraet=iphone`}>
+              Wallpaper iPhone (PNG)
             </a>
-            {b.dunkel && (
-              <a className="grb-btn grb-btn-ghost" href={`/visitenkarten/karte/${d.id}/wallpaper?hell=1`}>
-                Wallpaper hell (Scanner-Test)
-              </a>
-            )}
+            <a className="grb-btn grb-btn-quiet" href={`/visitenkarten/karte/${d.id}/wallpaper?geraet=android`}>
+              Wallpaper Android (PNG)
+            </a>
           </div>
           <p className="vka-hinweis">Der QR-Code enthält {kartenUrl(d.slug, "qr")} – so zählt die Statistik Scans getrennt.</p>
         </section>
@@ -276,40 +271,34 @@ export function KarteBearbeiten({ d, neu }: { d: BearbeitenDaten; neu: boolean }
         </form>
 
         <section className="vka-gruppe" aria-label="Bilder">
-          <p className="vka-legende">Bilder</p>
+          <p className="vka-legende">Foto</p>
           <div className="vka-bild">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {d.fotoUrl ? <img src={d.fotoUrl} alt="Foto" /> : <span className="vka-bild-leer" />}
             <div className="vka-aktionen">
               <label className="grb-btn grb-btn-quiet">
                 {d.fotoUrl ? "Foto ersetzen" : "Foto hochladen"}
-                <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={(e) => ladeHoch("foto", e.target.files?.[0])} disabled={laeuft} />
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={(e) => ladeHoch(e.target.files?.[0])} disabled={laeuft} />
               </label>
               {d.fotoUrl && (
-                <button className="grb-btn grb-btn-ghost" type="button" onClick={() => entferneBild("foto")} disabled={laeuft}>
+                <button className="grb-btn grb-btn-ghost" type="button" onClick={entferneFoto} disabled={laeuft}>
                   Entfernen
                 </button>
               )}
             </div>
           </div>
-          <div className="vka-bild">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {d.wallpaperUrl ? <img src={d.wallpaperUrl} alt="Wallpaper-Hintergrund" /> : <span className="vka-bild-leer" />}
-            <div className="vka-aktionen">
-              <label className="grb-btn grb-btn-quiet">
-                {d.wallpaperUrl ? "Hintergrund ersetzen" : "Wallpaper-Hintergrund hochladen"}
-                <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={(e) => ladeHoch("wallpaper", e.target.files?.[0])} disabled={laeuft} />
-              </label>
-              {d.wallpaperUrl && (
-                <button className="grb-btn grb-btn-ghost" type="button" onClick={() => entferneBild("wallpaper")} disabled={laeuft}>
-                  Entfernen
-                </button>
-              )}
-            </div>
-          </div>
-          <p className="vka-hinweis">Foto wird quadratisch zugeschnitten (800 px). Ohne eigenen Hintergrund nimmt das Wallpaper das Standardbild des Brands.</p>
+          <p className="vka-hinweis">Das Foto wird quadratisch zugeschnitten (800 px).</p>
           {laeuft && <p className="vka-hinweis">Bitte warten …</p>}
         </section>
+
+        <WallpaperWahl
+          karteId={d.id}
+          brand={d.brand}
+          finish={d.wallpaperFinish}
+          hintergrundId={d.wallpaperHintergrundId}
+          bibliothek={d.bibliothek}
+          melde={setMeldung}
+        />
 
         <details className="vka-gruppe">
           <summary className="vka-legende" style={{ cursor: "pointer", minHeight: 44, display: "flex", alignItems: "center" }}>

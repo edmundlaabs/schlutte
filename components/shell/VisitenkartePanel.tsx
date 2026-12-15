@@ -92,8 +92,11 @@ export function VisitenkartePanel({ karten, onClose }: { karten: EigeneKarte[]; 
           <a className="grb-btn grb-btn-quiet" href={`/k/${k.slug}?vorschau=1`} target="_blank" rel="noreferrer">
             Kontaktseite öffnen
           </a>
-          <a className="grb-btn grb-btn-quiet" href={`/visitenkarte/${k.brand}/wallpaper`}>
-            Wallpaper laden
+          <a className="grb-btn grb-btn-quiet" href={`/visitenkarte/${k.brand}/wallpaper?geraet=iphone`}>
+            Wallpaper iPhone
+          </a>
+          <a className="grb-btn grb-btn-quiet" href={`/visitenkarte/${k.brand}/wallpaper?geraet=android`}>
+            Wallpaper Android
           </a>
           <button className="grb-btn grb-btn-quiet" type="button" onClick={kopiere}>
             {kopiert ? "Kopiert" : "Link kopieren"}

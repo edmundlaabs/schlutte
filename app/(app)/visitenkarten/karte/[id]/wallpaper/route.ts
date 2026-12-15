@@ -1,6 +1,8 @@
 import { requireAdmin } from "@/lib/auth/admin-guard";
-import { ladeFotoAdmin, ladeKarte } from "@/lib/data/visitenkarten";
-import { bildTyp } from "@/lib/data/visitenkarten-public";
+import { ladeKarte } from "@/lib/data/visitenkarten";
+import { wallpaperHintergrund } from "@/lib/data/visitenkarten-wallpaper";
+import { createClient } from "@/lib/supabase/server";
+import { isGeraet } from "@/lib/visitenkarten/finishes";
 import { wallpaperBild } from "@/lib/visitenkarten/wallpaper-bild";
 import { wallpaperDateiname } from "@/lib/visitenkarten/wallpaper-layout";
 
@@ -8,8 +10,8 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /**
- * QR-Wallpaper BF2 (PNG 1290 × 2796) – nur Admin.
- * ?hell=1   Variante mit hellem Schleier (Scanner-Test für dunkle Brands)
+ * QR-Wallpaper B2.3 (PNG) – nur Admin.
+ * ?geraet=iphone (1290 × 2796, Standard) | android (1440 × 3200)
  * ?inline=1 für die Vorschau im Admin statt Download
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -22,18 +24,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const r = await ladeKarte(id).catch(() => null);
   if (!r) return new Response("Nicht gefunden", { status: 404 });
   const q = new URL(req.url).searchParams;
-  const hell = q.get("hell") === "1";
+  const g = q.get("geraet");
+  const geraet = isGeraet(g) ? g : "iphone";
 
-  let hintergrund: { bytes: Uint8Array; typ: string } | null = null;
-  if (r.karte.wallpaperPfad) {
-    const bytes = await ladeFotoAdmin(r.karte.wallpaperPfad);
-    const typ = bytes ? bildTyp(bytes) : null;
-    // Satori liest JPEG und PNG; WebP wird beim Hochladen bereits in JPEG umgewandelt.
-    if (bytes && (typ === "image/jpeg" || typ === "image/png")) hintergrund = { bytes, typ };
-  }
-
-  const datei = wallpaperDateiname(r.karte.slug, hell);
+  const datei = wallpaperDateiname(r.karte.slug, geraet);
   try {
+    const hintergrund = await wallpaperHintergrund(await createClient(), {
+      brand: r.karte.brand,
+      finish: r.karte.wallpaperFinish,
+      hintergrundId: r.karte.wallpaperHintergrundId,
+    });
     return await wallpaperBild(
       {
         brand: r.karte.brand,
@@ -42,9 +42,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         nachname: r.inhaber.nachname,
         position: r.karte.position,
         hintergrund,
+        geraet,
       },
       {
-        hell,
         headers: {
           "Content-Disposition": `${q.get("inline") === "1" ? "inline" : "attachment"}; filename="${datei}"`,
           "Cache-Control": "private, no-store",

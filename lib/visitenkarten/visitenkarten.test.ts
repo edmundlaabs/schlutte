@@ -271,21 +271,76 @@ test("Brand-Links: feste Profile als Standard, eigene Links haben Vorrang", () =
   }
 });
 
-test("Wallpaper BF2: QR 640 px inkl. Ruhezone, Module bündig bei x = 96, Farben je Brand", async () => {
-  const { WALLPAPER, wallpaperQr, wallpaperFarben, nameGroesse, logoEinfaerben, rgba } = await import("./wallpaper-layout.ts");
-  const qr = wallpaperQr("max-mustermann-hoellental", "#F0F0F0");
+test("Wallpaper B2.3: QR 640 px inkl. Ruhezone, Module bündig bei x = 96, freie Zonen", async () => {
+  const { WALLPAPER, masse, wallpaperQr, nameGroesse, logoEinfaerben, kurzadresse, wallpaperDateiname } = await import("./wallpaper-layout.ts");
+  const qr = wallpaperQr("max-mustermann-hoellental", "#FFFFFF");
   assert.equal(Math.round(qr.modulGroesse * (qr.module + 8)), WALLPAPER.qrGroesse);
   assert.equal(Math.round(qr.links + 4 * qr.modulGroesse), WALLPAPER.rand);
-  assert.ok(!qr.svg.includes("<rect"), "freistehend: kein heller Hintergrund");
-  assert.ok(WALLPAPER.qrOben > WALLPAPER.freiObenBis && WALLPAPER.fussOben + WALLPAPER.logoHoehe < WALLPAPER.freiUntenAb);
-  const h = BRANDS.hoellental;
-  assert.deepEqual(wallpaperFarben(h), { schleier: "#080808", text: "#F0F0F0", text2: "#D0D0D0", grund: "#080808" });
-  assert.equal(wallpaperFarben(h, true).schleier, "#F0F0F0");
-  assert.equal(wallpaperFarben(h, true).text, "#080808");
-  assert.equal(nameGroesse("Max", "Muster"), 140);
+  assert.ok(!qr.svg.includes("<rect"), "freistehend: keine Fläche hinter dem Code");
+  assert.ok(qr.svg.includes('fill="#FFFFFF"'));
+  // Name (bis 140 px, zweizeilig) endet über dem QR-Code; Logo unter der freien Zone oben; Adresse über der freien Zone unten.
+  const nameEnde = WALLPAPER.overlineOben + WALLPAPER.overline * WALLPAPER.overlineZeile + WALLPAPER.nameAbstand + 2 * WALLPAPER.name * WALLPAPER.nameZeile;
+  assert.ok(nameEnde < WALLPAPER.qrOben, `Name endet bei ${nameEnde}`);
+  assert.ok(WALLPAPER.logoOben > WALLPAPER.freiObenBis);
+  assert.ok(WALLPAPER.qrOben + WALLPAPER.qrGroesse < WALLPAPER.adresseOben);
+  assert.ok(WALLPAPER.adresseOben + WALLPAPER.adresse * 1.2 < WALLPAPER.freiUntenAb);
+  // Android: proportional zur Breite, alles bleibt über der freien Zone unten.
+  const a = masse("android");
+  assert.equal(a.breite, 1440);
+  assert.equal(a.hoehe, 3200);
+  assert.ok(Math.abs(a.rand - 96 * (1440 / 1290)) < 1e-9);
+  assert.ok(a.adresseOben + a.adresse * 1.2 < a.freiUntenAb && a.freiUntenAb < a.hoehe);
+  const qa = wallpaperQr("max-mustermann-hoellental", "#080808", a.qrGroesse, a.rand);
+  assert.ok(Math.abs(qa.links + 4 * qa.modulGroesse - a.rand) < 1e-9);
+  assert.equal(masse("iphone").rand, 96);
+  assert.equal(nameGroesse("Max", "Mustermann"), 140);
   assert.ok(nameGroesse("Maximiliane", "Schwarzenbach-Oberholzer") < 100);
-  assert.equal(logoEinfaerben('<rect fill="#fff"/><style>.a{fill:#fff;}</style>', "#080808"), '<rect fill="#080808"/><style>.a{fill:#080808;}</style>');
-  assert.equal(rgba("#080808", 0.92), "rgba(8, 8, 8, 0.92)");
+  assert.equal(logoEinfaerben('<svg fill="#FFFFFF"><rect fill="#fff"/></svg>', "#080808"), '<svg fill="#080808"><rect fill="#080808"/></svg>');
+  assert.equal(kurzadresse(BRANDS.hoellental), "Tüchlinger Weg 1, 79400 Kandern");
+  assert.equal(kurzadresse(BRANDS.grabner_projects), "Basel");
+  assert.equal(wallpaperDateiname("max-mustermann-hoellental", "android"), "wallpaper-max-mustermann-hoellental-android.png");
+});
+
+test("Wallpaper B2.3: Kontrast – immer die bessere von fast schwarz und weiß", async () => {
+  const { besteFarbe, kontrast, luminanz, DUNKEL, HELL } = await import("./wallpaper-layout.ts");
+  assert.equal(besteFarbe(luminanz("#FFFFFF")), DUNKEL);
+  assert.equal(besteFarbe(luminanz("#000000")), HELL);
+  assert.equal(besteFarbe(luminanz("#9E9D9D")), DUNKEL);
+  assert.equal(besteFarbe(luminanz("#343331")), HELL);
+  assert.ok(Math.abs(kontrast(luminanz("#FFFFFF"), luminanz("#000000")) - 21) < 1e-9);
+});
+
+test("Finishes: sieben aus finishes.json, Farben mit bestem Kontrast, Dateien vorhanden", async () => {
+  const { FINISHES, FINISH_KEYS, STANDARD_FINISH, finish, isFinishKey } = await import("./finishes.ts");
+  const { besteFarbe, kontrast, luminanz } = await import("./wallpaper-layout.ts");
+  assert.deepEqual(FINISHES.map((f) => f.id), [...FINISH_KEYS]);
+  assert.equal(STANDARD_FINISH, "shadow");
+  assert.equal(finish("shadow").hex, "#343331");
+  assert.ok(!isFinishKey("anthrazit"));
+  for (const f of FINISHES) {
+    // Schrift/QR laut finishes.json = die Farbe mit dem besseren Kontrast zur Lackfläche, mindestens 4,5 : 1.
+    assert.equal(f.text.toUpperCase(), besteFarbe(luminanz(f.hex)), `${f.id}: Schriftfarbe`);
+    assert.ok(kontrast(luminanz(f.hex), luminanz(f.text)) >= 4.5, `${f.id}: Kontrast`);
+    assert.ok(f.logo.endsWith(f.text.toUpperCase() === "#FFFFFF" ? "weiss.svg" : "schwarz.svg"), `${f.id}: Logo`);
+    for (const pfad of [f.textur.iphone, f.textur.android, f.logo]) {
+      assert.ok(readFileSync(new URL(`../../public${pfad}`, import.meta.url)).length > 0, pfad);
+    }
+  }
+  // Datenbank erlaubt genau diese Finishes.
+  const sql = readFileSync(new URL("../../supabase/migrations/20261215_visitenkarten_finish.sql", import.meta.url), "utf8");
+  assert.ok(sql.includes(`check (wallpaper_finish in (${FINISH_KEYS.map((k) => `'${k}'`).join(", ")}))`));
+  assert.ok(sql.includes("default 'shadow'"));
+});
+
+test("Migration 1.22: Bibliothek nur CEO/Admin, nichts öffentlich", () => {
+  const sql = readFileSync(new URL("../../supabase/migrations/20261215_visitenkarten_finish.sql", import.meta.url), "utf8");
+  assert.ok(sql.includes("alter table public.visitenkarten_hintergruende enable row level security"));
+  assert.ok(sql.includes("using ((select public.app_role()) in ('ceo', 'admin'))"));
+  assert.ok(sql.includes("revoke all on public.visitenkarten_hintergruende from anon"));
+  assert.ok(!/drop\s+column\s+wallpaper_bg_path/i.test(sql.split("-- ─── Rollback")[0]), "rein additiv");
+  const alt = readFileSync(new URL("../../supabase/migrations/20261214_visitenkarten.sql", import.meta.url), "utf8");
+  const oeffentlich = alt.slice(alt.indexOf("function public.visitenkarte_public"), alt.indexOf("function public.visitenkarte_event"));
+  assert.ok(!/wallpaper/.test(oeffentlich), "öffentliche Funktion liefert keine Wallpaper-Felder");
 });
 
 test("grabner projects: Ort Basel ohne Straße – Adresse in vCard, aber keine Route", () => {

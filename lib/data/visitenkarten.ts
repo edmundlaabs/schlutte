@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { BRAND_KEYS, isBrandKey, type BrandKey } from "@/lib/visitenkarten/brands";
+import { STANDARD_FINISH, isFinishKey, type FinishKey } from "@/lib/visitenkarten/finishes";
 import { leseLinks, type KartenLink } from "@/lib/visitenkarten/links";
 import { basisSlug, freierSlug, istSlug } from "@/lib/visitenkarten/slug";
 import type { EventTyp } from "@/lib/visitenkarten/zaehlung";
@@ -33,7 +34,10 @@ export type Karte = {
   website: string | null;
   links: KartenLink[];
   fotoPfad: string | null;
-  wallpaperPfad: string | null;
+  /** höllental-Finish des Wallpapers (Standard shadow) */
+  wallpaperFinish: FinishKey;
+  /** Gewähltes Bild aus der Hintergrund-Bibliothek; ersetzt das Finish */
+  wallpaperHintergrundId: string | null;
   aktiv: boolean;
   erstellt: string;
   geaendert: string;
@@ -43,7 +47,7 @@ export type InhaberMitKarten = Inhaber & { karten: Karte[] };
 
 const INHABER_SPALTEN = "id, first_name, last_name, is_external, employee_id, notes, einwilligung_am";
 const KARTEN_SPALTEN =
-  "id, holder_id, brand, slug, position, phone, mobile, email, website, links, photo_path, wallpaper_bg_path, is_active, created_at, updated_at";
+  "id, holder_id, brand, slug, position, phone, mobile, email, website, links, photo_path, wallpaper_finish, wallpaper_hintergrund_id, is_active, created_at, updated_at";
 
 type InhaberRow = {
   id: string;
@@ -66,7 +70,8 @@ type KartenRow = {
   website: string | null;
   links: unknown;
   photo_path: string | null;
-  wallpaper_bg_path: string | null;
+  wallpaper_finish: string;
+  wallpaper_hintergrund_id: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -97,7 +102,8 @@ function zuKarte(r: KartenRow): Karte {
     website: r.website,
     links: leseLinks(r.links),
     fotoPfad: r.photo_path,
-    wallpaperPfad: r.wallpaper_bg_path,
+    wallpaperFinish: isFinishKey(r.wallpaper_finish) ? r.wallpaper_finish : STANDARD_FINISH,
+    wallpaperHintergrundId: r.wallpaper_hintergrund_id,
     aktiv: r.is_active,
     erstellt: r.created_at,
     geaendert: r.updated_at,
@@ -287,11 +293,60 @@ export async function speichereKarte(id: string, felder: KartenFelder): Promise<
   if (error) throw new Error(meldung(error, "Karte konnte nicht gespeichert werden."));
 }
 
-export async function setzeBild(id: string, art: "foto" | "wallpaper", pfad: string | null): Promise<void> {
+export async function setzeFoto(id: string, pfad: string | null): Promise<void> {
   const supabase = await createClient();
-  const spalte = art === "foto" ? "photo_path" : "wallpaper_bg_path";
-  const { error } = await supabase.from("visitenkarten").update({ [spalte]: pfad }).eq("id", id);
+  const { error } = await supabase.from("visitenkarten").update({ photo_path: pfad }).eq("id", id);
   if (error) throw new Error(meldung(error, "Bild konnte nicht gespeichert werden."));
+}
+
+/** Wallpaper-Hintergrund der Karte: Finish (höllental) und/oder Bild aus der Bibliothek (null = keins). */
+export async function setzeWallpaper(id: string, w: { finish?: FinishKey; hintergrundId: string | null }): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("visitenkarten")
+    .update({ wallpaper_hintergrund_id: w.hintergrundId, ...(w.finish ? { wallpaper_finish: w.finish } : {}) })
+    .eq("id", id);
+  if (error) throw new Error(meldung(error, "Wallpaper konnte nicht gespeichert werden."));
+}
+
+// ─── Hintergrund-Bibliothek (nur CEO/Admin lädt hoch, alle Karten können wählen) ──
+
+export type Hintergrund = { id: string; name: string; pfad: string; erstellt: string };
+
+export async function ladeHintergruende(): Promise<Hintergrund[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("visitenkarten_hintergruende").select("id, name, pfad, created_at").order("created_at", { ascending: false });
+  if (error) throw new Error(meldung(error, "Hintergründe konnten nicht geladen werden."));
+  return ((data ?? []) as { id: string; name: string; pfad: string; created_at: string }[]).map((r) => ({
+    id: r.id,
+    name: r.name,
+    pfad: r.pfad,
+    erstellt: r.created_at,
+  }));
+}
+
+export async function legeHintergrundAn(name: string, pfad: string, von: string | null): Promise<string> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("visitenkarten_hintergruende")
+    .insert({ name, pfad, erstellt_von: von })
+    .select("id")
+    .single();
+  if (error) throw new Error(meldung(error, "Hintergrund konnte nicht gespeichert werden."));
+  return (data as { id: string }).id;
+}
+
+/** Löscht den Eintrag und die Datei; Karten mit diesem Bild fallen auf ihr Finish bzw. die Brand-Farbe zurück. */
+export async function loescheHintergrund(id: string): Promise<void> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("visitenkarten_hintergruende").delete().eq("id", id).select("pfad").maybeSingle();
+  if (error) throw new Error(meldung(error, "Hintergrund konnte nicht gelöscht werden."));
+  const pfad = (data as { pfad: string } | null)?.pfad;
+  if (pfad) {
+    // Die Datei nur löschen, wenn keine alte Karte sie noch als eigenen Hintergrund führt (Übernahme aus 1.21).
+    const { count } = await supabase.from("visitenkarten").select("id", { count: "exact", head: true }).eq("wallpaper_bg_path", pfad);
+    if (!count) await supabase.storage.from("visitenkarten").remove([pfad]);
+  }
 }
 
 export async function entferneDatei(pfad: string): Promise<void> {

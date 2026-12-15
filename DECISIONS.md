@@ -491,3 +491,13 @@ Auftrag: digitale Visitenkarten je Brand (höllental, Grabner Design, grabner pr
 - **Slug fest per Trigger**; Ausnahme nur über `visitenkarte_slug_aendern()` (setzt eine Transaktionsvariable).
 - **Schriften nach CI:** höllental = PP Neue Montreal, Grabner Design / grabner projects = IBM Plex. PP Neue Montreal ist lizenziert und das Repo öffentlich → die Dateien (Book, Medium als WOFF) liegen im privaten Bucket `visitenkarten/schriften/`, nicht im Repo. Ausgeliefert über `/k/schrift/<datei>` (feste Liste, ohne CORS, `Cross-Origin-Resource-Policy: same-origin`) und serverseitig fürs Wallpaper (Fallback Plex, falls der Speicher nicht antwortet).
 - **Migration** über die Supabase-Verbindung eingespielt (14.12.2026), vorher mit PGlite geprüft.
+
+## 2026-12-15 – Visitenkarten, Wallpaper B2.3 (1.22.0)
+
+- **B2.3 „Lack vollflächig“ statt BF2:** Lacktextur randlos, kein Schleier. Grafiken und `finishes.json` aus dem Paket „hoellental-wallpaper-grafiken“ liegen unter `public/visitenkarten/hoellental/` (ohne Vorschau-Renderings und ohne Schrift).
+- **Schrift Book 400** für Name und Overline (Eddy, 15.12.): Light gibt es im Design-System nicht; die Referenz-Renderings zeigen Thin als Notlösung.
+- **Keine URL auf dem Wallpaper** (Eddy): unten steht nur die Kurzadresse des Brands.
+- **Hintergrund-Bibliothek statt eigenem Bild je Karte** (Eddy): nur CEO/Admin laden hoch, alle Karten können wählen. Die bisherigen eigenen Hintergründe wurden per Migration übernommen; `wallpaper_bg_path` bleibt bis nach dem Live-Gang stehen (der alte Code liest sie) und wird danach entfernt.
+- **Immer freistehender QR-Code, immer bester Kontrast** (Eddy): keine helle Fläche, kein Schalter. Finish → Farben aus `finishes.json`; Bild → gemessen (mittlere Leuchtdichte im Bereich hinter Text und Code), fast schwarz oder weiß je nach höherem Kontrast. Die weißen (invertierten) Codes liest BarcodeDetector direkt.
+- **Android 1440 × 3200** proportional zur Breite (Faktor 1,116); die zusätzliche Höhe bleibt unten frei.
+- **`sharp` als direkte Abhängigkeit** (vorher nur über Next): Zuschnitt der Bibliotheksbilder auf die Gerätegröße und Helligkeitsmessung.
