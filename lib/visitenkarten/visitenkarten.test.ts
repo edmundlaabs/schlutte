@@ -350,3 +350,11 @@ test("grabner projects: Ort Basel ohne Straße – Adresse in vCard, aber keine 
   const v = baueVCard({ vorname: "A", nachname: "B", kartenUrl: "https://x.de/k/a", brand: b });
   assert.ok(v.includes("ADR;TYPE=WORK;CHARSET=UTF-8:;;;Basel;;;Schweiz"));
 });
+
+test("Migration 1.22.1: entfernt nur die alte Spalte wallpaper_bg_path, erst nach Prüfung der Übernahme", () => {
+  const sql = readFileSync(new URL("../../supabase/migrations/20261216_visitenkarten_bg_path_weg.sql", import.meta.url), "utf8");
+  const aktiv = sql.split("-- ─── Rollback")[0].replace(/--.*$/gm, "");
+  assert.equal((aktiv.match(/\bdrop\b/gi) ?? []).length, 1, "genau ein drop");
+  assert.ok(/alter table public\.visitenkarten drop column if exists wallpaper_bg_path/i.test(aktiv));
+  assert.ok(aktiv.indexOf("raise exception") < aktiv.indexOf("drop column"), "Prüfung vor dem Löschen");
+});

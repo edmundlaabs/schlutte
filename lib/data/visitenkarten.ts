@@ -342,11 +342,7 @@ export async function loescheHintergrund(id: string): Promise<void> {
   const { data, error } = await supabase.from("visitenkarten_hintergruende").delete().eq("id", id).select("pfad").maybeSingle();
   if (error) throw new Error(meldung(error, "Hintergrund konnte nicht gelöscht werden."));
   const pfad = (data as { pfad: string } | null)?.pfad;
-  if (pfad) {
-    // Die Datei nur löschen, wenn keine alte Karte sie noch als eigenen Hintergrund führt (Übernahme aus 1.21).
-    const { count } = await supabase.from("visitenkarten").select("id", { count: "exact", head: true }).eq("wallpaper_bg_path", pfad);
-    if (!count) await supabase.storage.from("visitenkarten").remove([pfad]);
-  }
+  if (pfad) await supabase.storage.from("visitenkarten").remove([pfad]);
 }
 
 export async function entferneDatei(pfad: string): Promise<void> {
