@@ -31,6 +31,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.22.1",
+    date: "15.12.2026",
+    changes: ["Visitenkarten: alte Spalte für eigene Wallpaper-Hintergründe entfernt (seit 1.22.0 über die Hintergrund-Bibliothek)."],
+    // Reine Technik; für Mitarbeiter ändert sich nichts.
+    mail: [],
+  },
+  {
     version: "1.22.0",
     date: "15.12.2026",
     changes: [
