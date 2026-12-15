@@ -155,6 +155,8 @@
   --gd-brass:      #A6824A;   /* brushed brass — single brand accent */
   --gd-brass-light:#C9A86A;   /* light brass — hover / highlight */
   --gd-brass-soft: #E8D5A8;   /* brass tint — subtle backgrounds */
+  --gd-sage:       #8FB38A;   /* sage — Polarlicht im Onboarding-Intro (Grabner Spirit) */
+  --gd-sage-deep:  #6E9C8E;   /* deep sage / teal — Polarlicht im Onboarding-Intro */
 
   /* ---------- COLOR — Semantic (use sparingly; brand stays neutral) ---------- */
   --gd-success:    #6B7A5A;   /* moss / sage */
