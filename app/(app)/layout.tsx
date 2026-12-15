@@ -6,8 +6,10 @@ import { appAccessOf } from "@/lib/auth/app-access";
 import { hasAdminRights } from "@/lib/auth/app-role";
 import { getCurrentUserContext, roleLabel } from "@/lib/auth/roles";
 import { getInboxCounts } from "@/lib/data/inbox-counts";
+import { ladeBestaetigungen } from "@/lib/data/onboarding";
 import { getReleasePopup } from "@/lib/data/release-notes";
 import { ladeEigeneKarten } from "@/lib/data/visitenkarten-eigene";
+import { mussZumOnboarding, onboardingStatus } from "@/lib/onboarding";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +17,21 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login");
+
+  // Onboarding-Pflicht zuerst: Wer noch nicht abgeschlossen hat, sieht nichts von der Schlutte.
+  // Admin/CEO nie; fehlt die Tabelle (Migration) oder klemmt die Abfrage, wird niemand gesperrt.
+  const onboarding = await ladeBestaetigungen(ctx.employee?.id);
+  const onboardingStand = onboardingStatus({ role: ctx.role, bestaetigungen: onboarding.liste });
+  if (
+    mussZumOnboarding({
+      role: ctx.role,
+      hatMitarbeiter: !!ctx.employee,
+      verfuegbar: onboarding.verfuegbar,
+      status: onboardingStand,
+    })
+  ) {
+    redirect("/willkommen");
+  }
 
   const [counts, release, karten] = await Promise.all([
     getInboxCounts(),
