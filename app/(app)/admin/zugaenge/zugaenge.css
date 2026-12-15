@@ -1,13 +1,98 @@
-/* Zugänge-Matrix (/mitarbeiter/zugaenge) */
-.zg-scroll { overflow-x: auto; border: 1px solid var(--border-strong); }
+/* Zugänge-Matrix (/admin/zugaenge) */
+
+/* Scrollt in beide Richtungen in sich, damit Kopfzeile (oben) und Namensspalte (links) stehen bleiben. */
+.zg-scroll {
+  overflow: auto;
+  max-height: max(360px, calc(100dvh - 150px));
+  border: 1px solid var(--border-strong);
+}
 .zg-table { border-collapse: separate; border-spacing: 0; width: 100%; font-family: var(--font-sans); font-size: 13px; }
 .zg-table th, .zg-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--bg); }
-.zg-table th { text-align: center; font-weight: 500; vertical-align: bottom; }
-.zg-col { min-width: 110px; }
+.zg-table th { font-weight: 500; }
+
+/* Kopfzeile */
+.zg-table thead th {
+  position: sticky; top: 0; z-index: 2;
+  text-align: center; vertical-align: bottom;
+  border-bottom: 1px solid var(--fg);
+}
+.zg-col { min-width: 104px; }
+
+/* Namensspalte */
+.zg-sticky {
+  position: sticky; left: 0; z-index: 1;
+  text-align: left !important; min-width: 210px;
+  border-right: 1px solid var(--border-strong);
+}
+.zg-table thead th.zg-corner { left: 0; z-index: 3; }
+.zg-name { display: flex; align-items: baseline; gap: 8px; }
+.zg-ini { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.12em; color: var(--accent); min-width: 2.6em; }
+.zg-sub { font-size: 11px; color: var(--fg-subtle); font-weight: 400; margin-top: 2px; }
+.zg-row .zg-sub { padding-left: calc(2.6em * 12 / 11 + 8px); }
+
+/* Gruppen-Überschrift (CEO und Admin / Mitarbeiter) */
+.zg-group th, .zg-group td {
+  background: var(--bg-alt);
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-strong);
+  padding-top: 8px; padding-bottom: 8px;
+}
+.zg-group th {
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--fg); font-weight: 600; white-space: nowrap;
+}
+.zg-count { color: var(--fg-subtle); font-weight: 400; margin-left: 6px; }
+
+/* Zeilen: Hover hilft beim Lesen über die Breite */
+.zg-row:hover > * { background: var(--bg-alt); }
+
+/* Haken in Hintergrundfarbe (hell auf dunklem Feld, im Dark-Theme umgekehrt) */
+.zg-scroll, .zg-legend { --zg-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] .zg-scroll, :root[data-theme="dark"] .zg-legend,
+.theme-dark .zg-scroll, .theme-dark .zg-legend {
+  --zg-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Zellen: Ja = gefülltes Feld mit Haken, Nein = leeres Feld, immer = gedämpft */
 .zg-cell { text-align: center; }
-.zg-cell input { width: 18px; height: 18px; cursor: pointer; accent-color: var(--fg); }
-.zg-cell input:disabled { cursor: not-allowed; }
-.zg-sticky { position: sticky; left: 0; z-index: 1; text-align: left !important; min-width: 200px; border-right: 1px solid var(--border-strong); }
-.zg-ini { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.12em; color: var(--accent); margin-right: 6px; }
-.zg-sub { font-size: 11px; color: var(--fg-subtle); font-weight: 400; }
+.zg-box, .zg-mark {
+  appearance: none; -webkit-appearance: none;
+  display: inline-block; vertical-align: middle;
+  width: 20px; height: 20px; margin: 0;
+  border: 1.5px solid var(--border-strong); border-radius: 3px;
+  background: var(--bg) center / 14px 14px no-repeat;
+}
+.zg-box { cursor: pointer; transition: background-color 0.12s, border-color 0.12s; }
+.zg-box:hover:not(:disabled) { border-color: var(--fg); }
+.zg-box:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.zg-box:checked, .zg-mark-on {
+  background-color: var(--fg); border-color: var(--fg);
+  background-image: var(--zg-check);
+}
+.zg-box:disabled, .zg-mark-fix {
+  cursor: not-allowed;
+  background-color: var(--bg-alt); border-color: var(--border); border-style: dashed;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Legende */
+.zg-legend {
+  list-style: none; display: flex; flex-wrap: wrap; gap: 6px 20px;
+  margin: 0 0 14px; padding: 0;
+  font-family: var(--font-sans); font-size: 12px; color: var(--fg-muted);
+}
+.zg-legend li { display: inline-flex; align-items: center; gap: 8px; }
+.zg-legend .zg-mark { width: 16px; height: 16px; background-size: 12px 12px; }
+
 .zg-link { background: none; border: 0; padding: 4px 0 0; cursor: pointer; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-muted); text-decoration: underline; }
+
+/* Mobil: schmalere Namensspalte (Kürzel über dem Namen), damit mehr Apps sichtbar sind */
+@media (max-width: 640px) {
+  .zg-scroll { max-height: max(320px, calc(100dvh - 210px)); }
+  .zg-group th { letter-spacing: 0.1em; }
+  .zg-sticky { min-width: 0; width: 118px; max-width: 118px; }
+  .zg-name { flex-direction: column; gap: 0; }
+  .zg-row .zg-sub { padding-left: 0; }
+  .zg-col { min-width: 76px; }
+  .zg-table th, .zg-table td { padding: 8px; }
+}
