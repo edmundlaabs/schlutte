@@ -70,7 +70,8 @@ export type AbschlussFolie = {
 
 export type OnboardingFolie = Folie | DosDontsFolie | SpiritFolie | BestaetigungFolie | AbschlussFolie;
 
-export type KapitelId = "firma" | "regeln" | "bereich" | "schlutte";
+/** Kapitel des Pflichtdurchlaufs: 1 Für alle, 2 Mein Bereich, 3 Die Schlutte. */
+export type KapitelId = "alle" | "bereich" | "schlutte";
 
 export type Kapitel = {
   id: KapitelId;
@@ -78,6 +79,9 @@ export type Kapitel = {
   titel: string;
   folien: OnboardingFolie[];
 };
+
+/** Abschnitte zum erneuten Ansehen im Konto (ohne Bestätigung). */
+export type Abschnitt = { id: string; titel: string; beschreibung: string; folien: OnboardingFolie[] };
 
 /** Teile einer Bestätigung (onboarding_bestaetigungen.teil). */
 export type BestaetigungsTeil = "regeln" | "abschluss" | "neuerung";
