@@ -269,3 +269,20 @@ test("Brand-Links: feste Profile als Standard, eigene Links haben Vorrang", () =
     assert.ok(!/#1d1d1b|fill="#000|rotate\(/i.test(svg), `${k}: Logo weiß und ungedreht`);
   }
 });
+
+test("Wallpaper BF2: QR 640 px inkl. Ruhezone, Module bündig bei x = 96, Farben je Brand", async () => {
+  const { WALLPAPER, wallpaperQr, wallpaperFarben, nameGroesse, logoEinfaerben, rgba } = await import("./wallpaper-layout.ts");
+  const qr = wallpaperQr("max-mustermann-hoellental", "#F0F0F0");
+  assert.equal(Math.round(qr.modulGroesse * (qr.module + 8)), WALLPAPER.qrGroesse);
+  assert.equal(Math.round(qr.links + 4 * qr.modulGroesse), WALLPAPER.rand);
+  assert.ok(!qr.svg.includes("<rect"), "freistehend: kein heller Hintergrund");
+  assert.ok(WALLPAPER.qrOben > WALLPAPER.freiObenBis && WALLPAPER.fussOben + WALLPAPER.logoHoehe < WALLPAPER.freiUntenAb);
+  const h = BRANDS.hoellental;
+  assert.deepEqual(wallpaperFarben(h), { schleier: "#080808", text: "#F0F0F0", text2: "#D0D0D0", grund: "#080808" });
+  assert.equal(wallpaperFarben(h, true).schleier, "#F0F0F0");
+  assert.equal(wallpaperFarben(h, true).text, "#080808");
+  assert.equal(nameGroesse("Max", "Muster"), 140);
+  assert.ok(nameGroesse("Maximiliane", "Schwarzenbach-Oberholzer") < 100);
+  assert.equal(logoEinfaerben('<rect fill="#fff"/><style>.a{fill:#fff;}</style>', "#080808"), '<rect fill="#080808"/><style>.a{fill:#080808;}</style>');
+  assert.equal(rgba("#080808", 0.92), "rgba(8, 8, 8, 0.92)");
+});

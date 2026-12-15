@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { BRANDS, type BrandKey } from "@/lib/visitenkarten/brands";
 import { linkVon, type KartenLink } from "@/lib/visitenkarten/links";
 import { istSlug } from "@/lib/visitenkarten/slug";
-import { kartenUrl } from "@/lib/visitenkarten/url";
+import { NFC_AKTIV, kartenUrl } from "@/lib/visitenkarten/url";
 import { Vorschau } from "@/components/visitenkarten/Vorschau";
 import { KartenFelder, leseLinksAusState, type FelderState } from "@/components/visitenkarten/KartenFelder";
 
@@ -24,6 +24,8 @@ export type BearbeitenDaten = {
   links: KartenLink[];
   fotoUrl: string | null;
   wallpaperUrl: string | null;
+  /** Zeitstempel der letzten Änderung (frische Wallpaper-Vorschau) */
+  stand: string;
   inhaber: {
     vorname: string;
     nachname: string;
@@ -185,9 +187,11 @@ export function KarteBearbeiten({ d, neu }: { d: BearbeitenDaten; neu: boolean }
             <button className="grb-btn" type="button" onClick={() => kopiere(link, "link")}>
               {kopiert === "link" ? "Kopiert" : "Link kopieren"}
             </button>
-            <button className="grb-btn" type="button" onClick={() => kopiere(nfc, "nfc")}>
-              {kopiert === "nfc" ? "Kopiert" : "NFC-Adresse kopieren"}
-            </button>
+            {NFC_AKTIV && (
+              <button className="grb-btn" type="button" onClick={() => kopiere(nfc, "nfc")}>
+                {kopiert === "nfc" ? "Kopiert" : "NFC-Adresse kopieren"}
+              </button>
+            )}
             {d.aktiv && (
               <a className="grb-btn" href={`/k/${d.slug}?vorschau=1`} target="_blank" rel="noreferrer">
                 Kontaktseite öffnen
@@ -208,9 +212,14 @@ export function KarteBearbeiten({ d, neu }: { d: BearbeitenDaten; neu: boolean }
             <a className="grb-btn" href={`/visitenkarten/karte/${d.id}/qr?format=png`}>
               QR als PNG
             </a>
-            <button className="grb-btn" type="button" disabled title="Folgt in Phase 2">
-              Wallpaper (Phase 2)
-            </button>
+            <a className="grb-btn" href={`/visitenkarten/karte/${d.id}/wallpaper`}>
+              Wallpaper (PNG)
+            </a>
+            {b.dunkel && (
+              <a className="grb-btn grb-btn-ghost" href={`/visitenkarten/karte/${d.id}/wallpaper?hell=1`}>
+                Wallpaper hell (Scanner-Test)
+              </a>
+            )}
           </div>
           <p className="vka-hinweis">Der QR-Code enthält {kartenUrl(d.slug, "qr")} – so zählt die Statistik Scans getrennt.</p>
         </section>
@@ -339,6 +348,7 @@ export function KarteBearbeiten({ d, neu }: { d: BearbeitenDaten; neu: boolean }
           links: leseLinksAusState(felder),
         }}
         fotoUrl={d.fotoUrl}
+        wallpaperSrc={`/visitenkarten/karte/${d.id}/wallpaper?inline=1&v=${encodeURIComponent(d.stand)}`}
       />
     </div>
   );

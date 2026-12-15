@@ -65,6 +65,7 @@ export default async function KarteSeite({
           links: k.links,
           fotoUrl,
           wallpaperUrl,
+          stand: k.geaendert,
           inhaber: {
             vorname: i.vorname,
             nachname: i.nachname,

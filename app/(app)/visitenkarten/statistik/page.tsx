@@ -3,6 +3,7 @@ import { ladeAlleInhaber, ladeStatistik } from "@/lib/data/visitenkarten";
 import { BRAND_KEYS, BRANDS, isBrandKey } from "@/lib/visitenkarten/brands";
 import { buendle, werteAus, type KartenInfo, type Summen } from "@/lib/visitenkarten/statistik";
 import { WALLET_AKTIV } from "@/lib/visitenkarten/wallet";
+import { NFC_AKTIV } from "@/lib/visitenkarten/url";
 import { VerlaufDiagramm } from "@/components/visitenkarten/VerlaufDiagramm";
 
 export const dynamic = "force-dynamic";
@@ -14,11 +15,13 @@ const ZEITRAEUME = [
   { tage: 365, label: "12 Monate" },
 ];
 
-const QUELLEN = [
+// Farbe folgt der Quelle, nicht dem Rang (NFC zurückgestellt → ausgeblendet, Farben bleiben fest).
+const ALLE_QUELLEN = [
   { key: "qr", label: "QR-Code", farbe: "var(--vka-serie-1)" },
   { key: "nfc", label: "NFC-Karte", farbe: "var(--vka-serie-2)" },
   { key: "link", label: "Link", farbe: "var(--vka-serie-3)" },
 ] as const;
+const QUELLEN = ALLE_QUELLEN.filter((q) => NFC_AKTIV || q.key !== "nfc");
 
 function heuteBerlin(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
@@ -39,7 +42,7 @@ function Quellen({ s }: { s: Summen }) {
   return (
     <>
       <td className="vka-zahl">{zahl(s.quelle.qr)}</td>
-      <td className="vka-zahl">{zahl(s.quelle.nfc)}</td>
+      {NFC_AKTIV && <td className="vka-zahl">{zahl(s.quelle.nfc)}</td>}
       <td className="vka-zahl">{zahl(s.quelle.link)}</td>
     </>
   );
@@ -181,7 +184,7 @@ export default async function StatistikSeite({
                 <th className="vka-zahl">Aufrufe</th>
                 <th className="vka-zahl">Kontakte</th>
                 <th className="vka-zahl">QR</th>
-                <th className="vka-zahl">NFC</th>
+                {NFC_AKTIV && <th className="vka-zahl">NFC</th>}
                 <th className="vka-zahl">Link</th>
               </tr>
             </thead>
@@ -211,7 +214,7 @@ export default async function StatistikSeite({
                 <th className="vka-zahl">Aufrufe</th>
                 <th className="vka-zahl">Kontakte</th>
                 <th className="vka-zahl">QR</th>
-                <th className="vka-zahl">NFC</th>
+                {NFC_AKTIV && <th className="vka-zahl">NFC</th>}
                 <th className="vka-zahl">Link</th>
               </tr>
             </thead>
@@ -247,7 +250,7 @@ export default async function StatistikSeite({
                 <th className="vka-zahl">Aufrufe</th>
                 <th className="vka-zahl">Kontakte</th>
                 <th className="vka-zahl">QR</th>
-                <th className="vka-zahl">NFC</th>
+                {NFC_AKTIV && <th className="vka-zahl">NFC</th>}
                 <th className="vka-zahl">Link</th>
               </tr>
             </thead>

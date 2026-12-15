@@ -4,6 +4,9 @@
  */
 import { STANDARD_BASIS_URL } from "../abnahme/public-token.ts";
 
+/** NFC-Karte zurückgestellt: Oberfläche blendet sie aus. Die Zählung von ?s=nfc bleibt technisch erhalten. */
+export const NFC_AKTIV = false;
+
 export type Quelle = "qr" | "nfc" | "link";
 
 export const KARTEN_BASIS_URL = STANDARD_BASIS_URL;

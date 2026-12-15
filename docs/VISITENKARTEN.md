@@ -7,9 +7,9 @@ Digitale Visitenkarten je Brand: öffentliche Kontaktseite, vCard, QR-Code, Stat
 | Phase | Inhalt | Stand |
 |---|---|---|
 | 1 | Datenmodell, Zugriffsregeln, Übersicht, Anlegen/Bearbeiten (inkl. Externe), Kontaktseite A3, vCard, QR-Export, Zählung, Statistik | umgesetzt (1.21.0) |
-| 2 | QR-Wallpaper BF2 (1290 × 2796) | offen |
-| 3 | Wallet-Pässe (Apple, Google) – Schnittstelle `lib/visitenkarten/wallet.ts`, Schalter `NEXT_PUBLIC_VISITENKARTEN_WALLET=1` | vorbereitet, ohne Umsetzung |
-| 4 | NFC-Karte als Druck-PDF | wartet auf Entwurf D |
+| 2 | QR-Wallpaper BF2 (1290 × 2796) | umgesetzt (1.21.0) |
+| 3 | Wallet-Pässe (Apple, Google) – Schnittstelle `lib/visitenkarten/wallet.ts`, Schalter `NEXT_PUBLIC_VISITENKARTEN_WALLET=1` | zurückgestellt, ausgeblendet |
+| 4 | NFC-Karte als Druck-PDF – Schalter `NFC_AKTIV` in `lib/visitenkarten/url.ts` | zurückgestellt, ausgeblendet |
 
 ## Adressen
 
@@ -29,6 +29,14 @@ Digitale Visitenkarten je Brand: öffentliche Kontaktseite, vCard, QR-Code, Stat
 - `visitenkarte_event(slug, type, source)`: nur Service-Role (Server-Routen `/k/[slug]/e` und `/k/[slug]/vcard`), höchstens 120 Ereignisse je Karte und Minute.
 - `visitenkarten_statistik(von, bis)`: Summen je Karte, Tag, Art, Herkunft.
 - Speicherbereich `visitenkarten` (privat): `fotos/<karte>/…`, `wallpaper/<karte>/…`. Das Foto liefert `/k/[slug]/foto` nur für aktive Karten aus.
+
+## Wallpaper (BF2)
+
+- `GET /visitenkarten/karte/<id>/wallpaper` (nur Admin): PNG 1290 × 2796. `?hell=1` = heller Schleier mit dunklem Code (Scanner-Test für dunkle Brands), `?inline=1` = Anzeige statt Download (Vorschau).
+- Erzeugung mit `next/og` (Satori/Resvg) in `lib/visitenkarten/wallpaper-bild.tsx`; Maße und Berechnungen in `wallpaper-layout.ts`. Schriften und Logos kommen aus `/public` (`outputFileTracingIncludes` in `next.config.ts`).
+- Hintergrund: eigenes Bild der Karte, sonst `wallpaper.standardHintergrund` des Brands (noch keins hinterlegt → Grundfarbe).
+- QR: 640 px inkl. 4 Module Ruhezone, Fehlerkorrektur M, freistehend, Module bündig bei x = 96, oben bei y = 1330. Maschinell geprüft (BarcodeDetector) für dunkle und helle Variante; Kameratest iPhone/Android steht aus.
+- Schrift: IBM Plex Sans (PP Neue Montreal erst bei privatem Repo).
 
 ## Zählung
 

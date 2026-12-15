@@ -72,6 +72,9 @@
   font-family: var(--font-sans); font-size: 14px; color: var(--fg-muted); line-height: 1.5;
 }
 
+.vka-wallpaper { width: 390px; max-width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+.vka-wallpaper img { width: 100%; height: auto; display: block; border: 1px solid var(--border-strong); background: var(--bg-raised); aspect-ratio: 1290 / 2796; }
+
 .vka-bild { display: flex; gap: 16px; align-items: center; }
 .vka-bild img { width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--border); }
 .vka-bild-leer { width: 72px; height: 72px; border: 1px dashed var(--border-strong); }
