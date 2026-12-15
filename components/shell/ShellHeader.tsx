@@ -311,6 +311,7 @@ export function ShellHeader({
                 <span>{user.roleLabel} · {user.initials}</span>
               </div>
               <Link href="/konto" role="menuitem" className="shell-menu-item">Mein Konto</Link>
+              <Link href="/konto/onboarding" role="menuitem" className="shell-menu-item">Onboarding &amp; Regeln</Link>
               <Link href="/feedback" role="menuitem" className="shell-menu-item shell-feedback-menu">Feedback</Link>
               <Link href="/passwort-neu" role="menuitem" className="shell-menu-item">Passwort ändern</Link>
               {user.isAdmin && (

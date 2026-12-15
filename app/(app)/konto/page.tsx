@@ -32,8 +32,9 @@ export default async function KontoPage() {
           </div>
         ))}
       </dl>
-      <p style={{ marginTop: 28 }}>
+      <p style={{ marginTop: 28, display: "flex", flexWrap: "wrap", gap: "12px 28px" }}>
         <Link href="/passwort-neu" className="grb-btn-link">Passwort ändern</Link>
+        <Link href="/konto/onboarding" className="grb-btn-link">Onboarding &amp; Regeln</Link>
       </p>
     </div>
   );
