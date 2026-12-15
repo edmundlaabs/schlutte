@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BRAND_KEYS, isBrandKey, type BrandKey } from "@/lib/visitenkarten/brands";
+import { STANDARD_FINISH, isFinishKey } from "@/lib/visitenkarten/finishes";
 import { qrSvg } from "@/lib/visitenkarten/qr";
 
 /**
@@ -62,19 +63,22 @@ export async function ladeEigeneKarten(employeeId: string | null | undefined): P
   }
 }
 
-/** Eigene aktive Karte eines Brands mit Hintergrundbild (für das eigene Wallpaper). */
+/** Eigene aktive Karte eines Brands mit Wallpaper-Einstellungen (für das eigene Wallpaper). */
 export async function ladeEigeneKarteFuerWallpaper(employeeId: string, brand: BrandKey) {
   const admin = createAdminClient();
   const roh = await ladeRoh(employeeId);
   if (!roh) return null;
   const k = roh.karten.find((x) => x.brand === brand);
   if (!k) return null;
-  const { data } = await admin.from("visitenkarten").select("wallpaper_bg_path").eq("slug", k.slug).maybeSingle();
-  let hintergrund: Uint8Array | null = null;
-  const pfad = (data as { wallpaper_bg_path: string | null } | null)?.wallpaper_bg_path;
-  if (pfad) {
-    const dl = await admin.storage.from("visitenkarten").download(pfad);
-    if (!dl.error && dl.data) hintergrund = new Uint8Array(await dl.data.arrayBuffer());
-  }
-  return { slug: k.slug, position: k.position, vorname: roh.inhaber.first_name, nachname: roh.inhaber.last_name, hintergrund };
+  const { data } = await admin.from("visitenkarten").select("wallpaper_finish, wallpaper_hintergrund_id").eq("slug", k.slug).maybeSingle();
+  const w = data as { wallpaper_finish: string; wallpaper_hintergrund_id: string | null } | null;
+  const finish = w?.wallpaper_finish;
+  return {
+    slug: k.slug,
+    position: k.position,
+    vorname: roh.inhaber.first_name,
+    nachname: roh.inhaber.last_name,
+    finish: isFinishKey(finish) ? finish : STANDARD_FINISH,
+    hintergrundId: w?.wallpaper_hintergrund_id ?? null,
+  };
 }

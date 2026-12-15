@@ -1,0 +1,107 @@
+{
+  "layout": "B2.3 Lack vollflächig",
+  "basisgroesse": [
+    1290,
+    2796
+  ],
+  "finishes": [
+    {
+      "id": "dust",
+      "name": "Dust",
+      "hex": "#9E9D9D",
+      "textur": {
+        "iphone": "texturen/lack_dust_1290x2796.jpg",
+        "android": "texturen/lack_dust_1440x3200.jpg"
+      },
+      "schrift_und_qr": "#080808",
+      "sekundaertext": "#2A2A2A",
+      "logo": "logos/hoellental_logo_schwarz.svg",
+      "kontrast_zur_flaeche": 7.4,
+      "qr_invertiert": false
+    },
+    {
+      "id": "sand",
+      "name": "Sand",
+      "hex": "#9C947C",
+      "textur": {
+        "iphone": "texturen/lack_sand_1290x2796.jpg",
+        "android": "texturen/lack_sand_1440x3200.jpg"
+      },
+      "schrift_und_qr": "#080808",
+      "sekundaertext": "#2A2A2A",
+      "logo": "logos/hoellental_logo_schwarz.svg",
+      "kontrast_zur_flaeche": 6.6,
+      "qr_invertiert": false
+    },
+    {
+      "id": "earth",
+      "name": "Earth",
+      "hex": "#807F71",
+      "textur": {
+        "iphone": "texturen/lack_earth_1290x2796.jpg",
+        "android": "texturen/lack_earth_1440x3200.jpg"
+      },
+      "schrift_und_qr": "#080808",
+      "sekundaertext": "#080808",
+      "logo": "logos/hoellental_logo_schwarz.svg",
+      "kontrast_zur_flaeche": 5.0,
+      "qr_invertiert": false
+    },
+    {
+      "id": "chocolate",
+      "name": "Chocolate",
+      "hex": "#706954",
+      "textur": {
+        "iphone": "texturen/lack_chocolate_1290x2796.jpg",
+        "android": "texturen/lack_chocolate_1440x3200.jpg"
+      },
+      "schrift_und_qr": "#FFFFFF",
+      "sekundaertext": "#FFFFFF",
+      "logo": "logos/hoellental_logo_weiss.svg",
+      "kontrast_zur_flaeche": 4.6,
+      "qr_invertiert": true
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "hex": "#5B6252",
+      "textur": {
+        "iphone": "texturen/lack_plant_1290x2796.jpg",
+        "android": "texturen/lack_plant_1440x3200.jpg"
+      },
+      "schrift_und_qr": "#FFFFFF",
+      "sekundaertext": "#FFFFFF",
+      "logo": "logos/hoellental_logo_weiss.svg",
+      "kontrast_zur_flaeche": 5.3,
+      "qr_invertiert": true
+    },
+    {
+      "id": "ocean",
+      "name": "Ocean",
+      "hex": "#56606A",
+      "textur": {
+        "iphone": "texturen/lack_ocean_1290x2796.jpg",
+        "android": "texturen/lack_ocean_1440x3200.jpg"
+      },
+      "schrift_und_qr": "#FFFFFF",
+      "sekundaertext": "#FFFFFF",
+      "logo": "logos/hoellental_logo_weiss.svg",
+      "kontrast_zur_flaeche": 5.3,
+      "qr_invertiert": true
+    },
+    {
+      "id": "shadow",
+      "name": "Shadow",
+      "hex": "#343331",
+      "textur": {
+        "iphone": "texturen/lack_shadow_1290x2796.jpg",
+        "android": "texturen/lack_shadow_1440x3200.jpg"
+      },
+      "schrift_und_qr": "#FFFFFF",
+      "sekundaertext": "#D0D0D0",
+      "logo": "logos/hoellental_logo_weiss.svg",
+      "kontrast_zur_flaeche": 10.5,
+      "qr_invertiert": true
+    }
+  ]
+}

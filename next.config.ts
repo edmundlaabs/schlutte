@@ -5,17 +5,17 @@ import type { NextConfig } from "next";
  * Reihenfolge beachten: spezifischere Regeln vor allgemeineren.
  */
 const nextConfig: NextConfig = {
-  // Das Visitenkarten-Wallpaper liest Schriften und Logos zur Laufzeit aus /public (Satori braucht die Bytes).
+  // Das Visitenkarten-Wallpaper liest Schrift, Logos und Lacktexturen (B2.3) zur Laufzeit aus /public (Satori braucht die Bytes).
   outputFileTracingIncludes: {
     "/visitenkarten/karte/[id]/wallpaper": [
-      "./public/fonts/IBMPlexSans-Light.ttf",
       "./public/fonts/IBMPlexSans-Regular.ttf",
       "./public/visitenkarten/*.svg",
+      "./public/visitenkarten/hoellental/**/*",
     ],
     "/visitenkarte/[brand]/wallpaper": [
-      "./public/fonts/IBMPlexSans-Light.ttf",
       "./public/fonts/IBMPlexSans-Regular.ttf",
       "./public/visitenkarten/*.svg",
+      "./public/visitenkarten/hoellental/**/*",
     ],
   },
   async headers() {
