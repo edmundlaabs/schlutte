@@ -31,6 +31,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.23.0",
+    date: "15.12.2026",
+    changes: [
+      "Onboarding: Pflicht-Durchlauf (Intro „Grabner Spirit“, Firma und Philosophie, Grundregeln, Regeln der eigenen Bereiche, Bestätigung, Einführung in die Schlutte) für Mitarbeiter mit Häkchen „Onboarding freigeschaltet“; bis zum Abschluss ist die Schlutte für sie gesperrt. Ohne Häkchen ändert sich nichts. CEO/Admin sehen es immer, ohne Pflicht.",
+      "Onboarding: Konto „Onboarding & Regeln“ (auch im Avatar-Menü) – alle Kapitel jederzeit wieder ansehen, eigene Bestätigungen mit Datum, Neuerungen der Regeln.",
+      "Verwaltung, Mitarbeiter: Häkchen „Onboarding freigeschaltet“ und Bereiche (Büro, Vertrieb, Werkstatt, Montage) im Formular; in der Liste „Onboarding offen“, „Onboarding TT.MM.JJJJ“, „Neuerung offen“ und „Bereich fehlt“.",
+      "Regeländerungen: Hinweis „Neuerungen in den Regeln“ mit „Gesehen“ (Vorrang vor „Was ist neu“).",
+    ],
+    // Vorerst nur für CEO/Admin und freigeschaltete Tester – keine Mail an alle. Mailpunkte, sobald es für alle freigeschaltet wird.
+    mail: [],
+  },
+  {
     version: "1.22.1",
     date: "15.12.2026",
     changes: ["Visitenkarten: alte Spalte für eigene Wallpaper-Hintergründe entfernt (seit 1.22.0 über die Hintergrund-Bibliothek)."],

@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import type { Employee } from "@/lib/types";
 import { APP_ROLES, roleLabel } from "@/lib/auth/app-role";
 import { GRANTABLE_APP_KEYS, GRANTABLE_APPS } from "@/lib/apps";
+import { BEREICH_KEYS, BEREICH_TITEL } from "@/lib/onboarding/typen";
 import { createEmployeeAction, updateEmployeeAction } from "./actions";
 
 type State = { error?: string } | null;
@@ -242,6 +243,41 @@ export function EmployeeForm({
           Legt fest, welche Apps der Mitarbeiter im Intranet sieht und öffnen darf. CEO und Admin
           haben immer Zugriff auf alle Apps. Gerda prüft die Freischaltung direkt in der Datenbank.
           * Externe App ohne Anbindung — hier wird nur die Kachel ausgeblendet.
+        </span>
+      </fieldset>
+
+      {/* Bereiche fürs Onboarding */}
+      <fieldset style={{ border: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+        <legend
+          style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--fg-muted)", padding: 0, marginBottom: 10 }}
+        >
+          Onboarding
+        </legend>
+        <input type="hidden" name="bereiche_present" value="1" />
+        <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, cursor: "pointer", fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500 }}>
+          <input type="checkbox" name="onboarding_aktiv" value="true" defaultChecked={employee?.onboarding_aktiv === true} />
+          <span>Onboarding freigeschaltet</span>
+        </label>
+        <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--fg-subtle)", maxWidth: 640, marginTop: -6 }}>
+          Mit Häkchen durchläuft der Mitarbeiter das Onboarding bei der nächsten Anmeldung einmal (Pflicht); danach ist es unter
+          „Mein Konto“ nachlesbar. Ohne Häkchen sieht er nichts davon. CEO und Admin sehen es immer, ohne Pflicht.
+        </span>
+        <span style={{ fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--fg-muted)", marginTop: 6 }}>Bereiche</span>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 24px" }}>
+          {BEREICH_KEYS.map((b) => (
+            <label
+              key={b}
+              style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, cursor: "pointer", fontFamily: "var(--font-sans)", fontSize: 14 }}
+            >
+              <input type="checkbox" name="bereiche" value={b} defaultChecked={employee?.bereiche?.includes(b) ?? false} />
+              <span>{BEREICH_TITEL[b]}</span>
+            </label>
+          ))}
+        </div>
+        <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--fg-subtle)", maxWidth: 640 }}>
+          Bestimmt, welche Regeln der Mitarbeiter im Onboarding unter „Mein Bereich“ sieht (Mehrfachauswahl).
+          Ohne Bereich entfällt dieses Kapitel.
+          {isEditing && employee?.bereiche === undefined && " Erst verfügbar, wenn die Datenbank-Migration 20261217_onboarding.sql ausgeführt wurde."}
         </span>
       </fieldset>
 

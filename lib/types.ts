@@ -1,5 +1,6 @@
 import type { AppRole } from "@/lib/auth/app-role";
 import type { AppKey } from "@/lib/apps";
+import type { Bereich } from "@/lib/onboarding/typen";
 
 export type CommissionStatus = "in-progress" | "ready" | "shipped" | "archived";
 
@@ -59,6 +60,10 @@ export type Employee = {
    * Effektiver Zugriff: resolveAppAccess() in lib/apps.ts.
    */
   app_access?: AppKey[];
+  /** Arbeitsbereiche fürs Onboarding (employees.bereiche). undefined = Spalte fehlt noch. */
+  bereiche?: Bereich[];
+  /** Onboarding für diesen Mitarbeiter freigeschaltet (employees.onboarding_aktiv). undefined = Spalte fehlt noch. */
+  onboarding_aktiv?: boolean;
   created_at?: string;
   updated_at?: string;
 };
@@ -73,6 +78,10 @@ export type CreateEmployeeInput = {
   is_active?: boolean;
   /** Freigeschaltete Apps; undefined = nicht ändern. */
   app_access?: AppKey[];
+  /** Arbeitsbereiche; undefined = nicht ändern. Nur CEO/Admin (DB-Trigger). */
+  bereiche?: Bereich[];
+  /** Onboarding freischalten; undefined = nicht ändern. Nur CEO/Admin (DB-Trigger). */
+  onboarding_aktiv?: boolean;
 };
 
 export type UpdateEmployeeInput = Partial<CreateEmployeeInput>;

@@ -26,7 +26,8 @@ const NEWS_LATEST = CHANGELOG[0]?.version ?? "";
 
 export type ShellApp = { key: string; title: string; href: string; live: boolean; icon: AppIconName };
 export type ShellAppGroup = { key: string; title: string; apps: ShellApp[] };
-export type ShellUser = { name: string; initials: string; roleLabel: string; isAdmin: boolean };
+/** onboarding: Link „Onboarding & Regeln“ zeigen (CEO/Admin immer, Mitarbeiter nur freigeschaltet). */
+export type ShellUser = { name: string; initials: string; roleLabel: string; isAdmin: boolean; onboarding?: boolean };
 
 /** Name des aktuellen Bereichs für den Breadcrumb (null = Startseite). */
 function sectionName(pathname: string): string | null {
@@ -311,6 +312,9 @@ export function ShellHeader({
                 <span>{user.roleLabel} · {user.initials}</span>
               </div>
               <Link href="/konto" role="menuitem" className="shell-menu-item">Mein Konto</Link>
+              {user.onboarding && (
+                <Link href="/konto/onboarding" role="menuitem" className="shell-menu-item">Onboarding &amp; Regeln</Link>
+              )}
               <Link href="/feedback" role="menuitem" className="shell-menu-item shell-feedback-menu">Feedback</Link>
               <Link href="/passwort-neu" role="menuitem" className="shell-menu-item">Passwort ändern</Link>
               {user.isAdmin && (

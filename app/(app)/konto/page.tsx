@@ -3,6 +3,7 @@ import { isSyntheticLoginEmail } from "@/lib/auth/login-email";
 import { redirect } from "next/navigation";
 import { appAccessOf } from "@/lib/auth/app-access";
 import { getCurrentUserContext, roleLabel } from "@/lib/auth/roles";
+import { hatOnboarding } from "@/lib/onboarding";
 import { APPS } from "@/lib/apps";
 
 export const metadata = { title: "Mein Konto — Schlutte" };
@@ -32,8 +33,11 @@ export default async function KontoPage() {
           </div>
         ))}
       </dl>
-      <p style={{ marginTop: 28 }}>
+      <p style={{ marginTop: 28, display: "flex", flexWrap: "wrap", gap: "12px 28px" }}>
         <Link href="/passwort-neu" className="grb-btn-link">Passwort ändern</Link>
+        {hatOnboarding(ctx.role, ctx.employee?.onboarding_aktiv) && (
+          <Link href="/konto/onboarding" className="grb-btn-link">Onboarding &amp; Regeln</Link>
+        )}
       </p>
     </div>
   );

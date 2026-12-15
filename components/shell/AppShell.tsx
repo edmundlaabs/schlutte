@@ -5,6 +5,8 @@ import { InstallHint } from "@/components/install/InstallHint";
 import { InstallSheet } from "@/components/install/InstallSheet";
 import { ShellProvider } from "@/components/shell/ShellProvider";
 import { ReleasePopup } from "@/components/shell/ReleasePopup";
+import { NeuerungenPopup } from "@/components/onboarding/NeuerungenPopup";
+import type { RegelNeuerung } from "@/lib/onboarding/typen";
 import type { InboxCounts } from "@/lib/inbox/counts";
 import type { ReleasePopupData } from "@/lib/data/release-notes";
 import { SubNav } from "@/components/shell/SubNav";
@@ -23,6 +25,7 @@ export function AppShell({
   finance,
   counts,
   release,
+  neuerung = null,
   karten = [],
   children,
 }: {
@@ -31,6 +34,8 @@ export function AppShell({
   finance: boolean;
   counts: InboxCounts;
   release: ReleasePopupData | null;
+  /** Neuerungen der Regeln (Onboarding); hat Vorrang vor dem Release-Popup. */
+  neuerung?: { version: string; neuerungen: RegelNeuerung[] } | null;
   karten?: EigeneKarte[];
   children: ReactNode;
 }) {
@@ -55,7 +60,11 @@ export function AppShell({
       <div className="shell-content">{children}</div>
       <Suspense fallback={null}><SubNav variant="tabs" finance={finance} isAdmin={user.isAdmin} /></Suspense>
       <InstallSheet />
-      {release && <ReleasePopup data={release} isAdmin={user.isAdmin} />}
+      {neuerung ? (
+        <NeuerungenPopup version={neuerung.version} neuerungen={neuerung.neuerungen} />
+      ) : (
+        release && <ReleasePopup data={release} isAdmin={user.isAdmin} />
+      )}
     </div>
     </ShellProvider>
   );

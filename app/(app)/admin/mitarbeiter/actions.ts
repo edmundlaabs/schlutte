@@ -19,6 +19,7 @@ import {
 } from "@/lib/data/auth-admin";
 import { isSyntheticLoginEmail, syntheticLoginEmail } from "@/lib/auth/login-email";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { parseBereiche } from "@/lib/onboarding/typen";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { parseAppRole } from "@/lib/auth/app-role";
 import { parseAppKeys } from "@/lib/apps";
@@ -46,6 +47,18 @@ function appAccessFromForm(formData: FormData) {
   return parseAppKeys(formData.getAll("apps"));
 }
 
+/** Bereiche fürs Onboarding (Mehrfachauswahl); ohne Feldgruppe im Formular: nicht ändern. */
+function bereicheFromForm(formData: FormData) {
+  if (formData.get("bereiche_present") !== "1") return undefined;
+  return parseBereiche(formData.getAll("bereiche"));
+}
+
+/** Häkchen „Onboarding freigeschaltet“; ohne Feldgruppe im Formular: nicht ändern. */
+function onboardingAktivFromForm(formData: FormData) {
+  if (formData.get("bereiche_present") !== "1") return undefined;
+  return formData.get("onboarding_aktiv") === "true";
+}
+
 async function passwordRedirectUrl(): Promise<string> {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
@@ -68,6 +81,8 @@ export async function createEmployeeAction(
     // Nicht angehakte Checkboxen fehlen im FormData → inaktiv.
     is_active: formData.get("is_active") === "true",
     app_access: appAccessFromForm(formData),
+    bereiche: bereicheFromForm(formData),
+    onboarding_aktiv: onboardingAktivFromForm(formData),
   };
   const password = ((formData.get("password") as string) ?? "").trim();
 
@@ -124,6 +139,8 @@ export async function updateEmployeeAction(
     role: parseAppRole(formData.get("role")),
     is_active: formData.get("is_active") === "true",
     app_access: appAccessFromForm(formData),
+    bereiche: bereicheFromForm(formData),
+    onboarding_aktiv: onboardingAktivFromForm(formData),
   };
 
   try {
