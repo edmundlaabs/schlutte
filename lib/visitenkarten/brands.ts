@@ -90,7 +90,8 @@ const HOELLENTAL: BrandConfig = {
   linkedin: "https://www.linkedin.com/company/studio-h%C3%B6llental/",
   logo: { aufDunkel: "/visitenkarten/hoellental.svg", aufHell: null, wortmarke: "höllental.", format: 613.65 / 121.33 },
   schrift: {
-    // PP Neue Montreal ist lizenziert und darf erst ins Repo, wenn es privat ist. Bis dahin greift der Rückfall.
+    // CI: höllental = PP Neue Montreal (lizenziert). Dateien im privaten Supabase-Speicher (schriften/), nicht im Repo;
+    // ausgeliefert über /k/schrift/… (styles/visitenkarten.css) und fürs Wallpaper serverseitig.
     familie: "'PP Neue Montreal'",
     rueckfall: "'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif",
     klein: 400, // „Book“ – Light gibt es nicht
@@ -100,7 +101,7 @@ const HOELLENTAL: BrandConfig = {
   dunkel: true,
   radius: 0,
   wallpaper: { hellerSchleierErzwingen: false, standardHintergrund: null },
-  offen: ["Schriftdateien PP Neue Montreal (erst nach Umstellung des Repos auf privat)", "Standard-Hintergrund fürs Wallpaper"],
+  offen: ["Standard-Hintergrund fürs Wallpaper"],
 };
 
 const GRABNER_DESIGN: BrandConfig = {

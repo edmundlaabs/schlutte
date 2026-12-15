@@ -489,5 +489,5 @@ Auftrag: digitale Visitenkarten je Brand (höllental, Grabner Design, grabner pr
 - **410 über `proxy.ts`:** Next-Seiten können keinen Status 410 setzen; der Proxy fragt für `/k/<slug>` die öffentliche Funktion ab und liefert bei inaktiven Karten reines HTML im Brand.
 - **Aufruf zählt der Browser**, nicht der Server: Linkvorschauen (WhatsApp, iMessage) laden die Seite, führen aber kein JavaScript aus.
 - **Slug fest per Trigger**; Ausnahme nur über `visitenkarte_slug_aendern()` (setzt eine Transaktionsvariable).
-- **Schrift höllental:** PP Neue Montreal ist lizenziert, das Repo ist öffentlich → Schriftdateien erst nach Umstellung auf privat. Bis dahin Rückfall IBM Plex Sans.
+- **Schriften nach CI:** höllental = PP Neue Montreal, Grabner Design / grabner projects = IBM Plex. PP Neue Montreal ist lizenziert und das Repo öffentlich → die Dateien (Book, Medium als WOFF) liegen im privaten Bucket `visitenkarten/schriften/`, nicht im Repo. Ausgeliefert über `/k/schrift/<datei>` (feste Liste, ohne CORS, `Cross-Origin-Resource-Policy: same-origin`) und serverseitig fürs Wallpaper (Fallback Plex, falls der Speicher nicht antwortet).
 - **Migration** über die Supabase-Verbindung eingespielt (14.12.2026), vorher mit PGlite geprüft.

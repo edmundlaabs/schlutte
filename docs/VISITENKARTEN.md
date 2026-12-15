@@ -36,7 +36,7 @@ Digitale Visitenkarten je Brand: öffentliche Kontaktseite, vCard, QR-Code, Stat
 - Erzeugung mit `next/og` (Satori/Resvg) in `lib/visitenkarten/wallpaper-bild.tsx`; Maße und Berechnungen in `wallpaper-layout.ts`. Schriften und Logos kommen aus `/public` (`outputFileTracingIncludes` in `next.config.ts`).
 - Hintergrund: eigenes Bild der Karte, sonst `wallpaper.standardHintergrund` des Brands (noch keins hinterlegt → Grundfarbe).
 - QR: 640 px inkl. 4 Module Ruhezone, Fehlerkorrektur M, freistehend, Module bündig bei x = 96, oben bei y = 1330. Maschinell geprüft (BarcodeDetector) für dunkle und helle Variante; Kameratest iPhone/Android steht aus.
-- Schrift: IBM Plex Sans (PP Neue Montreal erst bei privatem Repo).
+- Schrift: höllental PP Neue Montreal Book (aus dem privaten Speicher), sonst IBM Plex Sans.
 
 ## Eigene Karte im Kopfbereich
 
@@ -53,7 +53,7 @@ Digitale Visitenkarten je Brand: öffentliche Kontaktseite, vCard, QR-Code, Stat
 
 Konfiguration im Code. Fest je Brand: Website, Instagram, LinkedIn (Standard der Karte, je Karte überschreibbar), Logo (weiß, `public/visitenkarten/*.svg`). Unten auf jeder Karte steht die Leiste mit allen drei Logos (`LOGO_LEISTE`). Fehlende Unterlagen sind mit `TODO: Brand-Unterlagen fehlen` markiert und erscheinen im Admin als Hinweis:
 
-- höllental: PP Neue Montreal erst, wenn das Repo privat ist (bis dahin IBM Plex Sans als Rückfall).
+- Schriften (CI): höllental PP Neue Montreal, Grabner Design und grabner projects IBM Plex. PP Neue Montreal liegt nicht im Repo, sondern im privaten Bucket unter `schriften/` (Book, Medium); `lib/data/visitenkarten-schrift.ts`, Route `/k/schrift/<datei>`.
 - Grabner Design: Schrift und Farben fehlen; wegen der weißen Logos vorerst dunkler Grund wie höllental.
 - grabner projects: Firmierung, Adresse (Basel), Schrift, Farben fehlen; kein Instagram/LinkedIn. Ohne Adresse entfällt das Feld „Route“. Das Logo ist aus der senkrechten Vorlage 90° im Uhrzeigersinn gedreht.
 - Wallpaper: `hellerSchleierErzwingen` je Brand (für Phase 2, falls Scanner den invertierten Code nicht lesen).

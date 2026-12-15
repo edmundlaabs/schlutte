@@ -2,6 +2,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { ladeHausschrift } from "@/lib/data/visitenkarten-schrift";
 import { BRANDS, websiteAnzeige, type BrandKey } from "./brands";
 import {
   WALLPAPER as W,
@@ -15,7 +16,7 @@ import {
 /**
  * Erzeugt das QR-Wallpaper BF2 als PNG (Satori/Resvg über next/og).
  * Schriften und Logos liegen unter /public und werden über outputFileTracingIncludes (next.config.ts) mitgeliefert.
- * PP Neue Montreal fehlt (Lizenz, Repo öffentlich) → IBM Plex Sans.
+ * Schrift nach CI: höllental PP Neue Montreal (aus dem privaten Supabase-Speicher), Grabner Design / grabner projects IBM Plex Sans.
  */
 
 const SCHRIFTEN = { 300: "IBMPlexSans-Light.ttf", 400: "IBMPlexSans-Regular.ttf" } as const;
@@ -57,7 +58,11 @@ export async function wallpaperBild(d: WallpaperDaten, opt: { hell?: boolean; he
   const qr = wallpaperQr(d.slug, f.text);
   const qrUri = `data:image/svg+xml;base64,${Buffer.from(qr.svg).toString("base64")}`;
   const logo = b.logo.aufDunkel ? await logoDatenUri(b.logo.aufDunkel, f.text) : null;
-  const fonts = await schriften();
+  const plex = await schriften();
+  // höllental: Hausschrift; fehlt sie (Speicher nicht erreichbar), greift Plex, damit das Wallpaper trotzdem entsteht.
+  const montreal = d.brand === "hoellental" ? await ladeHausschrift("PPNeueMontreal-Book.woff").catch(() => null) : null;
+  const fonts = montreal ? [...plex, { name: "PP Neue Montreal", data: montreal, weight: 400 as const, style: "normal" as const }] : plex;
+  const familie = montreal ? "PP Neue Montreal" : "Plex";
 
   let bg: string | null = null;
   if (d.hintergrund) {
@@ -68,14 +73,14 @@ export async function wallpaperBild(d: WallpaperDaten, opt: { hell?: boolean; he
   }
 
   const groesse = nameGroesse(d.vorname, d.nachname);
-  const gewicht = b.schrift.gross <= 300 ? 300 : 400;
+  const gewicht = montreal ? 400 : b.schrift.gross <= 300 ? 300 : 400;
   const ort = [b.plz, b.ort].filter(Boolean).join(" ");
   const adresse = b.strasse ? [b.strasse, ort] : b.website ? [websiteAnzeige(b.website)] : [];
   const logoBreite = Math.round(W.logoHoehe * b.logo.format);
 
   return new ImageResponse(
     (
-      <div style={{ width: W.breite, height: W.hoehe, display: "flex", position: "relative", background: f.grund, fontFamily: "Plex" }}>
+      <div style={{ width: W.breite, height: W.hoehe, display: "flex", position: "relative", background: f.grund, fontFamily: familie }}>
         {bg && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={bg} alt="" width={W.breite} height={W.hoehe} style={{ position: "absolute", top: 0, left: 0, width: W.breite, height: W.hoehe, objectFit: "cover" }} />
