@@ -478,3 +478,16 @@ Auftrag: `docs/PROMPT_Abnahme_Zuweisung.md`.
 - **Fund im Funktionscheck – ungültige Mitarbeiter-ID:** Ein Regiebericht mit einer Mitarbeiter-ID, die keine UUID ist (hier aus alten Testdaten im Gerätespeicher, `meta.me = "emp1"`), scheiterte bei jedem Sync mit einem Datenbankfehler und hing fest. Jetzt nimmt der Sync dann den Angemeldeten (`regieMitarbeiterId`), der Name bleibt.
 - **Fund im Funktionscheck – Dezimalpunkt:** Die Regie-Ansicht zeigte Stunden als „1.5“; jetzt „1,5“ wie Editor und PDF.
 - **Unverändert:** Abnahme-PDF, `/p/[token]`, Regie-PDF (druckt nur den Text), Regeln für „behoben“, bestehende Protokolle und Regieberichte.
+
+## 2026-12-14 – Visitenkarten, Phase 1 (1.21.0)
+
+Auftrag: digitale Visitenkarten je Brand (höllental, Grabner Design, grabner projects). Details: `docs/VISITENKARTEN.md`.
+
+- **Nur CEO/Admin:** App `visitenkarten` mit neuem Flag `adminOnly` in `lib/apps.ts`. Solche Apps fehlen in „Zugänge“ und im Mitarbeiter-Formular (`GRANTABLE_APPS`), `parseAppKeys` lässt sie weg, `resolveAppAccess` gibt sie nur CEO/Admin. RLS: `app_role() in ('ceo','admin')`.
+- **Tabellennamen** `visitenkarten_*` statt `cards`, weil `credit_cards`/`card_*` (Auslagen) schon existieren.
+- **Öffentlich nur über eine Funktion** (`visitenkarte_public`), nicht über die Tabellen. Zählen nur mit Service-Role aus der Server-Route.
+- **410 über `proxy.ts`:** Next-Seiten können keinen Status 410 setzen; der Proxy fragt für `/k/<slug>` die öffentliche Funktion ab und liefert bei inaktiven Karten reines HTML im Brand.
+- **Aufruf zählt der Browser**, nicht der Server: Linkvorschauen (WhatsApp, iMessage) laden die Seite, führen aber kein JavaScript aus.
+- **Slug fest per Trigger**; Ausnahme nur über `visitenkarte_slug_aendern()` (setzt eine Transaktionsvariable).
+- **Schriften nach CI:** höllental = PP Neue Montreal, Grabner Design / grabner projects = IBM Plex. PP Neue Montreal ist lizenziert und das Repo öffentlich → die Dateien (Book, Medium als WOFF) liegen im privaten Bucket `visitenkarten/schriften/`, nicht im Repo. Ausgeliefert über `/k/schrift/<datei>` (feste Liste, ohne CORS, `Cross-Origin-Resource-Policy: same-origin`) und serverseitig fürs Wallpaper (Fallback Plex, falls der Speicher nicht antwortet).
+- **Migration** über die Supabase-Verbindung eingespielt (14.12.2026), vorher mit PGlite geprüft.

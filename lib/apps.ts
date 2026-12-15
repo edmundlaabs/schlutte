@@ -24,7 +24,8 @@ export type AppKey =
   | "projekte"
   | "pandacad"
   | "auslagen"
-  | "abnahme";
+  | "abnahme"
+  | "visitenkarten";
 
 export type AppGroup = "werkstatt-lager" | "buero-personal" | "planung-tools";
 
@@ -36,7 +37,7 @@ export const APP_GROUPS: readonly { key: AppGroup; title: string }[] = [
 
 /** Icon-Namen der App-Kacheln und des App-Wechslers (gerendert in components/ui/AppIcon.tsx). */
 export type AppIconName =
-  | "workshop" | "staff" | "order" | "vacation" | "inventory" | "report" | "receipt" | "cad" | "project" | "abnahme";
+  | "workshop" | "staff" | "order" | "vacation" | "inventory" | "report" | "receipt" | "cad" | "project" | "abnahme" | "visitenkarte";
 
 /** Eintrag der Unternavigation (Zeile 2 der Shell, mobil Tab-Leiste unten). */
 export type AppNavItem = {
@@ -69,6 +70,8 @@ export type AppDefinition = {
   nav: readonly AppNavItem[];
   /** Unternavigation als Seitenleiste in der App selbst (statt Tabs in Zeile 2 ab 768 px). */
   sideNav?: boolean;
+  /** Nur CEO/Admin: nicht freischaltbar (fehlt in „Zugänge“ und im Mitarbeiter-Formular). */
+  adminOnly?: boolean;
 };
 
 export const APPS: readonly AppDefinition[] = [
@@ -138,6 +141,16 @@ export const APPS: readonly AppDefinition[] = [
     ],
   },
   {
+    key: "visitenkarten", title: "Visitenkarten", enforcement: "intern", live: true, adminOnly: true,
+    href: "/visitenkarten", group: "buero-personal", icon: "visitenkarte",
+    hint: "Digitale Visitenkarten je Brand: Kontaktseite, vCard, QR-Code und Statistik.",
+    nav: [
+      { label: "Übersicht", href: "/visitenkarten", exact: true, icon: "home", match: ["/visitenkarten/karte"] },
+      { label: "Neue Karte", href: "/visitenkarten/neu", icon: "doc-stripe" },
+      { label: "Statistik", href: "/visitenkarten/statistik", icon: "list" },
+    ],
+  },
+  {
     key: "gerda", title: "Gerda", enforcement: "datenbank", live: true,
     href: "/gerda", group: "planung-tools", icon: "report",
     hint: "Aufgaben und Auswertungen, Kennzahlen erfassen und exportieren.",
@@ -167,6 +180,10 @@ export const ADMIN_NAV: readonly AppNavItem[] = [
 
 export const ALL_APP_KEYS: readonly AppKey[] = APPS.map((app) => app.key);
 
+/** Apps, die der Admin einzelnen Mitarbeitern freischalten kann (ohne adminOnly). */
+export const GRANTABLE_APPS: readonly AppDefinition[] = APPS.filter((app) => !app.adminOnly);
+export const GRANTABLE_APP_KEYS: readonly AppKey[] = GRANTABLE_APPS.map((app) => app.key);
+
 export function isAppKey(value: unknown): value is AppKey {
   return typeof value === "string" && (ALL_APP_KEYS as readonly string[]).includes(value);
 }
@@ -175,24 +192,26 @@ export function appTitle(key: AppKey): string {
   return APPS.find((app) => app.key === key)?.title ?? key;
 }
 
-/** Beliebige Eingabe (DB-Array, FormData-Werte) → gültige, eindeutige App-Keys. */
+/** Beliebige Eingabe (DB-Array, FormData-Werte) → gültige, eindeutige, freischaltbare App-Keys (ohne adminOnly). */
 export function parseAppKeys(values: unknown): AppKey[] {
   if (!Array.isArray(values)) return [];
-  return ALL_APP_KEYS.filter((key) => values.includes(key));
+  return GRANTABLE_APP_KEYS.filter((key) => values.includes(key));
 }
 
 /**
  * Effektive Freischaltungen eines Mitarbeiters.
  *  - CEO/Admin: immer alle Apps (kann sich nicht selbst aussperren).
  *  - appAccess undefined/null: Spalte fehlt noch (Migration nicht gelaufen)
- *    → alle Apps, damit bis dahin niemand ausgesperrt wird.
+ *    → alle freischaltbaren Apps, damit bis dahin niemand ausgesperrt wird.
+ *  - adminOnly-Apps (z. B. Visitenkarten) nur für CEO/Admin.
  *  - sonst: genau die vergebenen Apps.
  */
 export function resolveAppAccess(
   appAccess: readonly string[] | null | undefined,
   hasAdminRights: boolean
 ): AppKey[] {
-  if (hasAdminRights || appAccess == null) return [...ALL_APP_KEYS];
+  if (hasAdminRights) return [...ALL_APP_KEYS];
+  if (appAccess == null) return [...GRANTABLE_APP_KEYS];
   return parseAppKeys(appAccess);
 }
 

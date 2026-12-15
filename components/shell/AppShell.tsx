@@ -9,6 +9,7 @@ import type { InboxCounts } from "@/lib/inbox/counts";
 import type { ReleasePopupData } from "@/lib/data/release-notes";
 import { SubNav } from "@/components/shell/SubNav";
 import { appsByGroup, type AppKey } from "@/lib/apps";
+import type { EigeneKarte } from "@/lib/data/visitenkarten-eigene";
 import "@/styles/shell.css";
 
 /**
@@ -22,6 +23,7 @@ export function AppShell({
   finance,
   counts,
   release,
+  karten = [],
   children,
 }: {
   user: ShellUser;
@@ -29,6 +31,7 @@ export function AppShell({
   finance: boolean;
   counts: InboxCounts;
   release: ReleasePopupData | null;
+  karten?: EigeneKarte[];
   children: ReactNode;
 }) {
   const groups = appsByGroup(allowedApps).map((group) => ({
@@ -46,7 +49,7 @@ export function AppShell({
   return (
     <ShellProvider initialCounts={counts} poll={finance}>
     <div className="grb shell">
-      <ShellHeader user={user} groups={groups} />
+      <ShellHeader user={user} groups={groups} karten={karten} />
       <Suspense fallback={null}><SubNav variant="top" finance={finance} isAdmin={user.isAdmin} /></Suspense>
       <InstallHint />
       <div className="shell-content">{children}</div>

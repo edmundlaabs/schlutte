@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getEmployees } from "@/lib/data/employees";
 import { hasAdminRights } from "@/lib/auth/app-role";
-import { APPS, resolveAppAccess } from "@/lib/apps";
+import { GRANTABLE_APPS, resolveAppAccess } from "@/lib/apps";
 import "./zugaenge.css";
 import { ZugaengeMatrix, type MatrixRow } from "./ZugaengeMatrix";
 
@@ -50,7 +50,7 @@ export default async function ZugaengePage() {
         </p>
       </div>
       <ZugaengeMatrix
-        apps={APPS.map((a) => ({ key: a.key, title: a.title, live: a.live }))}
+        apps={GRANTABLE_APPS.map((a) => ({ key: a.key, title: a.title, live: a.live }))}
         initialRows={rows}
       />
     </div>

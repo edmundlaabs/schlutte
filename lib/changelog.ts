@@ -31,6 +31,22 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.21.0",
+    date: "14.12.2026",
+    // Nur CEO/Admin pflegen Karten; für Mitarbeiter ändert sich in der Schlutte nichts.
+    mail: [],
+    changes: [
+      "Visitenkarten (neue App, nur CEO/Admin, Kachel unter Büro und Personal): Karteninhaber (Mitarbeiter oder Extern) mit höchstens einer Karte je Brand (höllental, Grabner Design, grabner projects)",
+      "Visitenkarten: öffentliche Kontaktseite /k/<slug> ohne Login (noindex), vCard 3.0 mit Foto, QR-Code als SVG/PNG (…?s=qr), NFC-Adresse (…?s=nfc); inaktive Karte → neutrale Seite im Brand mit Status 410",
+      "Visitenkarten: Adresse (Slug) wird beim Anlegen festgelegt und bleibt fest; Änderung nur mit Warnung",
+      "Visitenkarten: Zählung von Aufrufen und gespeicherten Kontakten ohne Besucherdaten; Statistik je Karte, Inhaber und Brand",
+      "Visitenkarten: Einwilligung mit Datum; Externe nur mit Einwilligung aktiv",
+      "Visitenkarten: Logos aller drei Marken unten auf jeder Karte; Website, Instagram und LinkedIn je Brand fest hinterlegt",
+      "Visitenkarten: QR-Wallpaper fürs Handy (1290 × 2796) als Download und Vorschau, mit heller Variante zum Scanner-Test",
+      "Visitenkarte im Kopfbereich (neben News) für alle mit eigener Karte: großer QR-Code zum Vorzeigen, Reiter je Brand, Wallpaper und Link",
+    ],
+  },
+  {
     version: "1.20.0",
     date: "14.12.2026",
     mail: [

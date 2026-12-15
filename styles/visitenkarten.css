@@ -1,0 +1,149 @@
+/* Visitenkarten – öffentliche Kontaktseite A3 (/k/[slug]) und Live-Vorschau im Admin.
+   Farben, Schrift und Radius kommen je Brand als CSS-Variablen (components/visitenkarten/KontaktSeite.tsx → brandStil). */
+
+/* Hausschrift Studio höllental (lizenziert): liegt im privaten Supabase-Speicher, ausgeliefert über /k/schrift/… */
+@font-face {
+  font-family: "PP Neue Montreal";
+  src: url("/k/schrift/PPNeueMontreal-Book.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "PP Neue Montreal";
+  src: url("/k/schrift/PPNeueMontreal-Medium.woff") format("woff");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+.vk {
+  background: var(--vk-grund);
+  color: var(--vk-text);
+  font-family: var(--vk-schrift);
+  font-weight: var(--vk-klein);
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.vk-vorschau { min-height: 100%; }
+.vk-vorschau a { pointer-events: none; }
+
+.vk-inhalt {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: max(24px, env(safe-area-inset-top)) 24px max(40px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.vk-logo { height: 20px; display: flex; align-items: center; font-size: 20px; line-height: 20px; letter-spacing: -0.01em; }
+.vk-logo img { height: 20px; width: auto; display: block; }
+
+.vk-foto {
+  width: 96px; height: 96px;
+  object-fit: cover;
+  display: block;
+  margin-top: 48px;
+  border-radius: var(--vk-radius);
+  background: var(--vk-flaeche);
+}
+
+.vk-name {
+  margin: 32px 0 0;
+  font-size: 48px;
+  line-height: 1.0;
+  font-weight: var(--vk-gross);
+  letter-spacing: -0.025em;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  color: var(--vk-text);
+  font-family: var(--vk-schrift);
+}
+.vk p, .vk address, .vk a { font-family: var(--vk-schrift); }
+.vk-logo + .vk-name { margin-top: 64px; }
+
+.vk-position {
+  margin: 16px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--vk-text2);
+}
+
+.vk-speichern {
+  margin-top: 32px;
+  min-height: 52px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--vk-text);
+  color: var(--vk-grund);
+  border-radius: var(--vk-radius);
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+.vk-speichern:focus-visible, .vk-feld:focus-visible, .vk-wallet-btn:focus-visible {
+  outline: 2px solid var(--vk-text); outline-offset: 2px;
+}
+
+.vk-raster {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* Haarlinien: jede Zelle hat einen vollen Rand, Überlappung −1 px */
+  padding: 1px 0 0 1px;
+}
+.vk-feld {
+  height: 64px;
+  margin: -1px 0 0 -1px;
+  border: 1px solid var(--vk-linie);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 14px 12px 14px;
+  color: var(--vk-text);
+  text-decoration: none;
+  font-size: 15px;
+  line-height: 20px;
+}
+.vk-feld svg { align-self: flex-start; margin-top: 12px; color: var(--vk-text2); }
+.vk-feld:active { background: var(--vk-flaeche); }
+
+.vk-adresse {
+  margin-top: 32px;
+  font-style: normal;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--vk-text2);
+}
+
+.vk-wallet { margin-top: 32px; order: 1; display: grid; gap: 8px; }
+.vk-wallet-btn {
+  min-height: 48px; display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--vk-linie); border-radius: var(--vk-radius); color: var(--vk-text); text-decoration: none; font-size: 14px;
+}
+
+/* Logo-Leiste aller Marken, immer am Seitenende */
+.vk-logos {
+  order: 2;
+  margin-top: auto;
+  padding-top: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.vk-logos img { display: block; width: auto; max-width: 30%; opacity: 0.9; }
+
+@media (hover: hover) {
+  .vk-feld:hover { background: var(--vk-flaeche); }
+  .vk-speichern:hover { opacity: 0.9; }
+}
