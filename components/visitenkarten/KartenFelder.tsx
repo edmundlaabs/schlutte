@@ -37,7 +37,9 @@ export function KartenFelder({
     value: werte[key],
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setze({ ...werte, [key]: e.target.value }),
   });
-  const standardWeb = brand ? BRANDS[brand].website : null;
+  const b = brand ? BRANDS[brand] : null;
+  const standardWeb = b?.website ?? null;
+  const standard = (url: string | null | undefined, sonst: string) => (url ? `Standard: ${websiteAnzeige(url)}` : sonst);
 
   return (
     <fieldset className="vka-gruppe" disabled={deaktiviert}>
@@ -72,11 +74,11 @@ export function KartenFelder({
       <div className="vka-zeile">
         <label className="vka-feld">
           <span>Instagram (optional)</span>
-          <input className="grb-input" {...feld("instagram")} placeholder="instagram.com/…" autoComplete="off" />
+          <input className="grb-input" {...feld("instagram")} placeholder={standard(b?.instagram, "instagram.com/…")} autoComplete="off" />
         </label>
         <label className="vka-feld">
           <span>LinkedIn (optional)</span>
-          <input className="grb-input" {...feld("linkedin")} placeholder="linkedin.com/in/…" autoComplete="off" />
+          <input className="grb-input" {...feld("linkedin")} placeholder={standard(b?.linkedin, "linkedin.com/in/…")} autoComplete="off" />
         </label>
       </div>
     </fieldset>

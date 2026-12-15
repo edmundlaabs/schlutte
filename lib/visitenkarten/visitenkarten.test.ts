@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { basisSlug, freierSlug, istSlug, slugTeil, vcardDateiname } from "./slug.ts";
-import { BRANDS, BRAND_KEYS, kurzAdresse, routenLinks, websiteAnzeige } from "./brands.ts";
+import { BRANDS, BRAND_KEYS, kurzAdresse, routenLinks, websiteAnzeige, wirksameLinks } from "./brands.ts";
 import { baueVCard, falte, vcEscape } from "./vcard.ts";
 import { kartenUrl, quelleAus } from "./url.ts";
 import { erzeugeBremse, istBot } from "./zaehlung.ts";
@@ -250,4 +250,22 @@ test("Statistik: Tage und Wochen", () => {
   assert.deepEqual(tage("2026-12-30", "2027-01-02"), ["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]);
   const v = tage("2026-12-01", "2026-12-10").map((tag) => ({ tag, aufrufe: 1, kontakte: 0 }));
   assert.deepEqual(buendle(v, 7).map((x) => x.aufrufe), [7, 3]);
+});
+
+test("Brand-Links: feste Profile als Standard, eigene Links haben Vorrang", () => {
+  const h = BRANDS.hoellental;
+  assert.deepEqual(
+    wirksameLinks(h, []).map((l) => l.url),
+    ["https://www.instagram.com/hoellental/", "https://www.linkedin.com/company/studio-h%C3%B6llental/"]
+  );
+  const eigen = wirksameLinks(h, [{ typ: "instagram", label: "Instagram", url: "https://instagram.com/person" }]);
+  assert.equal(eigen[0].url, "https://instagram.com/person");
+  assert.equal(eigen[1].typ, "linkedin");
+  assert.deepEqual(wirksameLinks(BRANDS.grabner_projects, []), []);
+  assert.equal(websiteAnzeige(BRANDS.grabner_projects.website!), "grabner-projects.ch");
+  for (const k of BRAND_KEYS) {
+    const datei = BRANDS[k].logo.aufDunkel!;
+    const svg = readFileSync(new URL(`../../public${datei}`, import.meta.url), "utf8");
+    assert.ok(!/#1d1d1b|fill="#000|rotate\(/i.test(svg), `${k}: Logo weiß und ungedreht`);
+  }
 });

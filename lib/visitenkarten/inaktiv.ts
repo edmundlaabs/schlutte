@@ -13,7 +13,7 @@ export function inaktivHtml(brandKey: BrandKey): string {
   const f = b.farben;
   const schrift = `${b.schrift.familie}, ${b.schrift.rueckfall}`;
   const website = b.website
-    ? `<a href="${esc(b.website)}">${esc(b.website.replace(/^https?:\/\//, "").replace(/\/+$/, ""))}</a>`
+    ? `<a href="${esc(b.website)}">${esc(b.website.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/+$/, ""))}</a>`
     : "";
   return `<!DOCTYPE html>
 <html lang="de">

@@ -41,6 +41,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Visitenkarten: Adresse (Slug) wird beim Anlegen festgelegt und bleibt fest; Änderung nur mit Warnung",
       "Visitenkarten: Zählung von Aufrufen und gespeicherten Kontakten ohne Besucherdaten; Statistik je Karte, Inhaber und Brand",
       "Visitenkarten: Einwilligung mit Datum; Externe nur mit Einwilligung aktiv",
+      "Visitenkarten: Logos aller drei Marken unten auf jeder Karte; Website, Instagram und LinkedIn je Brand fest hinterlegt",
     ],
   },
   {

@@ -37,11 +37,11 @@ Digitale Visitenkarten je Brand: öffentliche Kontaktseite, vCard, QR-Code, Stat
 
 ## Brands (`lib/visitenkarten/brands.ts`)
 
-Konfiguration im Code. Fehlende Unterlagen sind mit `TODO: Brand-Unterlagen fehlen` markiert und erscheinen im Admin als Hinweis:
+Konfiguration im Code. Fest je Brand: Website, Instagram, LinkedIn (Standard der Karte, je Karte überschreibbar), Logo (weiß, `public/visitenkarten/*.svg`). Unten auf jeder Karte steht die Leiste mit allen drei Logos (`LOGO_LEISTE`). Fehlende Unterlagen sind mit `TODO: Brand-Unterlagen fehlen` markiert und erscheinen im Admin als Hinweis:
 
-- höllental: Logo-SVG fehlt (bis dahin Wortmarke als Text); PP Neue Montreal erst, wenn das Repo privat ist (bis dahin IBM Plex Sans als Rückfall).
-- Grabner Design: Logo, Schrift, Farben fehlen (neutrale Platzhalter).
-- grabner projects: Firmierung, Adresse (Basel), Domain, Logo, Schrift, Farben fehlen. Ohne Adresse entfällt das Feld „Route“.
+- höllental: PP Neue Montreal erst, wenn das Repo privat ist (bis dahin IBM Plex Sans als Rückfall).
+- Grabner Design: Schrift und Farben fehlen; wegen der weißen Logos vorerst dunkler Grund wie höllental.
+- grabner projects: Firmierung, Adresse (Basel), Schrift, Farben fehlen; kein Instagram/LinkedIn. Ohne Adresse entfällt das Feld „Route“. Das Logo ist aus der senkrechten Vorlage 90° im Uhrzeigersinn gedreht.
 - Wallpaper: `hellerSchleierErzwingen` je Brand (für Phase 2, falls Scanner den invertierten Code nicht lesen).
 
 ## Tests

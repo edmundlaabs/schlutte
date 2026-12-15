@@ -1,4 +1,4 @@
-import { BRANDS, type BrandKey } from "./brands.ts";
+import { BRANDS, wirksameLinks, type BrandKey } from "./brands.ts";
 import type { KartenLink } from "./links.ts";
 import { vcardDateiname } from "./slug.ts";
 import { kartenUrl } from "./url.ts";
@@ -31,7 +31,7 @@ export function vcardAntwort(
     email: k.email,
     kartenUrl: kartenUrl(k.slug),
     website: k.website || b.website,
-    links: k.links,
+    links: wirksameLinks(b, k.links),
     brand: b,
     foto: foto && fotoTyp ? { base64: Buffer.from(foto.bytes).toString("base64"), typ: fotoTyp } : null,
   });

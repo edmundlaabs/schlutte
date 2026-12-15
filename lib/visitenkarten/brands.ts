@@ -7,6 +7,8 @@
  * damit die Admin-Oberfläche sie anzeigen kann.
  */
 
+import { LINK_TYPEN, type KartenLink } from "./links.ts";
+
 export type BrandKey = "hoellental" | "grabner_design" | "grabner_projects";
 
 export const BRAND_KEYS: readonly BrandKey[] = ["hoellental", "grabner_design", "grabner_projects"];
@@ -38,8 +40,17 @@ export type BrandConfig = {
   land: string | null;
   /** Standard-Website der Karte (ohne Protokoll anzeigen, mit Protokoll verlinken) */
   website: string | null;
+  /** Feste Social-Profile des Brands (Standard der Karte, je Karte überschreibbar); null = keins */
+  instagram: string | null;
+  linkedin: string | null;
   /** Logo-Dateien unter /public; null = Wortmarke als Text (Platzhalter) */
-  logo: { aufDunkel: string | null; aufHell: string | null; wortmarke: string };
+  logo: {
+    aufDunkel: string | null;
+    aufHell: string | null;
+    wortmarke: string;
+    /** Seitenverhältnis Breite/Höhe des Logos (für Layout ohne Sprung) */
+    format: number;
+  };
   schrift: {
     /** CSS font-family (erste Wahl) */
     familie: string;
@@ -74,9 +85,10 @@ const HOELLENTAL: BrandConfig = {
   plz: "79400",
   ort: "Kandern",
   land: "Deutschland",
-  website: "https://hoellental.studio",
-  // TODO: Brand-Unterlagen fehlen – Wortmarke „höllental.“ als SVG (weiß/schwarz) aus dem Design-System „höllental 26“.
-  logo: { aufDunkel: null, aufHell: null, wortmarke: "höllental." },
+  website: "https://www.hoellental.studio",
+  instagram: "https://www.instagram.com/hoellental/",
+  linkedin: "https://www.linkedin.com/company/studio-h%C3%B6llental/",
+  logo: { aufDunkel: "/visitenkarten/hoellental.svg", aufHell: null, wortmarke: "höllental.", format: 613.65 / 121.33 },
   schrift: {
     // PP Neue Montreal ist lizenziert und darf erst ins Repo, wenn es privat ist. Bis dahin greift der Rückfall.
     familie: "'PP Neue Montreal'",
@@ -88,7 +100,7 @@ const HOELLENTAL: BrandConfig = {
   dunkel: true,
   radius: 0,
   wallpaper: { hellerSchleierErzwingen: false, standardHintergrund: null },
-  offen: ["Logo-SVG (Wortmarke „höllental.“)", "Schriftdateien PP Neue Montreal (erst nach Umstellung des Repos auf privat)", "Standard-Hintergrund fürs Wallpaper"],
+  offen: ["Schriftdateien PP Neue Montreal (erst nach Umstellung des Repos auf privat)", "Standard-Hintergrund fürs Wallpaper"],
 };
 
 const GRABNER_DESIGN: BrandConfig = {
@@ -100,36 +112,40 @@ const GRABNER_DESIGN: BrandConfig = {
   plz: "79400",
   ort: "Kandern",
   land: "Deutschland",
-  website: "https://grabner.design",
-  // TODO: Brand-Unterlagen fehlen – Logo, Schrift und Farben. Bis dahin neutrale Platzhalter.
-  logo: { aufDunkel: null, aufHell: null, wortmarke: "Grabner Design" },
+  website: "https://www.grabner.design",
+  instagram: "https://www.instagram.com/grabnerdesign/",
+  linkedin: "https://www.linkedin.com/company/grabner-design/",
+  logo: { aufDunkel: "/visitenkarten/grabner-design.svg", aufHell: null, wortmarke: "Grabner Design", format: 566.93 / 155.01 },
+  // TODO: Brand-Unterlagen fehlen – Schrift und Farben. Die Logos sind weiß, daher vorerst der dunkle Grund wie höllental.
   schrift: { familie: "'IBM Plex Sans'", rueckfall: "'Helvetica Neue', Arial, sans-serif", klein: 400, gross: 300 },
-  farben: { grund: "#FFFFFF", flaeche: "#F2F2F2", linie: "#BDBDBD", text2: "#555555", text: "#111111" },
-  dunkel: false,
+  farben: { grund: "#080808", flaeche: "#222222", linie: "#606060", text2: "#D0D0D0", text: "#F0F0F0" },
+  dunkel: true,
   radius: 0,
   wallpaper: { hellerSchleierErzwingen: false, standardHintergrund: null },
-  offen: ["Logo", "Schrift", "Farben", "Standard-Hintergrund fürs Wallpaper"],
+  offen: ["Schrift", "Farben (vorerst dunkler Grund wie höllental)", "Standard-Hintergrund fürs Wallpaper"],
 };
 
 const GRABNER_PROJECTS: BrandConfig = {
   key: "grabner_projects",
   name: "grabner projects",
   slugTeil: "grabner-projects",
-  // TODO: Brand-Unterlagen fehlen – Firmierung, Adresse (Basel) und Domain.
+  // TODO: Brand-Unterlagen fehlen – Firmierung und Adresse (Basel).
   firma: "grabner projects",
   strasse: null,
   plz: null,
   ort: null,
   land: null,
-  website: null,
-  // TODO: Brand-Unterlagen fehlen – Logo, Schrift und Farben. Bis dahin neutrale Platzhalter.
-  logo: { aufDunkel: null, aufHell: null, wortmarke: "grabner projects" },
+  website: "https://www.grabner-projects.ch",
+  instagram: null,
+  linkedin: null,
+  logo: { aufDunkel: "/visitenkarten/grabner-projects.svg", aufHell: null, wortmarke: "grabner projects", format: 206.55 / 26.31 },
+  // TODO: Brand-Unterlagen fehlen – Schrift und Farben. Die Logos sind weiß, daher vorerst der dunkle Grund wie höllental.
   schrift: { familie: "'IBM Plex Sans'", rueckfall: "'Helvetica Neue', Arial, sans-serif", klein: 400, gross: 300 },
-  farben: { grund: "#FFFFFF", flaeche: "#F2F2F2", linie: "#BDBDBD", text2: "#555555", text: "#111111" },
-  dunkel: false,
+  farben: { grund: "#080808", flaeche: "#222222", linie: "#606060", text2: "#D0D0D0", text: "#F0F0F0" },
+  dunkel: true,
   radius: 0,
   wallpaper: { hellerSchleierErzwingen: false, standardHintergrund: null },
-  offen: ["Firmierung", "Adresse (Basel)", "Domain", "Logo", "Schrift", "Farben", "Standard-Hintergrund fürs Wallpaper"],
+  offen: ["Firmierung", "Adresse (Basel)", "Schrift", "Farben (vorerst dunkler Grund wie höllental)", "Standard-Hintergrund fürs Wallpaper"],
 };
 
 export const BRANDS: Readonly<Record<BrandKey, BrandConfig>> = {
@@ -157,10 +173,25 @@ export function hatAdresse(b: BrandConfig): boolean {
   return Boolean(b.strasse && b.plz && b.ort);
 }
 
-/** Website ohne Protokoll und Schrägstrich am Ende, z. B. „hoellental.studio“. */
+/** Website ohne Protokoll, „www.“ und Schrägstrich am Ende, z. B. „hoellental.studio“. */
 export function websiteAnzeige(url: string): string {
-  return url.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  return url.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
 }
+
+/** Social Links der Karte; fehlt einer, greift das feste Profil des Brands. */
+export function wirksameLinks(b: BrandConfig, links: KartenLink[]): KartenLink[] {
+  const out: KartenLink[] = [];
+  for (const t of LINK_TYPEN) {
+    const eigen = links.find((l) => l.typ === t.typ);
+    const standard = b[t.typ];
+    if (eigen) out.push(eigen);
+    else if (standard) out.push({ typ: t.typ, label: t.label, url: standard });
+  }
+  return out;
+}
+
+/** Logo-Leiste unten auf jeder Karte: alle Brands, in fester Reihenfolge. */
+export const LOGO_LEISTE: readonly BrandKey[] = BRAND_KEYS;
 
 /** Route: Apple Maps auf Apple-Geräten, sonst Google Maps. */
 export function routenLinks(b: BrandConfig): { apple: string; google: string } | null {

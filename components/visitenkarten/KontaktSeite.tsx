@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { BRANDS, routenLinks, websiteAnzeige, type BrandKey } from "@/lib/visitenkarten/brands";
+import { BRANDS, LOGO_LEISTE, routenLinks, websiteAnzeige, wirksameLinks, type BrandKey } from "@/lib/visitenkarten/brands";
 import { linkVon, type KartenLink } from "@/lib/visitenkarten/links";
 import { WALLET_AKTIV } from "@/lib/visitenkarten/wallet";
 
@@ -15,6 +15,9 @@ export type KontaktDaten = {
   links: KartenLink[];
 };
 
+/** Höhen der Logo-Leiste in px, optisch aneinander angeglichen (Wortmarken unterschiedlicher Proportion). */
+const LOGO_HOEHE: Record<BrandKey, number> = { hoellental: 15, grabner_design: 22, grabner_projects: 11 };
+
 type Feld = { key: string; label: string; href: string; extern?: boolean };
 
 /** Felder des 2 × 3-Rasters in fester Reihenfolge; Felder ohne Daten entfallen. */
@@ -28,9 +31,10 @@ export function rasterFelder(d: KontaktDaten, plattform: "apple" | "andere" = "a
   if (route) felder.push({ key: "route", label: "Route", href: plattform === "apple" ? route.apple : route.google, extern: true });
   const web = d.website || b.website;
   if (web) felder.push({ key: "website", label: "Website", href: web, extern: true });
-  const ig = linkVon(d.links, "instagram");
+  const links = wirksameLinks(b, d.links);
+  const ig = linkVon(links, "instagram");
   if (ig) felder.push({ key: "instagram", label: "Instagram", href: ig.url, extern: true });
-  const li = linkVon(d.links, "linkedin");
+  const li = linkVon(links, "linkedin");
   if (li) felder.push({ key: "linkedin", label: "LinkedIn", href: li.url, extern: true });
   return felder;
 }
@@ -81,7 +85,7 @@ export function KontaktSeite({
         <div className="vk-logo">
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logo} alt={b.name} height={20} />
+            <img src={logo} alt={b.name} height={20} width={Math.round(20 * b.logo.format)} />
           ) : (
             <span aria-label={b.name}>{b.logo.wortmarke}</span>
           )}
@@ -142,6 +146,19 @@ export function KontaktSeite({
             </>
           )}
         </address>
+
+        <footer className="vk-logos" aria-label="Unsere Marken">
+          {LOGO_LEISTE.map((k) => {
+            const m = BRANDS[k];
+            const datei = m.logo.aufDunkel;
+            if (!datei) return null;
+            const hoehe = LOGO_HOEHE[k];
+            return (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={k} src={datei} alt={m.name} height={hoehe} width={Math.round(hoehe * m.logo.format)} />
+            );
+          })}
+        </footer>
 
         {WALLET_AKTIV && (
           <div className="vk-wallet">
