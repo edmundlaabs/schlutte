@@ -34,7 +34,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "1.21.2",
     date: "15.12.2026",
     changes: [
-      "Verwaltung, Zugänge: Zeilen nach Gruppen „CEO und Admin“ und „Mitarbeiter“, je Gruppe alphabetisch; Rolle und Zahl der freigeschalteten Apps unter dem Namen.",
+      "Verwaltung, Zugänge: Zeilen nach Gruppen „CEO und Admin“ und „Mitarbeiter“, je Gruppe alphabetisch; Rolle und Zahl der freigeschalteten Apps unter dem Namen; App-Spalten alphabetisch.",
       "Verwaltung, Zugänge: Kopfzeile und Namensspalte bleiben beim Scrollen stehen; deutliche Felder für freigeschaltet, kein Zugang und „immer“ (CEO/Admin), mit Legende.",
     ],
     // Nur CEO/Admin (Verwaltung); für Mitarbeiter ändert sich nichts.

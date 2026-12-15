@@ -4,10 +4,11 @@ import { hasAdminRights, roleLabel } from "@/lib/auth/app-role";
 import { GRANTABLE_APPS, resolveAppAccess } from "@/lib/apps";
 import "./zugaenge.css";
 import { ZugaengeMatrix, type MatrixRow } from "./ZugaengeMatrix";
+import { sortiereSpalten } from "@/lib/zugaenge-reihen";
 
 export const dynamic = "force-dynamic";
 
-/** Zugänge-Matrix: Zeilen = aktive Mitarbeiter (CEO/Admin zuerst, je Gruppe alphabetisch), Spalten = Apps. Zugriff regelt das Layout /admin. */
+/** Zugänge-Matrix: Zeilen = aktive Mitarbeiter (CEO/Admin zuerst, je Gruppe alphabetisch), Spalten = Apps alphabetisch. Zugriff regelt das Layout /admin. */
 export default async function ZugaengePage() {
   const employees = await getEmployees();
 
@@ -52,7 +53,7 @@ export default async function ZugaengePage() {
         </p>
       </div>
       <ZugaengeMatrix
-        apps={GRANTABLE_APPS.map((a) => ({ key: a.key, title: a.title, live: a.live }))}
+        apps={sortiereSpalten(GRANTABLE_APPS.map((a) => ({ key: a.key, title: a.title, live: a.live })))}
         initialRows={rows}
       />
     </div>

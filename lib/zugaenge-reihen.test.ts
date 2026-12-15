@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gruppiereZugaenge } from "./zugaenge-reihen.ts";
+import { gruppiereZugaenge, sortiereSpalten } from "./zugaenge-reihen.ts";
 
 const r = (name: string, isAdmin = false) => ({ name, isAdmin });
 
@@ -32,4 +32,10 @@ test("Leere Gruppen fallen weg, Eingabe bleibt unverändert", () => {
   assert.equal(gruppen.length, 1);
   assert.equal(gruppen[0].key, "mitarbeiter");
   assert.deepEqual(input.map((x) => x.name), ["B", "A"]);
+});
+
+test("Spalten alphabetisch nach Titel", () => {
+  const apps = [{ title: "Werkstatt" }, { title: "Abnahme" }, { title: "PandaCAD" }, { title: "Gerda" }];
+  assert.deepEqual(sortiereSpalten(apps).map((a) => a.title), ["Abnahme", "Gerda", "PandaCAD", "Werkstatt"]);
+  assert.equal(apps[0].title, "Werkstatt");
 });
