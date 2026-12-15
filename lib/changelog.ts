@@ -36,6 +36,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     changes: [
       "Visitenkarten: grabner projects mit Ort Basel (Schweiz) auf Kontaktseite, vCard und Wallpaper; Straße und PLZ folgen.",
       "Visitenkarten: NFC-Karte als eigene Phase wieder eingeblendet – NFC-Adresse kopieren, Reiter „NFC-Karte“ in der Vorschau, NFC-Zahlen in der Statistik.",
+      "Visitenkarten: Nebenaktionen (Kopieren, Herunterladen, Hochladen, Filtern) im umrandeten Stil der Schlutte statt grau hinterlegt; auch im Fenster „Visitenkarte“.",
     ],
     // Nur CEO/Admin (Kartenpflege, Statistik); für Mitarbeiter ändert sich nichts.
     mail: [],
