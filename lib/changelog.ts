@@ -33,8 +33,13 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.21.0",
     date: "14.12.2026",
-    // Nur CEO/Admin pflegen Karten; für Mitarbeiter ändert sich in der Schlutte nichts.
-    mail: [],
+    // Karten pflegen nur CEO/Admin; Mitarbeiter mit eigener Karte sehen den Button „Visitenkarte“ im Kopfbereich.
+    mail: [
+      { bereich: "Visitenkarte", text: "Wer eine eigene digitale Visitenkarte hat, findet oben neben „News“ den Button „Visitenkarte“: Er zeigt einen großen QR-Code – das Gegenüber scannt ihn mit der Handykamera und speichert deinen Kontakt mit einem Tipp." },
+      { bereich: "Visitenkarte", text: "Wer für mehrere Marken unterwegs ist, wählt oben im Fenster höllental, Grabner Design oder grabner projects; die zuletzt gewählte Karte bleibt eingestellt." },
+      { bereich: "Visitenkarte", text: "Unter „Wallpaper laden“ gibt es ein Sperrbildschirm-Bild mit deinem QR-Code – so hast du die Karte auch ohne Schlutte immer dabei." },
+      { bereich: "Allgemein", text: "Auf schmalen Handys liegt „Feedback“ jetzt im Menü hinter deinem Kürzel oben rechts, damit die Kopfzeile wieder vollständig aufs Display passt." },
+    ],
     changes: [
       "Visitenkarten (neue App, nur CEO/Admin, Kachel unter Büro und Personal): Karteninhaber (Mitarbeiter oder Extern) mit höchstens einer Karte je Brand (höllental, Grabner Design, grabner projects)",
       "Visitenkarten: öffentliche Kontaktseite /k/<slug> ohne Login (noindex), vCard 3.0 mit Foto, QR-Code als SVG/PNG (…?s=qr), NFC-Adresse (…?s=nfc); inaktive Karte → neutrale Seite im Brand mit Status 410",
