@@ -501,3 +501,21 @@ Auftrag: digitale Visitenkarten je Brand (höllental, Grabner Design, grabner pr
 - **Immer freistehender QR-Code, immer bester Kontrast** (Eddy): keine helle Fläche, kein Schalter. Finish → Farben aus `finishes.json`; Bild → gemessen (mittlere Leuchtdichte im Bereich hinter Text und Code), fast schwarz oder weiß je nach höherem Kontrast. Die weißen (invertierten) Codes liest BarcodeDetector direkt.
 - **Android 1440 × 3200** proportional zur Breite (Faktor 1,116); die zusätzliche Höhe bleibt unten frei.
 - **`sharp` als direkte Abhängigkeit** (vorher nur über Next): Zuschnitt der Bibliotheksbilder auf die Gerätegröße und Helligkeitsmessung.
+
+## 2026-12-15 – Onboarding Grabner Design (1.23.0)
+
+- **Pflicht nur für Rolle mitarbeiter**, einmal je Person (Zeile `abschluss` in `onboarding_bestaetigungen`); CEO/Admin ausgenommen, sehen aber alles unter `/konto/onboarding` (alle Bereiche).
+- **Sperre im `(app)`-Layout**, `/willkommen` liegt in eigener Gruppe `(onboarding)` ohne Shell. `proxy.ts`, `/api`, `/print*`, `/p/`, `/k/`, `/app`, Login- und Passwort-Routen liegen außerhalb von `(app)` und sind nicht betroffen (Test `lib/onboarding/routen.test.ts`).
+- **Fail-open:** Fehlt die Tabelle (Migration noch nicht ausgeführt) oder klemmt die Abfrage, wird niemand gesperrt; die Mitarbeiterliste zeigt dann „Migration fehlt“.
+- **Version setzt immer der Server** (`REGELN_VERSION` in `lib/onboarding/regeln.ts`); RLS erlaubt nur Einfügen eigener Zeilen, kein Update/Delete. Kein Backfill: Bestehende Mitarbeiter gehen einmal durch.
+- **Regeländerung:** `REGELN_VERSION` erhöhen + Eintrag in `REGELN_NEUERUNGEN` → Popup „Neuerungen in den Regeln“ mit „Gesehen“ (Vorrang vor „Was ist neu“), keine erneute Sperre.
+- **Inhalte nur aus den Leitfäden** (Grabner Design, Verpackung/Palette), gekürzt und in Du-Form; Freigabe und Entscheidungen in `docs/ONBOARDING_FOLIEN.md`. Vergleichsangebote „ab 1.500 €“ auch im Strategischen Einkauf (Quelle: 3.500 €, Eddy). Keine Personennamen, nur Rollen; ausgeschiedene Personen entfallen. Leitfaden-Kapitel 13 vorerst weggelassen. Keine Sicherheitsunterweisung, nur der Hinweis auf der Bestätigungsfolie.
+- **Intro „Grabner Spirit“** als Port des Prototyps (Canvas, keine neue Library); Partikelzahl nach Bildschirm und Kernen, halbiert bei < 50 fps; bei „Bewegung reduzieren“ statisches Bild. Salbei-Töne als `--gd-sage`/`--gd-sage-deep` in `tokens.css`.
+- **Zwischenstand** im Gerät (`localStorage`, Schlüssel je Mitarbeiter), nur Komfort; maßgeblich sind die Bestätigungen in der Datenbank. Nach bestätigten Regeln startet `/willkommen` direkt bei der Schlutte-Einführung.
+- Anleitung zum Pflegen: `docs/ONBOARDING.md`.
+
+### Lessons 1.23.0
+
+- **Keine docx-Werkzeuge auf dem Rechner** (pandoc, mammoth fehlen): Word-Text mit einem kleinen Python-Skript (zipfile + XML, nur Standardbibliothek) auslesen, nicht nachinstallieren.
+- **ugrep bricht bei komplexen Regex ab** („complexity limit“): solche Suchen in Python machen.
+- **Fokus beim Folienwechsel** nur auf die neue Überschrift setzen, wenn er sonst verloren ginge – sonst springt er beim Klick auf „Weiter“ weg und Tastaturnutzer verlieren den Knopf.
