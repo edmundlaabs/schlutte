@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
       "./public/fonts/IBMPlexSans-Regular.ttf",
       "./public/visitenkarten/*.svg",
     ],
+    "/visitenkarte/[brand]/wallpaper": [
+      "./public/fonts/IBMPlexSans-Light.ttf",
+      "./public/fonts/IBMPlexSans-Regular.ttf",
+      "./public/visitenkarten/*.svg",
+    ],
   },
   async headers() {
     return [

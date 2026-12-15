@@ -16,6 +16,8 @@ import { CHANGELOG } from "@/lib/changelog";
 import { InstallInfo } from "@/components/install/InstallInfo";
 import { PraesentationViewer } from "@/components/news/PraesentationViewer";
 import { KalenderPanel } from "@/components/shell/KalenderPanel";
+import { VisitenkartePanel } from "@/components/shell/VisitenkartePanel";
+import type { EigeneKarte } from "@/lib/data/visitenkarten-eigene";
 import { findePraesentation, type Praesentation } from "@/lib/news/praesentationen";
 import "@/styles/install-info.css";
 
@@ -46,7 +48,16 @@ function istDunkelAktiv(): boolean {
   return window.matchMedia("(prefers-color-scheme: dark)").matches && el.matches(":has(.aus)");
 }
 
-export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAppGroup[] }) {
+export function ShellHeader({
+  user,
+  groups,
+  karten = [],
+}: {
+  user: ShellUser;
+  groups: ShellAppGroup[];
+  /** Eigene aktive Visitenkarten; leer = kein Button */
+  karten?: EigeneKarte[];
+}) {
   const pathname = usePathname() ?? "/";
   const router = useRouter();
   const { counts } = useShell();
@@ -58,6 +69,8 @@ export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAp
   const [kalender, setKalender] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const schliesseKalender = useCallback(() => setKalender(false), []);
+  const [visitenkarte, setVisitenkarte] = useState(false);
+  const schliesseVisitenkarte = useCallback(() => setVisitenkarte(false), []);
   const section = sectionName(pathname);
   const current = appForPath(pathname);
 
@@ -194,6 +207,24 @@ export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAp
       </nav>
 
       <div className="shell-right">
+        {karten.length > 0 && (
+          <button
+            type="button"
+            className="shell-newsbtn shell-vkbtn"
+            aria-label="Visitenkarte"
+            aria-haspopup="dialog"
+            aria-expanded={visitenkarte}
+            onClick={() => {
+              setOpen(null);
+              setVisitenkarte(true);
+            }}
+          >
+            <span className="shell-vk-text">VISITENKARTE</span>
+            <span className="shell-vk-icon" aria-hidden="true">
+              <AppIcon name="visitenkarte" size={18} stroke={1.5} />
+            </span>
+          </button>
+        )}
         <div className="shell-pop">
           <button
             type="button"
@@ -258,7 +289,7 @@ export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAp
         >
           <Icon name="calendar" size={18} />
         </button>
-        <Link href="/feedback" className="shell-iconbtn" aria-label="Feedback" title="Feedback an Eddy">
+        <Link href="/feedback" className="shell-iconbtn shell-feedback-top" aria-label="Feedback" title="Feedback an Eddy">
           <Icon name="mail" size={18} />
         </Link>
         <div className="shell-pop">
@@ -280,6 +311,7 @@ export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAp
                 <span>{user.roleLabel} · {user.initials}</span>
               </div>
               <Link href="/konto" role="menuitem" className="shell-menu-item">Mein Konto</Link>
+              <Link href="/feedback" role="menuitem" className="shell-menu-item shell-feedback-menu">Feedback</Link>
               <Link href="/passwort-neu" role="menuitem" className="shell-menu-item">Passwort ändern</Link>
               {user.isAdmin && (
                 <>
@@ -307,6 +339,7 @@ export function ShellHeader({ user, groups }: { user: ShellUser; groups: ShellAp
         </div>
       </div>
       {kalender && <KalenderPanel onClose={schliesseKalender} />}
+      {visitenkarte && karten.length > 0 && <VisitenkartePanel karten={karten} onClose={schliesseVisitenkarte} />}
       {praes && <PraesentationViewer praesentation={praes} onClose={() => setPraes(null)} />}
     </header>
   );

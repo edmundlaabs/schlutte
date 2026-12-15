@@ -43,6 +43,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Visitenkarten: Einwilligung mit Datum; Externe nur mit Einwilligung aktiv",
       "Visitenkarten: Logos aller drei Marken unten auf jeder Karte; Website, Instagram und LinkedIn je Brand fest hinterlegt",
       "Visitenkarten: QR-Wallpaper fürs Handy (1290 × 2796) als Download und Vorschau, mit heller Variante zum Scanner-Test",
+      "Visitenkarte im Kopfbereich (neben News) für alle mit eigener Karte: großer QR-Code zum Vorzeigen, Reiter je Brand, Wallpaper und Link",
     ],
   },
   {

@@ -1,0 +1,29 @@
+/* Eigene Visitenkarte im Seitenpanel (Kopfbereich → „Visitenkarte“). Rahmen kommt aus kalender.css (.kal-overlay/.kal-panel). */
+
+.vkp { gap: 20px; }
+.vkp-reiter { display: flex; border: 1px solid var(--border-strong); }
+.vkp-reiter button {
+  flex: 1; min-height: 44px; background: none; border: none; border-right: 1px solid var(--border-strong);
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-muted); cursor: pointer;
+}
+.vkp-reiter button:last-child { border-right: none; }
+.vkp-reiter button[aria-selected="true"] { background: var(--fg); color: var(--bg); }
+
+/* QR immer schwarz auf weiß (auch im Dunkelmodus): so lesen alle Kameras zuverlässig. */
+.vkp-qr { background: #fff; padding: 8px; width: 100%; max-width: 340px; margin: 0 auto; box-sizing: border-box; }
+.vkp-qr svg { display: block; width: 100%; height: auto; }
+
+.vkp-name { display: flex; flex-direction: column; gap: 4px; text-align: center; }
+.vkp-name strong { font-size: var(--fs-20); font-weight: 500; }
+.vkp-name span { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fg-muted); }
+
+.vkp-aktionen { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.vkp-hinweis { margin: 0; font-size: 13px; line-height: 1.5; color: var(--fg-muted); text-align: center; }
+
+.shell-vkbtn { white-space: nowrap; display: inline-flex; align-items: center; }
+.shell-vk-icon { display: none; }
+@media (max-width: 560px) {
+  .shell-vkbtn { width: 32px; padding: 0; justify-content: center; }
+  .shell-vk-text { display: none; }
+  .shell-vk-icon { display: inline-flex; }
+}

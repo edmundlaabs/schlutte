@@ -38,6 +38,12 @@ Digitale Visitenkarten je Brand: öffentliche Kontaktseite, vCard, QR-Code, Stat
 - QR: 640 px inkl. 4 Module Ruhezone, Fehlerkorrektur M, freistehend, Module bündig bei x = 96, oben bei y = 1330. Maschinell geprüft (BarcodeDetector) für dunkle und helle Variante; Kameratest iPhone/Android steht aus.
 - Schrift: IBM Plex Sans (PP Neue Montreal erst bei privatem Repo).
 
+## Eigene Karte im Kopfbereich
+
+- Button „Visitenkarte“ links neben News, nur wenn der angemeldete Mitarbeiter (über `employee_id`) mindestens eine aktive Karte hat.
+- Panel wie der Kalender: großer QR-Code (schwarz auf weiß), bei mehreren Karten Reiter je Brand; die zuletzt gewählte merkt sich das Gerät.
+- Daten: `lib/data/visitenkarten-eigene.ts` liest per Service-Role nur die eigenen aktiven Karten (Mitarbeiter haben per RLS keinen Tabellenzugriff). Eigenes Wallpaper: `GET /visitenkarte/<brand>/wallpaper`.
+
 ## Zählung
 
 - Aufruf: zählt der Browser nach dem Laden (`components/visitenkarten/Zaehler.tsx` → `POST /k/[slug]/e`). Linkvorschauen und Crawler führen kein JavaScript aus; zusätzlich Bot-Filter über den User-Agent (nur im Speicher) und eine Bremse je Gerät-Adresse und Karte (10 je 10 Minuten, nur im Speicher der Serverinstanz).

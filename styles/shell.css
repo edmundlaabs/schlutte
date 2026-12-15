@@ -147,6 +147,16 @@ button.shell-iconbtn { background: none; padding: 0; cursor: pointer; font: inhe
 .shell-switch:focus-visible,
 .shell-iconbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* Feedback: oben als Symbol; auf schmalen Handys im Avatar-Menü (Platz für den Button „Visitenkarte“). */
+.shell-feedback-menu { display: none; }
+@media (max-width: 480px) {
+  .shell-right { gap: 4px; }
+  .shell-iconbtn { width: 32px; height: 32px; }
+  .shell-newsbtn { padding: 0 8px; letter-spacing: 0.1em; }
+  .shell-feedback-top { display: none; }
+  .shell-feedback-menu { display: block; }
+}
+
 /* ---------- Menüs (Wechsler, Avatar) ---------- */
 .shell-menu {
   position: absolute;

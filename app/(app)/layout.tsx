@@ -7,6 +7,7 @@ import { hasAdminRights } from "@/lib/auth/app-role";
 import { getCurrentUserContext, roleLabel } from "@/lib/auth/roles";
 import { getInboxCounts } from "@/lib/data/inbox-counts";
 import { getReleasePopup } from "@/lib/data/release-notes";
+import { ladeEigeneKarten } from "@/lib/data/visitenkarten-eigene";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login");
 
-  const [counts, release] = await Promise.all([getInboxCounts(), getReleasePopup(ctx.userId)]);
+  const [counts, release, karten] = await Promise.all([
+    getInboxCounts(),
+    getReleasePopup(ctx.userId),
+    ladeEigeneKarten(ctx.employee?.id),
+  ]);
   const initials = ctx.employee?.initials || (ctx.email ? ctx.email.slice(0, 3).toUpperCase() : "USR");
   return (
     <AppShell
@@ -29,6 +34,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       finance={ctx.isFinance}
       counts={counts}
       release={release}
+      karten={karten}
     >
       {children}
     </AppShell>
