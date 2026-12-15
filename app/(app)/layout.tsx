@@ -9,7 +9,7 @@ import { getInboxCounts } from "@/lib/data/inbox-counts";
 import { ladeBestaetigungen } from "@/lib/data/onboarding";
 import { getReleasePopup } from "@/lib/data/release-notes";
 import { ladeEigeneKarten } from "@/lib/data/visitenkarten-eigene";
-import { mussZumOnboarding, onboardingStatus } from "@/lib/onboarding";
+import { bestaetigteVersion, mussZumOnboarding, neuerungenSeit, onboardingStatus, REGELN_VERSION } from "@/lib/onboarding";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +38,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     getReleasePopup(ctx.userId),
     ladeEigeneKarten(ctx.employee?.id),
   ]);
+  // Regeln geändert: Neuerungen-Popup statt Release-Popup (keine Sperre).
+  const neuerung =
+    onboarding.verfuegbar && onboardingStand === "neuerung"
+      ? { version: REGELN_VERSION, neuerungen: neuerungenSeit(bestaetigteVersion(onboarding.liste)) }
+      : null;
   const initials = ctx.employee?.initials || (ctx.email ? ctx.email.slice(0, 3).toUpperCase() : "USR");
   return (
     <AppShell
@@ -50,7 +55,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       allowedApps={appAccessOf(ctx)}
       finance={ctx.isFinance}
       counts={counts}
-      release={release}
+      release={neuerung ? null : release}
+      neuerung={neuerung}
       karten={karten}
     >
       {children}
