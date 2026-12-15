@@ -166,7 +166,7 @@ export function KarteBearbeiten({ d, neu }: { d: BearbeitenDaten; neu: boolean }
           </div>
           <div className="vka-aktionen">
             {d.aktiv ? (
-              <button className="grb-btn" type="button" onClick={() => aktiv(false)} disabled={laeuft}>
+              <button className="grb-btn grb-btn-quiet" type="button" onClick={() => aktiv(false)} disabled={laeuft}>
                 Karte deaktivieren
               </button>
             ) : (
@@ -184,16 +184,16 @@ export function KarteBearbeiten({ d, neu }: { d: BearbeitenDaten; neu: boolean }
           </p>
           <p className="vka-adresse">{link}</p>
           <div className="vka-aktionen">
-            <button className="grb-btn" type="button" onClick={() => kopiere(link, "link")}>
+            <button className="grb-btn grb-btn-quiet" type="button" onClick={() => kopiere(link, "link")}>
               {kopiert === "link" ? "Kopiert" : "Link kopieren"}
             </button>
             {NFC_AKTIV && (
-              <button className="grb-btn" type="button" onClick={() => kopiere(nfc, "nfc")}>
+              <button className="grb-btn grb-btn-quiet" type="button" onClick={() => kopiere(nfc, "nfc")}>
                 {kopiert === "nfc" ? "Kopiert" : "NFC-Adresse kopieren"}
               </button>
             )}
             {d.aktiv && (
-              <a className="grb-btn" href={`/k/${d.slug}?vorschau=1`} target="_blank" rel="noreferrer">
+              <a className="grb-btn grb-btn-quiet" href={`/k/${d.slug}?vorschau=1`} target="_blank" rel="noreferrer">
                 Kontaktseite öffnen
               </a>
             )}
@@ -203,16 +203,16 @@ export function KarteBearbeiten({ d, neu }: { d: BearbeitenDaten; neu: boolean }
             Dateien
           </p>
           <div className="vka-aktionen">
-            <a className="grb-btn" href={`/visitenkarten/karte/${d.id}/vcard`}>
+            <a className="grb-btn grb-btn-quiet" href={`/visitenkarten/karte/${d.id}/vcard`}>
               vCard
             </a>
-            <a className="grb-btn" href={`/visitenkarten/karte/${d.id}/qr?format=svg`}>
+            <a className="grb-btn grb-btn-quiet" href={`/visitenkarten/karte/${d.id}/qr?format=svg`}>
               QR als SVG (Druck)
             </a>
-            <a className="grb-btn" href={`/visitenkarten/karte/${d.id}/qr?format=png`}>
+            <a className="grb-btn grb-btn-quiet" href={`/visitenkarten/karte/${d.id}/qr?format=png`}>
               QR als PNG
             </a>
-            <a className="grb-btn" href={`/visitenkarten/karte/${d.id}/wallpaper`}>
+            <a className="grb-btn grb-btn-quiet" href={`/visitenkarten/karte/${d.id}/wallpaper`}>
               Wallpaper (PNG)
             </a>
             {b.dunkel && (
@@ -281,7 +281,7 @@ export function KarteBearbeiten({ d, neu }: { d: BearbeitenDaten; neu: boolean }
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {d.fotoUrl ? <img src={d.fotoUrl} alt="Foto" /> : <span className="vka-bild-leer" />}
             <div className="vka-aktionen">
-              <label className="grb-btn">
+              <label className="grb-btn grb-btn-quiet">
                 {d.fotoUrl ? "Foto ersetzen" : "Foto hochladen"}
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={(e) => ladeHoch("foto", e.target.files?.[0])} disabled={laeuft} />
               </label>
@@ -296,7 +296,7 @@ export function KarteBearbeiten({ d, neu }: { d: BearbeitenDaten; neu: boolean }
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {d.wallpaperUrl ? <img src={d.wallpaperUrl} alt="Wallpaper-Hintergrund" /> : <span className="vka-bild-leer" />}
             <div className="vka-aktionen">
-              <label className="grb-btn">
+              <label className="grb-btn grb-btn-quiet">
                 {d.wallpaperUrl ? "Hintergrund ersetzen" : "Wallpaper-Hintergrund hochladen"}
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={(e) => ladeHoch("wallpaper", e.target.files?.[0])} disabled={laeuft} />
               </label>
@@ -323,7 +323,7 @@ export function KarteBearbeiten({ d, neu }: { d: BearbeitenDaten; neu: boolean }
             <input className="grb-input" value={neuerSlug} onChange={(e) => setNeuerSlug(e.target.value)} autoComplete="off" spellCheck={false} />
           </label>
           <div className="vka-aktionen">
-            <button className="grb-btn" type="button" onClick={slugAendern} disabled={laeuft || neuerSlug.trim() === d.slug}>
+            <button className="grb-btn grb-btn-quiet" type="button" onClick={slugAendern} disabled={laeuft || neuerSlug.trim() === d.slug}>
               Adresse ändern
             </button>
           </div>

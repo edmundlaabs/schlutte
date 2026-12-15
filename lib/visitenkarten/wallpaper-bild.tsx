@@ -75,7 +75,8 @@ export async function wallpaperBild(d: WallpaperDaten, opt: { hell?: boolean; he
   const groesse = nameGroesse(d.vorname, d.nachname);
   const gewicht = montreal ? 400 : b.schrift.gross <= 300 ? 300 : 400;
   const ort = [b.plz, b.ort].filter(Boolean).join(" ");
-  const adresse = b.strasse ? [b.strasse, ort] : b.website ? [websiteAnzeige(b.website)] : [];
+  const adresszeilen = [b.strasse, ort].filter((z): z is string => Boolean(z));
+  const adresse = adresszeilen.length ? adresszeilen : b.website ? [websiteAnzeige(b.website)] : [];
   const logoBreite = Math.round(W.logoHoehe * b.logo.format);
 
   return new ImageResponse(

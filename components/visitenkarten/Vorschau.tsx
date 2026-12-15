@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { KontaktSeite, type KontaktDaten } from "@/components/visitenkarten/KontaktSeite";
+import { NFC_AKTIV } from "@/lib/visitenkarten/url";
 
-// Wallet und NFC-Karte sind zurückgestellt und ausgeblendet.
-type Ansicht = "kontakt" | "wallpaper";
+// Wallet ist zurückgestellt und ausgeblendet; die NFC-Karte ist eine eigene Phase (Schalter NFC_AKTIV).
+type Ansicht = "kontakt" | "wallpaper" | "nfc";
 
 const TABS: { key: Ansicht; label: string }[] = [
   { key: "kontakt", label: "Kontaktseite" },
   { key: "wallpaper", label: "Wallpaper" },
+  ...(NFC_AKTIV ? [{ key: "nfc" as const, label: "NFC-Karte" }] : []),
 ];
 
 /**
@@ -37,6 +39,10 @@ export function Vorschau({
       {ansicht === "kontakt" ? (
         <div className="vka-telefon">
           <KontaktSeite daten={daten} fotoUrl={fotoUrl} vcardHref="#" vorschau />
+        </div>
+      ) : ansicht === "nfc" ? (
+        <div className="vka-platzhalter">
+          Die NFC-Karte ist eine eigene Phase. Die NFC-Adresse (…?s=nfc) lässt sich schon kopieren und auf eine Karte schreiben; Aufrufe darüber zählt die Statistik getrennt. Das Druck-PDF der Karte folgt, sobald der Entwurf D entschieden ist.
         </div>
       ) : wallpaperSrc ? (
         <div className="vka-wallpaper">

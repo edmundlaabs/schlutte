@@ -42,7 +42,7 @@ export default async function KarteSeite({
             {i.karten
               .filter((x) => x.id !== k.id)
               .map((x) => (
-                <Link key={x.id} href={`/visitenkarten/karte/${x.id}`} className="grb-btn">
+                <Link key={x.id} href={`/visitenkarten/karte/${x.id}`} className="grb-btn grb-btn-quiet">
                   {BRANDS[x.brand].name}
                 </Link>
               ))}

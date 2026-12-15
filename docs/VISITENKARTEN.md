@@ -9,7 +9,7 @@ Digitale Visitenkarten je Brand: öffentliche Kontaktseite, vCard, QR-Code, Stat
 | 1 | Datenmodell, Zugriffsregeln, Übersicht, Anlegen/Bearbeiten (inkl. Externe), Kontaktseite A3, vCard, QR-Export, Zählung, Statistik | umgesetzt (1.21.0) |
 | 2 | QR-Wallpaper BF2 (1290 × 2796) | umgesetzt (1.21.0) |
 | 3 | Wallet-Pässe (Apple, Google) – Schnittstelle `lib/visitenkarten/wallet.ts`, Schalter `NEXT_PUBLIC_VISITENKARTEN_WALLET=1` | zurückgestellt, ausgeblendet |
-| 4 | NFC-Karte als Druck-PDF – Schalter `NFC_AKTIV` in `lib/visitenkarten/url.ts` | zurückgestellt, ausgeblendet |
+| 4 | NFC-Karte (eigene Phase) – Schalter `NFC_AKTIV` in `lib/visitenkarten/url.ts` | eingeblendet: NFC-Adresse, Zählung, Statistik; Druck-PDF offen (Entwurf D) |
 
 ## Adressen
 
@@ -55,7 +55,7 @@ Konfiguration im Code. Fest je Brand: Website, Instagram, LinkedIn (Standard der
 
 - Schriften (CI): höllental PP Neue Montreal, Grabner Design und grabner projects IBM Plex. PP Neue Montreal liegt nicht im Repo, sondern im privaten Bucket unter `schriften/` (Book, Medium); `lib/data/visitenkarten-schrift.ts`, Route `/k/schrift/<datei>`.
 - Grabner Design: Schrift und Farben fehlen; wegen der weißen Logos vorerst dunkler Grund wie höllental.
-- grabner projects: Firmierung, Adresse (Basel), Schrift, Farben fehlen; kein Instagram/LinkedIn. Ohne Adresse entfällt das Feld „Route“. Das Logo ist aus der senkrechten Vorlage 90° im Uhrzeigersinn gedreht.
+- grabner projects: Ort Basel (Schweiz) eingetragen; Firmierung, Straße/PLZ, Farben fehlen; kein Instagram/LinkedIn. Ohne Adresse entfällt das Feld „Route“. Das Logo ist aus der senkrechten Vorlage 90° im Uhrzeigersinn gedreht.
 - Wallpaper: `hellerSchleierErzwingen` je Brand (für Phase 2, falls Scanner den invertierten Code nicht lesen).
 
 ## Tests

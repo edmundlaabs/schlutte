@@ -48,7 +48,7 @@ export default async function VisitenkartenUebersicht({ searchParams }: { search
           </p>
         </div>
         <div className="m-btnrow vka-knoepfe">
-          <Link href="/visitenkarten/statistik" className="grb-btn">
+          <Link href="/visitenkarten/statistik" className="grb-btn grb-btn-quiet">
             Statistik
           </Link>
           <Link href="/visitenkarten/neu" className="grb-btn grb-btn-primary">
@@ -90,7 +90,7 @@ export default async function VisitenkartenUebersicht({ searchParams }: { search
           </select>
         </label>
         <div className="vka-filter-knoepfe">
-          <button className="grb-btn" type="submit">
+          <button className="grb-btn grb-btn-quiet" type="submit">
             Filtern
           </button>
           {gefiltert && (

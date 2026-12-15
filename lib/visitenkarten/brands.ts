@@ -130,12 +130,12 @@ const GRABNER_PROJECTS: BrandConfig = {
   key: "grabner_projects",
   name: "grabner projects",
   slugTeil: "grabner-projects",
-  // TODO: Brand-Unterlagen fehlen – Firmierung und Adresse (Basel).
+  // TODO: Brand-Unterlagen fehlen – Firmierung, Straße und PLZ in Basel.
   firma: "grabner projects",
   strasse: null,
   plz: null,
-  ort: null,
-  land: null,
+  ort: "Basel",
+  land: "Schweiz",
   website: "https://www.grabner-projects.ch",
   instagram: null,
   linkedin: null,
@@ -146,7 +146,7 @@ const GRABNER_PROJECTS: BrandConfig = {
   dunkel: true,
   radius: 0,
   wallpaper: { hellerSchleierErzwingen: false, standardHintergrund: null },
-  offen: ["Firmierung", "Adresse (Basel)", "Schrift", "Farben (vorerst dunkler Grund wie höllental)", "Standard-Hintergrund fürs Wallpaper"],
+  offen: ["Firmierung", "Straße und PLZ in Basel (bis dahin ohne „Route“)", "Schrift", "Farben (vorerst dunkler Grund wie höllental)", "Standard-Hintergrund fürs Wallpaper"],
 };
 
 export const BRANDS: Readonly<Record<BrandKey, BrandConfig>> = {

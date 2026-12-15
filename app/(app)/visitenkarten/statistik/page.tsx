@@ -117,7 +117,7 @@ export default async function StatistikSeite({
           </select>
         </label>
         <div className="vka-filter-knoepfe">
-          <button className="grb-btn" type="submit">
+          <button className="grb-btn grb-btn-quiet" type="submit">
             Anzeigen
           </button>
         </div>
