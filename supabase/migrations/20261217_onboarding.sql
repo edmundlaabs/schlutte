@@ -1,16 +1,17 @@
 -- Onboarding (Version 1.23.0): Bereiche je Mitarbeiter und Nachweis der Bestätigungen.
 -- Idempotent, im Supabase SQL-Editor ausführen – VOR dem Deploy des Zweigs „onboarding“.
--- Bestandsdaten bleiben unverändert, kein Backfill: Mitarbeiter ohne Zeile „abschluss“
--- durchlaufen das Onboarding beim nächsten Login. Rollback: ../Backup/onboarding-2026-12-15/.
+-- Bestandsdaten bleiben unverändert, kein Backfill. Das Onboarding gilt nur für Mitarbeiter
+-- mit Häkchen onboarding_aktiv (Standard: aus); CEO/Admin sehen es immer, ohne Pflicht. Rollback: ../Backup/onboarding-2026-12-15/.
 
--- ─── 1. Bereiche je Mitarbeiter ──────────────────────────────────────────────
+-- ─── 1. Bereiche und Freischaltung je Mitarbeiter ────────────────────────────
 alter table public.employees add column if not exists bereiche text[] not null default '{}';
+alter table public.employees add column if not exists onboarding_aktiv boolean not null default false;
 
 alter table public.employees drop constraint if exists employees_bereiche_check;
 alter table public.employees add constraint employees_bereiche_check
   check (bereiche <@ array['buero', 'vertrieb', 'werkstatt', 'montage']::text[]);
 
--- Nur CEO/Admin dürfen Bereiche vergeben oder ändern. Die restriktive Update-Policy
+-- Nur CEO/Admin dürfen Bereiche vergeben/ändern und das Onboarding freischalten. Die restriktive Update-Policy
 -- schützt Updates bereits; der Trigger deckt zusätzlich das Self-Provisioning (INSERT
 -- der eigenen Zeile) ab – gleiches Muster wie employees_guard_app_access.
 create or replace function public.employees_guard_bereiche()
@@ -29,6 +30,15 @@ begin
       raise exception 'Nur CEO und Administratoren dürfen Bereiche vergeben.'
         using errcode = '42501';
     end if;
+    if coalesce(new.onboarding_aktiv, false)
+       and public.app_role() not in ('ceo', 'admin') then
+      raise exception 'Nur CEO und Administratoren dürfen das Onboarding freischalten.'
+        using errcode = '42501';
+    end if;
+  elsif new.onboarding_aktiv is distinct from old.onboarding_aktiv
+        and public.app_role() not in ('ceo', 'admin') then
+    raise exception 'Nur CEO und Administratoren dürfen das Onboarding freischalten.'
+      using errcode = '42501';
   elsif new.bereiche is distinct from old.bereiche then
     if public.app_role() not in ('ceo', 'admin') then
       raise exception 'Nur CEO und Administratoren dürfen Bereiche ändern.'

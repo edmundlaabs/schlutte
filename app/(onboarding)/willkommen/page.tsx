@@ -18,7 +18,11 @@ export default async function WillkommenPage() {
   if (!ctx) redirect("/login?next=/willkommen");
 
   const { verfuegbar, liste } = await ladeBestaetigungen(ctx.employee?.id);
-  const status = onboardingStatus({ role: ctx.role, bestaetigungen: liste });
+  const status = onboardingStatus({
+    role: ctx.role,
+    freigeschaltet: ctx.employee?.onboarding_aktiv === true,
+    bestaetigungen: liste,
+  });
   if (!mussZumOnboarding({ role: ctx.role, hatMitarbeiter: !!ctx.employee, verfuegbar, status })) redirect("/");
 
   const kapitel = onboardingFuer({ bereiche: ctx.employee?.bereiche ?? [], apps: appAccessOf(ctx) });

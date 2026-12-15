@@ -62,6 +62,8 @@ export type Employee = {
   app_access?: AppKey[];
   /** Arbeitsbereiche fürs Onboarding (employees.bereiche). undefined = Spalte fehlt noch. */
   bereiche?: Bereich[];
+  /** Onboarding für diesen Mitarbeiter freigeschaltet (employees.onboarding_aktiv). undefined = Spalte fehlt noch. */
+  onboarding_aktiv?: boolean;
   created_at?: string;
   updated_at?: string;
 };
@@ -78,6 +80,8 @@ export type CreateEmployeeInput = {
   app_access?: AppKey[];
   /** Arbeitsbereiche; undefined = nicht ändern. Nur CEO/Admin (DB-Trigger). */
   bereiche?: Bereich[];
+  /** Onboarding freischalten; undefined = nicht ändern. Nur CEO/Admin (DB-Trigger). */
+  onboarding_aktiv?: boolean;
 };
 
 export type UpdateEmployeeInput = Partial<CreateEmployeeInput>;

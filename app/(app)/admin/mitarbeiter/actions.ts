@@ -53,6 +53,12 @@ function bereicheFromForm(formData: FormData) {
   return parseBereiche(formData.getAll("bereiche"));
 }
 
+/** Häkchen „Onboarding freigeschaltet“; ohne Feldgruppe im Formular: nicht ändern. */
+function onboardingAktivFromForm(formData: FormData) {
+  if (formData.get("bereiche_present") !== "1") return undefined;
+  return formData.get("onboarding_aktiv") === "true";
+}
+
 async function passwordRedirectUrl(): Promise<string> {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
@@ -76,6 +82,7 @@ export async function createEmployeeAction(
     is_active: formData.get("is_active") === "true",
     app_access: appAccessFromForm(formData),
     bereiche: bereicheFromForm(formData),
+    onboarding_aktiv: onboardingAktivFromForm(formData),
   };
   const password = ((formData.get("password") as string) ?? "").trim();
 
@@ -133,6 +140,7 @@ export async function updateEmployeeAction(
     is_active: formData.get("is_active") === "true",
     app_access: appAccessFromForm(formData),
     bereiche: bereicheFromForm(formData),
+    onboarding_aktiv: onboardingAktivFromForm(formData),
   };
 
   try {

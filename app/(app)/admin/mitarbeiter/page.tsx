@@ -240,12 +240,18 @@ export default async function MitarbeiterPage() {
                     const o = adminOnboardingAnzeige({
                       role: emp.app_role ?? "mitarbeiter",
                       aktiv: emp.is_active !== false,
+                      freigeschaltet: emp.onboarding_aktiv === true,
                       bereiche: emp.bereiche,
                       bestaetigungen: onboarding.jeMitarbeiter.get(emp.id!) ?? [],
                       verfuegbar: onboarding.verfuegbar,
                     });
                     return (
                       <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 4 }}>
+                        {o.chip === "aus" && (
+                          <span style={{ color: "var(--fg-subtle)", fontFamily: "var(--font-mono)", fontSize: 11 }} title="Im Mitarbeiter-Formular freischalten">
+                            nicht freigeschaltet
+                          </span>
+                        )}
                         {o.chip === "offen" && <span style={chipStil("var(--gd-danger)")}>Onboarding offen</span>}
                         {o.chip === "neuerung" && <span style={chipStil("var(--accent)")}>Neuerung offen</span>}
                         {o.chip === "abgeschlossen" && (

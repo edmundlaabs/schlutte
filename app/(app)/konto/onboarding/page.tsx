@@ -3,7 +3,7 @@ import { appAccessOf } from "@/lib/auth/app-access";
 import { hasAdminRights } from "@/lib/auth/app-role";
 import { getCurrentUserContext } from "@/lib/auth/roles";
 import { ladeBestaetigungen } from "@/lib/data/onboarding";
-import { kontoAbschnitte, onboardingFuer, REGELN_NEUERUNGEN, REGELN_VERSION } from "@/lib/onboarding";
+import { hatOnboarding, kontoAbschnitte, onboardingFuer, REGELN_NEUERUNGEN, REGELN_VERSION } from "@/lib/onboarding";
 import { BEREICH_KEYS, BEREICH_TITEL } from "@/lib/onboarding/typen";
 import { formatDate } from "@/lib/utils";
 import { KontoOnboarding } from "./KontoOnboarding";
@@ -17,6 +17,8 @@ const TEIL_LABEL = { regeln: "Regeln bestätigt", abschluss: "Onboarding abgesch
 export default async function KontoOnboardingPage() {
   const ctx = await getCurrentUserContext();
   if (!ctx) redirect("/login");
+  // Nur CEO/Admin und freigeschaltete Mitarbeiter (Häkchen in der Mitarbeiterverwaltung).
+  if (!hatOnboarding(ctx.role, ctx.employee?.onboarding_aktiv)) redirect("/konto");
   const admin = hasAdminRights(ctx.role);
   const bereiche = ctx.employee?.bereiche ?? [];
   const apps = appAccessOf(ctx);

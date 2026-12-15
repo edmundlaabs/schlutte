@@ -251,9 +251,18 @@ export function EmployeeForm({
         <legend
           style={{ fontFamily: "var(--font-mono)", fontSize: 11, letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--fg-muted)", padding: 0, marginBottom: 10 }}
         >
-          Bereiche
+          Onboarding
         </legend>
         <input type="hidden" name="bereiche_present" value="1" />
+        <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, cursor: "pointer", fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500 }}>
+          <input type="checkbox" name="onboarding_aktiv" value="true" defaultChecked={employee?.onboarding_aktiv === true} />
+          <span>Onboarding freigeschaltet</span>
+        </label>
+        <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--fg-subtle)", maxWidth: 640, marginTop: -6 }}>
+          Mit Häkchen durchläuft der Mitarbeiter das Onboarding bei der nächsten Anmeldung einmal (Pflicht); danach ist es unter
+          „Mein Konto“ nachlesbar. Ohne Häkchen sieht er nichts davon. CEO und Admin sehen es immer, ohne Pflicht.
+        </span>
+        <span style={{ fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--fg-muted)", marginTop: 6 }}>Bereiche</span>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 24px" }}>
           {BEREICH_KEYS.map((b) => (
             <label

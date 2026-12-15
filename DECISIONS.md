@@ -504,7 +504,8 @@ Auftrag: digitale Visitenkarten je Brand (höllental, Grabner Design, grabner pr
 
 ## 2026-12-15 – Onboarding Grabner Design (1.23.0)
 
-- **Pflicht nur für Rolle mitarbeiter**, einmal je Person (Zeile `abschluss` in `onboarding_bestaetigungen`); CEO/Admin ausgenommen, sehen aber alles unter `/konto/onboarding` (alle Bereiche).
+- **Freischaltung je Mitarbeiter** (Eddy, 15.12.): Häkchen „Onboarding freigeschaltet“ (`employees.onboarding_aktiv`, Standard aus) in der Mitarbeiterverwaltung. Nur mit Häkchen gibt es Pflicht, Sperre, Konto-Seite und Neuerungen-Popup; ohne Häkchen ändert sich für den Mitarbeiter nichts. Vorerst nur CEO/Admin und Tester. Freischalten dürfen nur CEO/Admin (Trigger). Deshalb auch keine Update-Mail und kein „Was ist neu“ für alle in 1.23.0.
+- **Pflicht nur für Rolle mitarbeiter mit Häkchen**, einmal je Person (Zeile `abschluss` in `onboarding_bestaetigungen`); CEO/Admin ausgenommen, sehen aber alles unter `/konto/onboarding` (alle Bereiche).
 - **Sperre im `(app)`-Layout**, `/willkommen` liegt in eigener Gruppe `(onboarding)` ohne Shell. `proxy.ts`, `/api`, `/print*`, `/p/`, `/k/`, `/app`, Login- und Passwort-Routen liegen außerhalb von `(app)` und sind nicht betroffen (Test `lib/onboarding/routen.test.ts`).
 - **Fail-open:** Fehlt die Tabelle (Migration noch nicht ausgeführt) oder klemmt die Abfrage, wird niemand gesperrt; die Mitarbeiterliste zeigt dann „Migration fehlt“.
 - **Version setzt immer der Server** (`REGELN_VERSION` in `lib/onboarding/regeln.ts`); RLS erlaubt nur Einfügen eigener Zeilen, kein Update/Delete. Kein Backfill: Bestehende Mitarbeiter gehen einmal durch.

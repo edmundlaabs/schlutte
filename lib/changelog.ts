@@ -34,21 +34,13 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: "1.23.0",
     date: "15.12.2026",
     changes: [
-      "Onboarding: Pflicht-Durchlauf bei der ersten Anmeldung (Intro „Grabner Spirit“, Firma und Philosophie, Grundregeln, Regeln der eigenen Bereiche, Bestätigung, Einführung in die Schlutte); bis zum Abschluss ist die Schlutte gesperrt. Bestehende Mitarbeiter durchlaufen es einmal bei der nächsten Anmeldung, CEO/Admin sind ausgenommen.",
+      "Onboarding: Pflicht-Durchlauf (Intro „Grabner Spirit“, Firma und Philosophie, Grundregeln, Regeln der eigenen Bereiche, Bestätigung, Einführung in die Schlutte) für Mitarbeiter mit Häkchen „Onboarding freigeschaltet“; bis zum Abschluss ist die Schlutte für sie gesperrt. Ohne Häkchen ändert sich nichts. CEO/Admin sehen es immer, ohne Pflicht.",
       "Onboarding: Konto „Onboarding & Regeln“ (auch im Avatar-Menü) – alle Kapitel jederzeit wieder ansehen, eigene Bestätigungen mit Datum, Neuerungen der Regeln.",
-      "Verwaltung, Mitarbeiter: Bereiche (Büro, Vertrieb, Werkstatt, Montage) im Formular; in der Liste „Onboarding offen“, „Onboarding TT.MM.JJJJ“, „Neuerung offen“ und „Bereich fehlt“.",
+      "Verwaltung, Mitarbeiter: Häkchen „Onboarding freigeschaltet“ und Bereiche (Büro, Vertrieb, Werkstatt, Montage) im Formular; in der Liste „Onboarding offen“, „Onboarding TT.MM.JJJJ“, „Neuerung offen“ und „Bereich fehlt“.",
       "Regeländerungen: Hinweis „Neuerungen in den Regeln“ mit „Gesehen“ (Vorrang vor „Was ist neu“).",
     ],
-    mail: [
-      { bereich: "Onboarding", text: "Bei deiner nächsten Anmeldung führt dich die Schlutte einmal durch Grabner Spirit, unsere Regeln und die Regeln deines Bereichs – danach weißt du, was bei uns gilt und wo du was in der Schlutte findest." },
-      { bereich: "Onboarding", text: "Alles aus dem Onboarding kannst du jederzeit unter „Mein Konto“ → „Onboarding & Regeln“ nachlesen, damit du bei Fragen schnell selbst nachsehen kannst." },
-    ],
-    highlights: [
-      { title: "Onboarding", text: "Neue und bestehende Mitarbeiter gehen einmal durch Grabner Spirit, die Regeln und die Schlutte. Alles bleibt unter „Mein Konto“ → „Onboarding & Regeln“ nachlesbar." },
-    ],
-    popupTitle: "Onboarding",
-    adminHighlights:
-      "Bitte unter Verwaltung → Mitarbeiter jedem Mitarbeiter seine Bereiche zuordnen (Büro, Vertrieb, Werkstatt, Montage) – sonst entfällt das Kapitel „Mein Bereich“. Die Liste zeigt, wer das Onboarding abgeschlossen hat.",
+    // Vorerst nur für CEO/Admin und freigeschaltete Tester – keine Mail an alle. Mailpunkte, sobald es für alle freigeschaltet wird.
+    mail: [],
   },
   {
     version: "1.22.1",

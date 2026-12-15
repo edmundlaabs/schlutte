@@ -53,31 +53,31 @@ test("kontoAbschnitte: eigene Bereiche, Admin/CEO alle", () => {
 });
 
 test("onboardingStatus: Mitarbeiter ohne Zeilen → pflicht", () => {
-  assert.equal(onboardingStatus({ role: "mitarbeiter", bestaetigungen: [] }), "pflicht");
+  assert.equal(onboardingStatus({ role: "mitarbeiter", freigeschaltet: true, bestaetigungen: [] }), "pflicht");
   // Nur Regeln bestätigt, Kapitel 3 offen → weiterhin Pflicht
-  assert.equal(onboardingStatus({ role: "mitarbeiter", bestaetigungen: [b("regeln", "2026-12")], aktuelleVersion: "2026-12" }), "pflicht");
+  assert.equal(onboardingStatus({ role: "mitarbeiter", freigeschaltet: true, bestaetigungen: [b("regeln", "2026-12")], aktuelleVersion: "2026-12" }), "pflicht");
 });
 
 test("onboardingStatus: Admin und CEO → frei", () => {
-  assert.equal(onboardingStatus({ role: "admin", bestaetigungen: [] }), "frei");
-  assert.equal(onboardingStatus({ role: "ceo", bestaetigungen: [] }), "frei");
+  assert.equal(onboardingStatus({ role: "admin", freigeschaltet: true, bestaetigungen: [] }), "frei");
+  assert.equal(onboardingStatus({ role: "ceo", freigeschaltet: true, bestaetigungen: [] }), "frei");
 });
 
 test("onboardingStatus: aktuelle Version abgeschlossen → frei", () => {
   const z = [b("regeln", "2026-12"), b("abschluss", "2026-12")];
-  assert.equal(onboardingStatus({ role: "mitarbeiter", bestaetigungen: z, aktuelleVersion: "2026-12" }), "frei");
+  assert.equal(onboardingStatus({ role: "mitarbeiter", freigeschaltet: true, bestaetigungen: z, aktuelleVersion: "2026-12" }), "frei");
 });
 
 test("onboardingStatus: ältere Regel-Version ohne Neuerung → neuerung, nach „Gesehen“ → frei", () => {
   const alt = [b("regeln", "2026-12"), b("abschluss", "2026-12")];
-  assert.equal(onboardingStatus({ role: "mitarbeiter", bestaetigungen: alt, aktuelleVersion: "2027-03" }), "neuerung");
+  assert.equal(onboardingStatus({ role: "mitarbeiter", freigeschaltet: true, bestaetigungen: alt, aktuelleVersion: "2027-03" }), "neuerung");
   const gesehen = [...alt, b("neuerung", "2027-03")];
-  assert.equal(onboardingStatus({ role: "mitarbeiter", bestaetigungen: gesehen, aktuelleVersion: "2027-03" }), "frei");
+  assert.equal(onboardingStatus({ role: "mitarbeiter", freigeschaltet: true, bestaetigungen: gesehen, aktuelleVersion: "2027-03" }), "frei");
   // „Gesehen“ einer früheren Neuerung reicht nicht für die nächste
   const frueher = [...alt, b("neuerung", "2027-01")];
-  assert.equal(onboardingStatus({ role: "mitarbeiter", bestaetigungen: frueher, aktuelleVersion: "2027-03" }), "neuerung");
+  assert.equal(onboardingStatus({ role: "mitarbeiter", freigeschaltet: true, bestaetigungen: frueher, aktuelleVersion: "2027-03" }), "neuerung");
   // Admin bekommt nie ein Neuerungs-Popup
-  assert.equal(onboardingStatus({ role: "admin", bestaetigungen: alt, aktuelleVersion: "2027-03" }), "frei");
+  assert.equal(onboardingStatus({ role: "admin", freigeschaltet: true, bestaetigungen: alt, aktuelleVersion: "2027-03" }), "frei");
 });
 
 test("regelnBestaetigt und neuerungenSeit", () => {
@@ -104,7 +104,7 @@ test("mussZumOnboarding: Sperre nur für Mitarbeiter mit Datensatz und verfügba
 
 test("adminOnboardingAnzeige: Chips und Hinweis „Bereich fehlt“", async () => {
   const { adminOnboardingAnzeige } = await import("./index.ts");
-  const basis = { role: "mitarbeiter" as const, aktiv: true, bereiche: ["werkstatt" as const], verfuegbar: true, aktuelleVersion: "2026-12" };
+  const basis = { role: "mitarbeiter" as const, aktiv: true, freigeschaltet: true, bereiche: ["werkstatt" as const], verfuegbar: true, aktuelleVersion: "2026-12" };
   assert.deepEqual(adminOnboardingAnzeige({ ...basis, bestaetigungen: [] }), { chip: "offen", bereichFehlt: false });
   const fertig = adminOnboardingAnzeige({ ...basis, bestaetigungen: [b("regeln", "2026-12"), b("abschluss", "2026-12")] });
   assert.equal(fertig.chip, "abgeschlossen");
@@ -115,4 +115,19 @@ test("adminOnboardingAnzeige: Chips und Hinweis „Bereich fehlt“", async () =
   assert.equal(adminOnboardingAnzeige({ ...basis, bereiche: undefined, bestaetigungen: [] }).bereichFehlt, false, "Spalte fehlt → kein Hinweis");
   assert.deepEqual(adminOnboardingAnzeige({ ...basis, role: "admin", bereiche: [], bestaetigungen: [] }), { chip: null, bereichFehlt: false });
   assert.equal(adminOnboardingAnzeige({ ...basis, verfuegbar: false, bestaetigungen: [] }).chip, null);
+});
+
+test("Freischaltung: Mitarbeiter ohne Häkchen → aus (keine Sperre, kein Popup), Admin/CEO immer", async () => {
+  const { hatOnboarding, adminOnboardingAnzeige } = await import("./index.ts");
+  assert.equal(onboardingStatus({ role: "mitarbeiter", freigeschaltet: false, bestaetigungen: [] }), "aus");
+  assert.equal(onboardingStatus({ role: "mitarbeiter", freigeschaltet: false, bestaetigungen: [b("abschluss", "2026-12")], aktuelleVersion: "2027-03" }), "aus");
+  assert.equal(onboardingStatus({ role: "admin", freigeschaltet: false, bestaetigungen: [] }), "frei");
+  assert.equal(mussZumOnboarding({ role: "mitarbeiter", hatMitarbeiter: true, verfuegbar: true, status: "aus" }), false);
+  assert.equal(hatOnboarding("mitarbeiter", false), false);
+  assert.equal(hatOnboarding("mitarbeiter", undefined), false, "Spalte fehlt → aus");
+  assert.equal(hatOnboarding("mitarbeiter", true), true);
+  assert.equal(hatOnboarding("ceo", false), true);
+  assert.equal(hatOnboarding("admin", undefined), true);
+  const aus = adminOnboardingAnzeige({ role: "mitarbeiter", aktiv: true, freigeschaltet: false, bereiche: [], bestaetigungen: [], verfuegbar: true });
+  assert.deepEqual(aus, { chip: "aus", bereichFehlt: false });
 });

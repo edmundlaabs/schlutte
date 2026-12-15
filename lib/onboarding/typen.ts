@@ -93,6 +93,7 @@ export type Bestaetigung = {
   bestaetigt_at: string;
 };
 
-export type OnboardingStatus = "frei" | "pflicht" | "neuerung";
+/** „aus“ = Mitarbeiter, für den das Onboarding (noch) nicht freigeschaltet ist. */
+export type OnboardingStatus = "frei" | "pflicht" | "neuerung" | "aus";
 
 export type RegelNeuerung = { version: string; datum: string; punkte: string[] };

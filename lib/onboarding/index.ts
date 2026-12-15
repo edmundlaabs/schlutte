@@ -108,14 +108,18 @@ function neuesteVersion(bestaetigungen: readonly Bestaetigung[], teile: readonly
  */
 export function onboardingStatus({
   role,
+  freigeschaltet,
   bestaetigungen,
   aktuelleVersion = REGELN_VERSION,
 }: {
   role: AppRole;
+  /** Häkchen „Onboarding freigeschaltet“ am Mitarbeiter (employees.onboarding_aktiv). */
+  freigeschaltet: boolean;
   bestaetigungen: readonly Bestaetigung[];
   aktuelleVersion?: string;
 }): OnboardingStatus {
   if (role === "ceo" || role === "admin") return "frei";
+  if (!freigeschaltet) return "aus";
   if (!bestaetigungen.some((b) => b.teil === "abschluss")) return "pflicht";
   const bestaetigt = neuesteVersion(bestaetigungen, ["regeln", "abschluss"]);
   if (bestaetigt !== null && bestaetigt < aktuelleVersion) {
@@ -144,6 +148,11 @@ export function bestaetigteVersion(bestaetigungen: readonly Bestaetigung[]): str
  * Sperre im (app)-Layout: nur Rolle „mitarbeiter“ mit Datensatz und Status „pflicht“.
  * Ist die Tabelle nicht verfügbar (Migration fehlt, DB-Fehler), sperrt sie niemanden.
  */
+/** Darf die Person das Onboarding sehen (Konto, Avatar-Menü)? CEO/Admin immer, Mitarbeiter nur mit Häkchen. */
+export function hatOnboarding(role: AppRole, freigeschaltet: boolean | undefined): boolean {
+  return role === "ceo" || role === "admin" || freigeschaltet === true;
+}
+
 export function mussZumOnboarding({
   role,
   hatMitarbeiter,
@@ -160,7 +169,7 @@ export function mussZumOnboarding({
 
 export type AdminOnboardingAnzeige = {
   /** „offen“ / „abgeschlossen“ (mit Datum) / „neuerung“; null = keine Anzeige (Admin/CEO, Migration fehlt). */
-  chip: "offen" | "abgeschlossen" | "neuerung" | null;
+  chip: "aus" | "offen" | "abgeschlossen" | "neuerung" | null;
   /** ISO-Zeitpunkt des Abschlusses (für „Onboarding TT.MM.JJJJ“). */
   abgeschlossenAm?: string;
   /** Aktiver Mitarbeiter ohne Bereich → Hinweis „Bereich fehlt“. */
@@ -171,6 +180,7 @@ export type AdminOnboardingAnzeige = {
 export function adminOnboardingAnzeige({
   role,
   aktiv,
+  freigeschaltet,
   bereiche,
   bestaetigungen,
   verfuegbar,
@@ -178,15 +188,18 @@ export function adminOnboardingAnzeige({
 }: {
   role: AppRole;
   aktiv: boolean;
+  freigeschaltet: boolean;
   bereiche: readonly Bereich[] | undefined;
   bestaetigungen: readonly Bestaetigung[];
   verfuegbar: boolean;
   aktuelleVersion?: string;
 }): AdminOnboardingAnzeige {
   const istMitarbeiter = role === "mitarbeiter";
-  const bereichFehlt = istMitarbeiter && aktiv && bereiche !== undefined && bereiche.length === 0;
+  // Nur relevant, wenn das Onboarding für die Person freigeschaltet ist.
+  const bereichFehlt = istMitarbeiter && freigeschaltet && aktiv && bereiche !== undefined && bereiche.length === 0;
   if (!verfuegbar || !istMitarbeiter) return { chip: null, bereichFehlt };
-  const status = onboardingStatus({ role, bestaetigungen, aktuelleVersion });
+  const status = onboardingStatus({ role, freigeschaltet, bestaetigungen, aktuelleVersion });
+  if (status === "aus") return { chip: "aus", bereichFehlt };
   if (status === "pflicht") return { chip: "offen", bereichFehlt };
   if (status === "neuerung") return { chip: "neuerung", bereichFehlt };
   const abschluss = bestaetigungen.filter((b) => b.teil === "abschluss").map((b) => b.bestaetigt_at).sort()[0];
