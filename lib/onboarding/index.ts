@@ -157,3 +157,38 @@ export function mussZumOnboarding({
 }): boolean {
   return role === "mitarbeiter" && hatMitarbeiter && verfuegbar && status === "pflicht";
 }
+
+export type AdminOnboardingAnzeige = {
+  /** „offen“ / „abgeschlossen“ (mit Datum) / „neuerung“; null = keine Anzeige (Admin/CEO, Migration fehlt). */
+  chip: "offen" | "abgeschlossen" | "neuerung" | null;
+  /** ISO-Zeitpunkt des Abschlusses (für „Onboarding TT.MM.JJJJ“). */
+  abgeschlossenAm?: string;
+  /** Aktiver Mitarbeiter ohne Bereich → Hinweis „Bereich fehlt“. */
+  bereichFehlt: boolean;
+};
+
+/** Chips der Mitarbeiterliste (Admin). */
+export function adminOnboardingAnzeige({
+  role,
+  aktiv,
+  bereiche,
+  bestaetigungen,
+  verfuegbar,
+  aktuelleVersion = REGELN_VERSION,
+}: {
+  role: AppRole;
+  aktiv: boolean;
+  bereiche: readonly Bereich[] | undefined;
+  bestaetigungen: readonly Bestaetigung[];
+  verfuegbar: boolean;
+  aktuelleVersion?: string;
+}): AdminOnboardingAnzeige {
+  const istMitarbeiter = role === "mitarbeiter";
+  const bereichFehlt = istMitarbeiter && aktiv && bereiche !== undefined && bereiche.length === 0;
+  if (!verfuegbar || !istMitarbeiter) return { chip: null, bereichFehlt };
+  const status = onboardingStatus({ role, bestaetigungen, aktuelleVersion });
+  if (status === "pflicht") return { chip: "offen", bereichFehlt };
+  if (status === "neuerung") return { chip: "neuerung", bereichFehlt };
+  const abschluss = bestaetigungen.filter((b) => b.teil === "abschluss").map((b) => b.bestaetigt_at).sort()[0];
+  return { chip: "abgeschlossen", abgeschlossenAm: abschluss, bereichFehlt };
+}

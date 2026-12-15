@@ -9,10 +9,29 @@ import { GRANTABLE_APP_KEYS, appTitle, resolveAppAccess } from "@/lib/apps";
 import { getPendingEmployeeIds } from "@/lib/data/registration";
 import { EmployeeActions } from "./EmployeeActions";
 import { mitarbeiterHinweise } from "@/lib/mitarbeiter-name";
+import { ladeAlleBestaetigungen } from "@/lib/data/onboarding";
+import { adminOnboardingAnzeige } from "@/lib/onboarding";
+import { formatDate } from "@/lib/utils";
+
+const chipStil = (farbe: string, gefuellt = false) =>
+  ({
+    display: "inline-block",
+    padding: "2px 8px",
+    border: `1px solid ${farbe}`,
+    borderRadius: 999,
+    background: gefuellt ? farbe : "transparent",
+    color: gefuellt ? "var(--fg-inverse)" : farbe,
+    fontFamily: "var(--font-mono)",
+    fontSize: 10,
+    letterSpacing: "0.08em",
+    textTransform: "uppercase",
+    whiteSpace: "nowrap",
+  }) as const;
 
 export default async function MitarbeiterPage() {
   const employees = await getEmployees();
   const pendingIds = await getPendingEmployeeIds();
+  const onboarding = await ladeAlleBestaetigungen();
 
   // Login-Status je Mitarbeiter (per E-Mail). Bei fehlender Konfiguration null → Status unbekannt.
   let loginEmails: Set<string> | null = null;
@@ -64,6 +83,11 @@ export default async function MitarbeiterPage() {
             Kürzel, Zugangsdaten und Status verwalten. Inaktive Mitarbeiter
             erscheinen nicht mehr in Auswahlfeldern.
           </p>
+          {!onboarding.verfuegbar && (
+            <p style={{ fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--accent)", marginTop: 6 }}>
+              Onboarding: Datenbank-Migration 20261217_onboarding.sql fehlt noch – bis dahin ist niemand gesperrt.
+            </p>
+          )}
         </div>
         <div className="m-btnrow" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <a href="/print/app-aushang" target="_blank" rel="noreferrer" className="grb-btn">
@@ -102,6 +126,7 @@ export default async function MitarbeiterPage() {
               <th>Login</th>
               <th>Apps</th>
               <th>Status</th>
+              <th>Onboarding</th>
               <th>Rolle</th>
               <th>Angelegt</th>
               <th style={{ textAlign: "right" }}>Aktionen</th>
@@ -209,6 +234,34 @@ export default async function MitarbeiterPage() {
                   >
                     {pendingIds.has(emp.id!) ? "Wartet auf Freigabe" : emp.is_active !== false ? "Aktiv" : "Inaktiv"}
                   </span>
+                </td>
+                <td>
+                  {(() => {
+                    const o = adminOnboardingAnzeige({
+                      role: emp.app_role ?? "mitarbeiter",
+                      aktiv: emp.is_active !== false,
+                      bereiche: emp.bereiche,
+                      bestaetigungen: onboarding.jeMitarbeiter.get(emp.id!) ?? [],
+                      verfuegbar: onboarding.verfuegbar,
+                    });
+                    return (
+                      <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 4 }}>
+                        {o.chip === "offen" && <span style={chipStil("var(--gd-danger)")}>Onboarding offen</span>}
+                        {o.chip === "neuerung" && <span style={chipStil("var(--accent)")}>Neuerung offen</span>}
+                        {o.chip === "abgeschlossen" && (
+                          <span style={chipStil("var(--fg-muted)")} title="Onboarding abgeschlossen am">
+                            Onboarding {formatDate(o.abgeschlossenAm)}
+                          </span>
+                        )}
+                        {o.bereichFehlt && (
+                          <span style={chipStil("var(--accent)")} title="Im Mitarbeiter-Formular unter „Bereiche“ zuordnen">
+                            Bereich fehlt
+                          </span>
+                        )}
+                        {!o.chip && !o.bereichFehlt && <span style={{ color: "var(--fg-subtle)", fontSize: 12 }}>—</span>}
+                      </span>
+                    );
+                  })()}
                 </td>
                 <td>
                   <span

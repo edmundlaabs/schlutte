@@ -101,3 +101,18 @@ test("mussZumOnboarding: Sperre nur für Mitarbeiter mit Datensatz und verfügba
   assert.equal(mussZumOnboarding({ ...basis, status: "neuerung" }), false);
   assert.equal(mussZumOnboarding({ ...basis, status: "frei" }), false);
 });
+
+test("adminOnboardingAnzeige: Chips und Hinweis „Bereich fehlt“", async () => {
+  const { adminOnboardingAnzeige } = await import("./index.ts");
+  const basis = { role: "mitarbeiter" as const, aktiv: true, bereiche: ["werkstatt" as const], verfuegbar: true, aktuelleVersion: "2026-12" };
+  assert.deepEqual(adminOnboardingAnzeige({ ...basis, bestaetigungen: [] }), { chip: "offen", bereichFehlt: false });
+  const fertig = adminOnboardingAnzeige({ ...basis, bestaetigungen: [b("regeln", "2026-12"), b("abschluss", "2026-12")] });
+  assert.equal(fertig.chip, "abgeschlossen");
+  assert.equal(fertig.abgeschlossenAm, "2026-12-15T08:00:00Z");
+  assert.equal(adminOnboardingAnzeige({ ...basis, aktuelleVersion: "2027-01", bestaetigungen: [b("abschluss", "2026-12")] }).chip, "neuerung");
+  assert.equal(adminOnboardingAnzeige({ ...basis, bereiche: [], bestaetigungen: [] }).bereichFehlt, true);
+  assert.equal(adminOnboardingAnzeige({ ...basis, bereiche: [], aktiv: false, bestaetigungen: [] }).bereichFehlt, false);
+  assert.equal(adminOnboardingAnzeige({ ...basis, bereiche: undefined, bestaetigungen: [] }).bereichFehlt, false, "Spalte fehlt → kein Hinweis");
+  assert.deepEqual(adminOnboardingAnzeige({ ...basis, role: "admin", bereiche: [], bestaetigungen: [] }), { chip: null, bereichFehlt: false });
+  assert.equal(adminOnboardingAnzeige({ ...basis, verfuegbar: false, bestaetigungen: [] }).chip, null);
+});
