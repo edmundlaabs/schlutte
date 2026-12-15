@@ -25,7 +25,9 @@ const chipStil = (farbe: string, gefuellt = false) =>
     fontSize: 10,
     letterSpacing: "0.08em",
     textTransform: "uppercase",
-    whiteSpace: "nowrap",
+    // Darf umbrechen („Onboarding“ / Datum), sonst wird die Tabelle breiter als die Seite.
+    lineHeight: 1.35,
+    textAlign: "center",
   }) as const;
 
 export default async function MitarbeiterPage() {
@@ -46,7 +48,8 @@ export default async function MitarbeiterPage() {
       className="m-page"
       style={{
         padding: "40px 56px 80px",
-        maxWidth: 1100,
+        // 1280 statt 1100: die Tabelle hat seit 1.23.0 eine Spalte „Onboarding“ und lief schon vorher knapp über.
+        maxWidth: 1280,
         margin: "0 auto",
         width: "100%",
       }}
@@ -126,7 +129,7 @@ export default async function MitarbeiterPage() {
               <th>Login</th>
               <th>Apps</th>
               <th>Status</th>
-              <th>Onboarding</th>
+              <th style={{ width: 120 }}>Onboarding</th>
               <th>Rolle</th>
               <th>Angelegt</th>
               <th style={{ textAlign: "right" }}>Aktionen</th>
@@ -246,10 +249,10 @@ export default async function MitarbeiterPage() {
                       verfuegbar: onboarding.verfuegbar,
                     });
                     return (
-                      <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 4 }}>
+                      <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 4, maxWidth: 120 }}>
                         {o.chip === "aus" && (
-                          <span style={{ color: "var(--fg-subtle)", fontFamily: "var(--font-mono)", fontSize: 11 }} title="Im Mitarbeiter-Formular freischalten">
-                            nicht freigeschaltet
+                          <span style={{ color: "var(--fg-subtle)", fontFamily: "var(--font-mono)", fontSize: 11 }} title="Onboarding nicht freigeschaltet – im Mitarbeiter-Formular freischalten">
+                            aus
                           </span>
                         )}
                         {o.chip === "offen" && <span style={chipStil("var(--gd-danger)")}>Onboarding offen</span>}
