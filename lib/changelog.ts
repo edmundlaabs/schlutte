@@ -31,6 +31,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.25.1",
+    date: "16.12.2026",
+    changes: [
+      "Onboarding, Folien ab Grundregeln: statt kleiner Symbole in der Ecke ein großes, feines Linienmotiv passend zum Thema hinter dem Inhalt (Uhr, Kalender, Lochwand, Konstruktionszeichnung, Zahnräder, Palette, Transporter, Lupe über Furnier …), zeichnet sich langsam und bewegt sich nur leise.",
+      "Onboarding, Intro: der Schieber „Beast Mode On“ bleibt genau unter dem Finger und startet ab 98 % sofort, ohne Loslassen.",
+    ],
+    // Onboarding ist noch nicht für alle freigeschaltet – keine Mail.
+    mail: [],
+  },
+  {
     version: "1.25.0",
     date: "16.12.2026",
     changes: [
