@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { FolieAnsicht } from "@/components/news/FolieInhalt";
+import { BeastSlider } from "@/components/onboarding/BeastSlider";
+import { PhilosophieAnsicht, Zeitstrahl } from "@/components/onboarding/Philosophie";
 import { SpiritIntro } from "@/components/onboarding/SpiritIntro";
 import type { AbschlussFolie, BestaetigungFolie, DosDontsFolie, OnboardingFolie } from "@/lib/onboarding/typen";
 import "@/styles/news-praesentation.css";
@@ -29,6 +31,10 @@ type Props = {
 };
 
 const nieAbonnieren = () => () => {};
+
+/** Raketenstart nach „Beast Mode On“: erst rumpeln, dann in die Tiefe. Dauer in ms. */
+const START_RUMPELN = 1500;
+const START_WEG = 1100;
 
 /** Erst im Browser rendern (localStorage, Portal); serverseitig ein ruhiger Platzhalter. */
 export function OnboardingViewer(props: Props) {
@@ -98,8 +104,35 @@ function ViewerInnen({
   });
 
   const maxIndex = !bestaetigt && bestaetigungsIndex >= 0 ? bestaetigungsIndex : gesamt - 1;
-  const weiter = useCallback(() => setIndex((i) => Math.min(maxIndex, i + 1)), [maxIndex]);
-  const zurueck = useCallback(() => setIndex((i) => Math.max(0, i - 1)), []);
+  const [phase, setPhase] = useState<"ruhe" | "rumpeln" | "weg">("ruhe");
+  const startTimer = useRef<number[]>([]);
+  const naechsteFolie = useCallback(() => setIndex((i) => Math.min(maxIndex, i + 1)), [maxIndex]);
+  // Intro mit Schieber: „Weiter“ (Pfeiltaste, Wischen) zündet ebenfalls den Start
+  const introMitStart = flach[index]?.folie.art === "spirit" && index < maxIndex;
+  const startLaeuft = useRef(false);
+  const abheben = useCallback(() => {
+    // Ref statt State: zwei Auslöser im selben Ereignis (Taste + Knopf) dürfen nicht doppelt weiterschalten
+    if (startLaeuft.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      naechsteFolie();
+      return;
+    }
+    startLaeuft.current = true;
+    setPhase("rumpeln");
+    startTimer.current = [
+      window.setTimeout(() => setPhase("weg"), START_RUMPELN),
+      window.setTimeout(() => {
+        startLaeuft.current = false;
+        setPhase("ruhe");
+        naechsteFolie();
+      }, START_RUMPELN + START_WEG),
+    ];
+  }, [naechsteFolie]);
+  useEffect(() => () => startTimer.current.forEach((t) => window.clearTimeout(t)), []);
+  const weiter = useCallback(() => (introMitStart ? abheben() : naechsteFolie()), [introMitStart, abheben, naechsteFolie]);
+  const zurueck = useCallback(() => {
+    if (phase === "ruhe") setIndex((i) => Math.max(0, i - 1));
+  }, [phase]);
 
   const rootRef = useRef<HTMLDivElement>(null);
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
@@ -175,6 +208,12 @@ function ViewerInnen({
   const k = kapitel[aktuell.ki];
   const istLetzte = index === gesamt - 1;
   const weiterGesperrt = index >= maxIndex && !istLetzte;
+  const istDunkel = aktuell.folie.art === "spirit" || aktuell.folie.art === "philosophie";
+  // Zeitstrahl: die Philosophie-Folien des aktuellen Kapitels mit ihrer flachen Position
+  const stationen =
+    aktuell.folie.art === "philosophie"
+      ? flach.flatMap((x, i) => (x.ki === aktuell.ki && x.folie.art === "philosophie" ? [{ kurz: x.folie.kurz, index: i }] : []))
+      : [];
   const kopfTitel =
     modus === "pflicht" || kapitel.length > 1
       ? `Kapitel ${aktuell.ki + 1} von ${kapitel.length} · ${k.titel}`
@@ -183,7 +222,7 @@ function ViewerInnen({
   return (
     <div
       ref={rootRef}
-      className="np-root ob-root"
+      className={`np-root ob-root${istDunkel ? " is-dunkel" : ""}${phase !== "ruhe" ? ` is-start is-${phase}` : ""}`}
       role={modus === "ansehen" ? "dialog" : "main"}
       aria-modal={modus === "ansehen" ? true : undefined}
       aria-label={titel ?? "Onboarding"}
@@ -217,25 +256,44 @@ function ViewerInnen({
         onPointerUp={onPointerUp}
         onPointerCancel={() => (start.current = null)}
       >
-        <FolieInhalt
-          key={index}
-          folie={aktuell.folie}
-          bestaetigt={bestaetigt}
-          onBestaetigen={async () => {
-            const r = (await onBestaetigen?.()) ?? { ok: false, fehler: "Bestätigen ist hier nicht möglich." };
-            if (r.ok) {
-              setBestaetigt(true);
-              setIndex((i) => Math.min(gesamt - 1, i + 1));
-            }
-            return r;
-          }}
-          onAbschluss={async () => {
-            const r = (await onAbschluss?.()) ?? { ok: true };
-            if (r.ok) loescheStand(speicherSchluessel);
-            return r;
-          }}
-        />
+        {stationen.length > 0 ? (
+          // Zeitstrahl bleibt über die vier Folien stehen, nur der Inhalt wechselt
+          <div className="ob-philo">
+            <Zeitstrahl
+              stationen={stationen}
+              aktiv={stationen.findIndex((s) => s.index === index)}
+              onWaehle={(i) => setIndex(Math.min(maxIndex, i))}
+            />
+            {aktuell.folie.art === "philosophie" && (
+              <PhilosophieAnsicht key={index} folie={aktuell.folie} nummer={stationen.findIndex((s) => s.index === index) + 1} />
+            )}
+          </div>
+        ) : (
+          <FolieInhalt
+            key={index}
+            folie={aktuell.folie}
+            bestaetigt={bestaetigt}
+            onBestaetigen={async () => {
+              const r = (await onBestaetigen?.()) ?? { ok: false, fehler: "Bestätigen ist hier nicht möglich." };
+              if (r.ok) {
+                setBestaetigt(true);
+                setIndex((i) => Math.min(gesamt - 1, i + 1));
+              }
+              return r;
+            }}
+            onAbschluss={async () => {
+              const r = (await onAbschluss?.()) ?? { ok: true };
+              if (r.ok) loescheStand(speicherSchluessel);
+              return r;
+            }}
+          />
+        )}
       </div>
+      {introMitStart ? (
+        <div className="np-fuss ob-fuss-start">
+          <BeastSlider label="Beast Mode On" gestartet={phase !== "ruhe"} onStart={abheben} />
+        </div>
+      ) : (
       <div className="np-fuss">
         <button type="button" className="np-nav" onClick={zurueck} disabled={index === 0} aria-label="Vorherige Folie">
           ← <span className="ob-nav-text">Zurück</span>
@@ -260,6 +318,7 @@ function ViewerInnen({
           </button>
         )}
       </div>
+      )}
     </div>
   );
 }
@@ -282,6 +341,8 @@ function FolieInhalt({
           <SpiritIntro eyebrow={folie.eyebrow} titel={folie.titel} werte={folie.werte} />
         </section>
       );
+    case "philosophie":
+      return <PhilosophieAnsicht folie={folie} nummer={1} />;
     case "dos-donts":
       return <DosDontsAnsicht folie={folie} />;
     case "bestaetigung":

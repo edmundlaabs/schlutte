@@ -25,6 +25,9 @@ function pruefeFolie(f: OnboardingFolie, wo: string) {
     case "spirit":
       assert.ok(!leer(f.titel) && f.werte.length > 0 && f.werte.every((w) => !leer(w)), `${wo}: Intro unvollständig`);
       break;
+    case "philosophie":
+      assert.ok(!leer(f.titel) && !leer(f.lead) && !leer(f.kurz), `${wo}: Philosophie unvollständig`);
+      break;
     case "bestaetigung":
       assert.ok(!leer(f.checkbox) && !leer(f.button) && !leer(f.hinweis), `${wo}: Bestätigung unvollständig`);
       break;
@@ -56,6 +59,7 @@ test("Kapitel 1: jede Folie gültig", () => {
   const alle = [SPIRIT_FOLIE, ...PHILOSOPHIE_FOLIEN, ...GRUNDREGELN_FOLIEN, ...QUALITAET_FOLIEN, BESTAETIGUNG_FOLIE];
   alle.forEach((f, i) => pruefeFolie(f, `Kapitel 1, Folie ${i + 1}`));
   assert.equal(PHILOSOPHIE_FOLIEN.length, 4);
+  assert.equal(new Set(PHILOSOPHIE_FOLIEN.map((f) => f.motiv)).size, 4, "jedes Motiv genau einmal");
   assert.match(BESTAETIGUNG_FOLIE.hinweis, /Sicherheits- und Maschineneinweisungen/);
 });
 

@@ -31,6 +31,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.23.1",
+    date: "16.12.2026",
+    changes: [
+      "Onboarding, Intro „Grabner Spirit“: Schriftzug baut sich feiner aus tausenden Lichtpunkten des Polarlichts auf und wird erst danach scharf.",
+      "Onboarding, Intro: statt „Weiter“ der Schieber „Beast Mode On“ – danach rumpelt alles wie vor einem Raketenstart und fliegt in die Tiefe.",
+      "Onboarding, Philosophie: die vier Folien sind dunkel, oben ein Zeitstrahl über die vier Punkte (antippbar), je Folie ein eigenes animiertes Motiv (Raum, Leiterbahnen mit Chip 4.0, Team-Kreis, Jahresringe).",
+    ],
+    // Onboarding ist noch nicht für alle freigeschaltet – keine Mail.
+    mail: [],
+  },
+  {
     version: "1.23.0",
     date: "15.12.2026",
     changes: [

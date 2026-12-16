@@ -50,6 +50,18 @@ export type SpiritFolie = {
   werte: string[];
 };
 
+/** Philosophie (Kapitel 1): dunkle Folie mit Zeitstrahl über die vier Punkte und einem animierten Motiv. */
+export type PhilosophieMotiv = "interior" | "innovation" | "team" | "generationen";
+export type PhilosophieFolie = {
+  art: "philosophie";
+  /** Kurzname im Zeitstrahl, z. B. „Interior“. */
+  kurz: string;
+  motiv: PhilosophieMotiv;
+  eyebrow: string;
+  titel: string;
+  lead: string;
+};
+
 /** Bestätigung am Ende der Regeln (wird nur im Pflichtdurchlauf angezeigt). */
 export type BestaetigungFolie = {
   art: "bestaetigung";
@@ -68,7 +80,7 @@ export type AbschlussFolie = {
   button: string;
 };
 
-export type OnboardingFolie = Folie | DosDontsFolie | SpiritFolie | BestaetigungFolie | AbschlussFolie;
+export type OnboardingFolie = Folie | DosDontsFolie | SpiritFolie | PhilosophieFolie | BestaetigungFolie | AbschlussFolie;
 
 /** Kapitel des Pflichtdurchlaufs: 1 Für alle, 2 Mein Bereich, 3 Die Schlutte. */
 export type KapitelId = "alle" | "bereich" | "schlutte";

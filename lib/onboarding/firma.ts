@@ -4,7 +4,7 @@
  * Texte freigegeben am 15.12.2026 (docs/ONBOARDING_FOLIEN.md).
  */
 
-import type { OnboardingFolie, SpiritFolie } from "./typen.ts";
+import type { PhilosophieFolie, SpiritFolie } from "./typen.ts";
 
 export const SPIRIT_FOLIE: SpiritFolie = {
   art: "spirit",
@@ -13,30 +13,38 @@ export const SPIRIT_FOLIE: SpiritFolie = {
   werte: ["Spezialisten für Interior", "Innovation", "Team und Miteinander", "Generationen"],
 };
 
-export const PHILOSOPHIE_FOLIEN: OnboardingFolie[] = [
+export const PHILOSOPHIE_FOLIEN: PhilosophieFolie[] = [
   {
-    art: "titel",
+    art: "philosophie",
+    kurz: "Interior",
+    motiv: "interior",
     eyebrow: "Philosophie · 1 von 4",
     titel: "Spezialisten für Interior",
     lead:
       "Unser Anspruch: der Maßstab in Süddeutschland zu sein – bei Innovationen der neuesten Ausführungstechniken, bei der Mitarbeiterentwicklung, indem wir die Entfaltungsvielfalt maßgeblich inhouse anbieten, und bei innovativen Entwicklungskonzepten, die wir entwickeln und standardisieren.",
   },
   {
-    art: "titel",
+    art: "philosophie",
+    kurz: "Innovation",
+    motiv: "innovation",
     eyebrow: "Philosophie · 2 von 4",
     titel: "Innovation und Unternehmen 4.0",
     lead:
       "Bei den modernsten Techniken wie KI und Robotik, besser bekannt als Unternehmen 4.0, wollen wir eine führende Rolle in Europa einnehmen.",
   },
   {
-    art: "titel",
+    art: "philosophie",
+    kurz: "Team",
+    motiv: "team",
     eyebrow: "Philosophie · 3 von 4",
     titel: "Team und Miteinander",
     lead:
       "Das höhere soziale Ziel: Team und Miteinander so zu entwickeln und zu halten, dass der Spaß untereinander und die Freude an beeindruckenden Projekten den Ehrgeiz wecken, bei etwas Großem dabei zu sein. Die Entwicklung maßgeblich mitzugestalten und sie mit vielen tollen Momenten weiter und weiter voranzubringen.",
   },
   {
-    art: "titel",
+    art: "philosophie",
+    kurz: "Generationen",
+    motiv: "generationen",
     eyebrow: "Philosophie · 4 von 4",
     titel: "Generationen und Zukunftssicherheit",
     lead:
