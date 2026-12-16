@@ -51,3 +51,11 @@ Nur im Supabase-SQL-Editor, bewusst nicht in der App:
 ```sql
 delete from public.onboarding_bestaetigungen where employee_id = '<id>';
 ```
+
+## Themen je Mitarbeiter (ab 1.25.0)
+
+Kapitel 1 (Intro, Philosophie, Grundregeln, Qualität) ist für alle gleich. Ab Kapitel 2 legt CEO/Admin im Mitarbeiter-Formular fest, welche Themen vorkommen (`employees.onboarding_themen`, Migration `20261218_onboarding_themen.sql`):
+
+- **Automatisch** (`NULL`, Standard): Themen der angehakten Bereiche plus Folien der freigeschalteten Apps – wie vor 1.25.0.
+- **Selbst auswählen**: Liste von Themen-IDs. Bereichsthemen haben feste IDs in `lib/onboarding/bereiche.ts` (`maschinen`, `cnc`, `bankraum`, `oberflaeche`, `verpackung`, `palette`, `montage`, `kfz`, `auftragsabwicklung`, `konstruktion`, `einkauf`, `vertrieb`), App-Themen heißen `app.<AppKey>`. IDs nie umbenennen. Eine leere Auswahl lässt „Mein Bereich“ und die App-Folien weg.
+- Die Schlutte-Grundlagen kommen immer. Unbekannte IDs verwirft `parseThemen`. Logik: `lib/onboarding/index.ts` (`waehlbareThemen`, `automatischeThemen`, `gewaehlteThemen`).

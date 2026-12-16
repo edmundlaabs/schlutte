@@ -17,7 +17,7 @@ import {
  * daraus sinken Nebelschwaden, ziehen sich um den Schriftzug zusammen, und die Schrift wird aus dem wirbelnden
  * Nebel scharf (SVG-Filter: Rauschen verzerrt und verwischt die Buchstaben, beides klingt ab). Danach lichtet sich
  * der Nebel auf einen leisen Rest, Eyebrow und die vier Werte erscheinen; Licht und Nebel bleiben in Bewegung.
- * Ca. 9 s. Weiter geht es über den Schieber „Beast Mode On“ (OnboardingViewer).
+ * Ca. 12 s. Weiter geht es über den Schieber „Beast Mode On“ (OnboardingViewer).
  *
  * - Überspringen jederzeit, danach „Nochmal“.
  * - prefers-reduced-motion → fertiges Standbild.
@@ -171,8 +171,9 @@ export function SpiritIntro({
           bild: (Math.random() * bilder.length) | 0,
           a: 0.45 + Math.random() * 0.45,
           ph: Math.random() * 6.28,
-          delay: Math.random() * 1.6 + fx * 0.6,
-          dur: 2.6 + Math.random() * 1.4,
+          // langsam aufziehen: gestaffelt über gut 3 s, jede Schwade braucht 4,5–6,5 s bis zum Schriftzug
+          delay: Math.random() * 2.4 + fx * 0.9,
+          dur: 4.5 + Math.random() * 2,
         };
       });
     }
@@ -186,7 +187,7 @@ export function SpiritIntro({
       if (dichte <= 0.001) return;
       px!.setTransform(NEBEL_SKALA, 0, 0, NEBEL_SKALA, 0, 0);
       // Nach dem Lichten steigen die Schwaden leicht und weiten sich
-      const lichten = Math.max(0, Math.min(1, (t - SPIRIT_ZEITEN.nebelLichten) / 3));
+      const lichten = Math.max(0, Math.min(1, (t - SPIRIT_ZEITEN.nebelLichten) / 4));
       for (const w of schwaden) {
         const raw = (t - SPIRIT_ZEITEN.nebelAb - w.delay) / w.dur;
         if (raw <= 0) continue;

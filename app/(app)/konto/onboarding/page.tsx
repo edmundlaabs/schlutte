@@ -25,8 +25,10 @@ export default async function KontoOnboardingPage() {
   const apps = appAccessOf(ctx);
   const { verfuegbar, liste } = await ladeBestaetigungen(ctx.employee?.id);
 
-  const abschnitte = kontoAbschnitte({ bereiche, apps, alleBereiche: admin });
-  const komplett = onboardingFuer({ bereiche: admin ? [...BEREICH_KEYS] : bereiche, apps, pflicht: false });
+  const themen = ctx.employee?.onboarding_themen;
+  const abschnitte = kontoAbschnitte({ bereiche, apps, themen, alleBereiche: admin });
+  // Admin/CEO: alles am Stück mit allen Bereichen; sonst die eigene Auswahl
+  const komplett = onboardingFuer({ bereiche: admin ? [...BEREICH_KEYS] : bereiche, apps, themen: admin ? null : themen, pflicht: false });
   const bestaetigungen = [...liste]
     .reverse()
     .map((b) => ({ label: TEIL_LABEL[b.teil], version: b.version, datum: formatDate(b.bestaetigt_at) }));

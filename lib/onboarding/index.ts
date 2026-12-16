@@ -6,7 +6,7 @@
 
 import { APPS, type AppKey } from "../apps.ts";
 import type { AppRole } from "../auth/app-role.ts";
-import { BEREICHE, folienDesBereichs } from "./bereiche.ts";
+import { ALLE_BEREICH_THEMEN, BEREICHE } from "./bereiche.ts";
 import { PHILOSOPHIE_FOLIEN, SPIRIT_FOLIE } from "./firma.ts";
 import { BESTAETIGUNG_FOLIE, GRUNDREGELN_FOLIEN, QUALITAET_FOLIEN, REGELN_NEUERUNGEN, REGELN_VERSION } from "./regeln.ts";
 import { ABSCHLUSS_FOLIE, APP_FOLIEN, GRUNDLAGEN_FOLIEN } from "./schlutte.ts";
@@ -29,13 +29,65 @@ export function appsMitFolien(apps: readonly AppKey[]): AppKey[] {
   return APPS.filter((a) => a.live && frei.has(a.key) && (APP_FOLIEN[a.key]?.length ?? 0) > 0).map((a) => a.key);
 }
 
-function schlutteFolien(apps: readonly AppKey[]): OnboardingFolie[] {
-  return [...GRUNDLAGEN_FOLIEN, ...appsMitFolien(apps).flatMap((k) => APP_FOLIEN[k] ?? [])];
+// ─── Themen je Mitarbeiter (ab Kapitel 2) ─────────────────────────────────────
+// Kapitel 1 (Intro bis Grundregeln und Qualität) ist für alle gleich. Ab Kapitel 2 lässt sich je Mitarbeiter
+// festlegen, welche Themen vorkommen (employees.onboarding_themen). null = automatisch: Themen der angehakten
+// Bereiche und Folien der freigeschalteten Apps. Die Schlutte-Grundlagen kommen immer.
+
+/** Präfix der App-Themen, z. B. „app.werkstatt“. */
+const APP_PRAEFIX = "app.";
+
+export type OnboardingThema = { id: string; titel: string; gruppe: string };
+
+/** Alle wählbaren Themen in Anzeige-Reihenfolge: Bereichsthemen, dann Apps mit Onboarding-Folien. */
+export function waehlbareThemen(): OnboardingThema[] {
+  return [
+    ...ALLE_BEREICH_THEMEN.map((t) => ({ id: t.id, titel: t.titel, gruppe: BEREICHE[t.bereich].titel })),
+    ...APPS.filter((a) => a.live && (APP_FOLIEN[a.key]?.length ?? 0) > 0).map((a) => ({
+      id: `${APP_PRAEFIX}${a.key}`,
+      titel: a.title,
+      gruppe: "Die Schlutte · Apps",
+    })),
+  ];
 }
 
-function bereichFolien(bereiche: readonly Bereich[]): OnboardingFolie[] {
-  const gesetzt = new Set(bereiche);
-  return BEREICH_KEYS.filter((b) => gesetzt.has(b)).flatMap(folienDesBereichs);
+/** Unbekannte IDs verwerfen, Dubletten entfernen, Register-Reihenfolge. null bleibt null (= automatisch). */
+export function parseThemen(value: unknown): string[] | null {
+  if (value == null) return null;
+  if (!Array.isArray(value)) return null;
+  const gesetzt = new Set(value.filter((v): v is string => typeof v === "string"));
+  return waehlbareThemen().map((t) => t.id).filter((id) => gesetzt.has(id));
+}
+
+/** Was „automatisch“ bedeutet: Themen der Bereiche plus freigeschaltete Apps mit Folien. */
+export function automatischeThemen({ bereiche, apps }: { bereiche: readonly Bereich[]; apps: readonly AppKey[] }): string[] {
+  const b = new Set(bereiche);
+  return [
+    ...ALLE_BEREICH_THEMEN.filter((t) => b.has(t.bereich)).map((t) => t.id),
+    ...appsMitFolien(apps).map((k) => `${APP_PRAEFIX}${k}`),
+  ];
+}
+
+/** Gültige Auswahl: eigene Liste, sonst automatisch. */
+export function gewaehlteThemen({
+  bereiche,
+  apps,
+  themen,
+}: {
+  bereiche: readonly Bereich[];
+  apps: readonly AppKey[];
+  themen?: readonly string[] | null;
+}): Set<string> {
+  return new Set(themen == null ? automatischeThemen({ bereiche, apps }) : (parseThemen(themen) ?? []));
+}
+
+function schlutteFolien(auswahl: Set<string>): OnboardingFolie[] {
+  const apps = APPS.filter((a) => a.live && auswahl.has(`${APP_PRAEFIX}${a.key}`)).flatMap((a) => APP_FOLIEN[a.key] ?? []);
+  return [...GRUNDLAGEN_FOLIEN, ...apps];
+}
+
+function bereichFolien(auswahl: Set<string>): OnboardingFolie[] {
+  return ALLE_BEREICH_THEMEN.filter((t) => auswahl.has(t.id)).flatMap((t) => t.folien);
 }
 
 /**
@@ -45,21 +97,25 @@ function bereichFolien(bereiche: readonly Bereich[]): OnboardingFolie[] {
 export function onboardingFuer({
   bereiche,
   apps,
+  themen,
   pflicht = true,
 }: {
   bereiche: readonly Bereich[];
   apps: readonly AppKey[];
+  /** Eigene Themenauswahl (employees.onboarding_themen); null/undefined = automatisch. */
+  themen?: readonly string[] | null;
   pflicht?: boolean;
 }): Kapitel[] {
+  const auswahl = gewaehlteThemen({ bereiche, apps, themen });
   const alle: OnboardingFolie[] = [SPIRIT_FOLIE, ...PHILOSOPHIE_FOLIEN, ...GRUNDREGELN_FOLIEN, ...QUALITAET_FOLIEN];
-  const bereich = bereichFolien(bereiche);
+  const bereich = bereichFolien(auswahl);
   const kapitel: Kapitel[] = [{ id: "alle", titel: "Für alle", folien: alle }];
   if (bereich.length > 0) kapitel.push({ id: "bereich", titel: "Mein Bereich", folien: bereich });
   if (pflicht) kapitel[kapitel.length - 1].folien = [...kapitel[kapitel.length - 1].folien, BESTAETIGUNG_FOLIE];
   kapitel.push({
     id: "schlutte",
     titel: "Die Schlutte",
-    folien: pflicht ? [...schlutteFolien(apps), ABSCHLUSS_FOLIE] : schlutteFolien(apps),
+    folien: pflicht ? [...schlutteFolien(auswahl), ABSCHLUSS_FOLIE] : schlutteFolien(auswahl),
   });
   return kapitel;
 }
@@ -68,13 +124,19 @@ export function onboardingFuer({
 export function kontoAbschnitte({
   bereiche,
   apps,
+  themen,
   alleBereiche = false,
 }: {
   bereiche: readonly Bereich[];
   apps: readonly AppKey[];
+  themen?: readonly string[] | null;
   alleBereiche?: boolean;
 }): Abschnitt[] {
-  const sichtbar = alleBereiche ? [...BEREICH_KEYS] : BEREICH_KEYS.filter((b) => bereiche.includes(b));
+  // Admin/CEO: alles; sonst nur die eigenen Themen
+  const auswahl = alleBereiche
+    ? new Set(waehlbareThemen().filter((t) => !t.id.startsWith(APP_PRAEFIX) || appsMitFolien(apps).some((k) => `${APP_PRAEFIX}${k}` === t.id)).map((t) => t.id))
+    : gewaehlteThemen({ bereiche, apps, themen });
+  const sichtbar = BEREICH_KEYS.map((b) => ({ b, themen: BEREICHE[b].themen.filter((t) => auswahl.has(t.id)) })).filter((x) => x.themen.length > 0);
   return [
     { id: "intro", titel: "Grabner Spirit", beschreibung: "Das Intro", folien: [SPIRIT_FOLIE] },
     { id: "firma", titel: "Firma und Philosophie", beschreibung: "Wofür wir stehen", folien: PHILOSOPHIE_FOLIEN },
@@ -84,13 +146,13 @@ export function kontoAbschnitte({
       beschreibung: "Gilt für alle",
       folien: [...GRUNDREGELN_FOLIEN, ...QUALITAET_FOLIEN],
     },
-    ...sichtbar.map((b) => ({
+    ...sichtbar.map(({ b, themen: t }) => ({
       id: `bereich-${b}`,
       titel: `Bereich ${BEREICHE[b].titel}`,
-      beschreibung: BEREICHE[b].themen.map((t) => t.titel).join(" · "),
-      folien: folienDesBereichs(b),
+      beschreibung: t.map((x) => x.titel).join(" · "),
+      folien: t.flatMap((x) => x.folien),
     })),
-    { id: "schlutte", titel: "Die Schlutte", beschreibung: "Grundlagen und deine Apps", folien: schlutteFolien(apps) },
+    { id: "schlutte", titel: "Die Schlutte", beschreibung: "Grundlagen und deine Apps", folien: schlutteFolien(auswahl) },
   ];
 }
 
@@ -182,6 +244,7 @@ export function adminOnboardingAnzeige({
   aktiv,
   freigeschaltet,
   bereiche,
+  themen,
   bestaetigungen,
   verfuegbar,
   aktuelleVersion = REGELN_VERSION,
@@ -190,13 +253,16 @@ export function adminOnboardingAnzeige({
   aktiv: boolean;
   freigeschaltet: boolean;
   bereiche: readonly Bereich[] | undefined;
+  /** Eigene Themen; gesetzt → „Bereich fehlt“ entfällt (die Auswahl ersetzt die Bereiche). */
+  themen?: readonly string[] | null;
   bestaetigungen: readonly Bestaetigung[];
   verfuegbar: boolean;
   aktuelleVersion?: string;
 }): AdminOnboardingAnzeige {
   const istMitarbeiter = role === "mitarbeiter";
   // Nur relevant, wenn das Onboarding für die Person freigeschaltet ist.
-  const bereichFehlt = istMitarbeiter && freigeschaltet && aktiv && bereiche !== undefined && bereiche.length === 0;
+  const bereichFehlt =
+    istMitarbeiter && freigeschaltet && aktiv && themen == null && bereiche !== undefined && bereiche.length === 0;
   if (!verfuegbar || !istMitarbeiter) return { chip: null, bereichFehlt };
   const status = onboardingStatus({ role, freigeschaltet, bestaetigungen, aktuelleVersion });
   if (status === "aus") return { chip: "aus", bereichFehlt };

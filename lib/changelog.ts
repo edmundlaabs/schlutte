@@ -31,6 +31,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.25.0",
+    date: "16.12.2026",
+    changes: [
+      "Verwaltung, Mitarbeiter: unter „Onboarding“ die Themen ab Kapitel 2 je Mitarbeiter festlegen – „Automatisch nach Bereichen und Apps“ (wie bisher, mit Vorschau) oder „Selbst auswählen“ (Häkchen je Thema: Auftragsabwicklung, Konstruktion, Einkauf, Vertrieb, Maschinen, CNC, Bankraum, Oberfläche, Verpackung, Palette, Montage, KFZ-Flotte und die App-Folien). Kapitel 1 bleibt für alle gleich.",
+      "Onboarding, Intro: der Nebel zieht langsamer auf, die Schrift wird später scharf (Intro ca. 12 s).",
+    ],
+    // Nur Verwaltung; das Onboarding ist noch nicht für alle freigeschaltet – keine Mail.
+    mail: [],
+  },
+  {
     version: "1.24.1",
     date: "16.12.2026",
     changes: [

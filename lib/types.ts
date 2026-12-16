@@ -64,6 +64,8 @@ export type Employee = {
   bereiche?: Bereich[];
   /** Onboarding für diesen Mitarbeiter freigeschaltet (employees.onboarding_aktiv). undefined = Spalte fehlt noch. */
   onboarding_aktiv?: boolean;
+  /** Onboarding-Themen ab Kapitel 2 (employees.onboarding_themen). null = automatisch, undefined = Spalte fehlt noch. */
+  onboarding_themen?: string[] | null;
   created_at?: string;
   updated_at?: string;
 };
@@ -82,6 +84,8 @@ export type CreateEmployeeInput = {
   bereiche?: Bereich[];
   /** Onboarding freischalten; undefined = nicht ändern. Nur CEO/Admin (DB-Trigger). */
   onboarding_aktiv?: boolean;
+  /** Eigene Onboarding-Themen; null = automatisch, undefined = nicht ändern. Nur CEO/Admin (DB-Trigger). */
+  onboarding_themen?: string[] | null;
 };
 
 export type UpdateEmployeeInput = Partial<CreateEmployeeInput>;

@@ -2,6 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   appsMitFolien,
+  automatischeThemen,
+  parseThemen,
+  waehlbareThemen,
   kontoAbschnitte,
   mussZumOnboarding,
   neuerungenSeit,
@@ -130,4 +133,46 @@ test("Freischaltung: Mitarbeiter ohne Häkchen → aus (keine Sperre, kein Popup
   assert.equal(hatOnboarding("admin", undefined), true);
   const aus = adminOnboardingAnzeige({ role: "mitarbeiter", aktiv: true, freigeschaltet: false, bereiche: [], bestaetigungen: [], verfuegbar: true });
   assert.deepEqual(aus, { chip: "aus", bereichFehlt: false });
+});
+
+test("Themen: stabile, eindeutige IDs für Bereiche und Apps", () => {
+  const ids = waehlbareThemen().map((t) => t.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ["maschinen", "cnc", "montage", "kfz", "auftragsabwicklung", "app.abnahme"]) assert.ok(ids.includes(id), id);
+});
+
+test("parseThemen: unbekannte verwerfen, Reihenfolge des Registers, null = automatisch", () => {
+  assert.equal(parseThemen(null), null);
+  assert.deepEqual(parseThemen(["kfz", "gibtsnicht", "maschinen", "kfz"]), ["maschinen", "kfz"]);
+  assert.deepEqual(parseThemen([]), []);
+});
+
+test("automatisch = Themen der Bereiche plus freigeschaltete Apps", () => {
+  const t = automatischeThemen({ bereiche: ["montage"], apps: ["abnahme", "projekte"] });
+  assert.deepEqual(t, ["montage", "kfz", "app.abnahme"]);
+});
+
+test("onboardingFuer: eigene Themen ersetzen die Bereiche, Kapitel 1 bleibt gleich", () => {
+  const auto = onboardingFuer({ bereiche: ["werkstatt"], apps: [] });
+  const eigen = onboardingFuer({ bereiche: ["werkstatt"], apps: [], themen: ["cnc", "kfz", "app.abnahme"] });
+  assert.deepEqual(eigen[0].folien, auto[0].folien);
+  const bereichText = JSON.stringify(eigen[1].folien);
+  assert.ok(bereichText.includes("CNC-Bearbeitung") && bereichText.includes("KFZ-Flotte"));
+  assert.ok(!eigen[1].folien.some((f) => f.titel === "Bankraum"));
+  assert.ok(JSON.stringify(eigen[2].folien).includes("Abnahmeprotokoll"));
+});
+
+test("onboardingFuer: leere eigene Auswahl → kein Kapitel „Mein Bereich“, Bestätigung an Kapitel 1", () => {
+  const k = onboardingFuer({ bereiche: ["werkstatt"], apps: ["abnahme"], themen: [] });
+  assert.deepEqual(k.map((x) => x.id), ["alle", "schlutte"]);
+  assert.equal(k[0].folien.at(-1)?.art, "bestaetigung");
+  assert.ok(!JSON.stringify(k[1].folien).includes("Abnahmeprotokoll"));
+});
+
+test("kontoAbschnitte: nur die eigenen Themen je Bereich", () => {
+  const a = kontoAbschnitte({ bereiche: [], apps: [], themen: ["kfz"] });
+  const montage = a.find((x) => x.id === "bereich-montage");
+  assert.ok(montage);
+  assert.equal(montage.beschreibung, "KFZ-Flotte");
+  assert.ok(!a.some((x) => x.id === "bereich-werkstatt"));
 });

@@ -245,6 +245,7 @@ export default async function MitarbeiterPage() {
                       aktiv: emp.is_active !== false,
                       freigeschaltet: emp.onboarding_aktiv === true,
                       bereiche: emp.bereiche,
+                      themen: emp.onboarding_themen,
                       bestaetigungen: onboarding.jeMitarbeiter.get(emp.id!) ?? [],
                       verfuegbar: onboarding.verfuegbar,
                     });

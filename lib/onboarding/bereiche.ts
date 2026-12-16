@@ -5,7 +5,7 @@
  * (docs/ONBOARDING_FOLIEN.md). Längere Listen verteilt `thema()` auf mehrere Folien (max. 6 je Spalte).
  */
 
-import type { Bereich, DosDontsFolie, OnboardingFolie } from "./typen.ts";
+import { BEREICH_KEYS, type Bereich, type DosDontsFolie, type OnboardingFolie } from "./typen.ts";
 
 export const MAX_PUNKTE_JE_SPALTE = 6;
 
@@ -374,34 +374,36 @@ const KFZ = thema(
   ["Rauchen in den Autos", "Unfälle nicht angeben", "Verschütteten Kaffee nicht aufräumen", "Essensreste liegen lassen"]
 );
 
-export type BereichInhalt = { titel: string; themen: { titel: string; folien: OnboardingFolie[] }[] };
+/** Thema eines Bereichs; `id` ist stabil (employees.onboarding_themen), nie umbenennen. */
+export type BereichThema = { id: string; titel: string; folien: OnboardingFolie[] };
+export type BereichInhalt = { titel: string; themen: BereichThema[] };
 
 export const BEREICHE: Record<Bereich, BereichInhalt> = {
   buero: {
     titel: "Büro",
     themen: [
-      { titel: "Auftragsabwicklung", folien: AUFTRAGSABWICKLUNG },
-      { titel: "Konstruktion", folien: KONSTRUKTION },
-      { titel: "Strategischer Einkauf", folien: STRATEGISCHER_EINKAUF },
+      { id: "auftragsabwicklung", titel: "Auftragsabwicklung", folien: AUFTRAGSABWICKLUNG },
+      { id: "konstruktion", titel: "Konstruktion", folien: KONSTRUKTION },
+      { id: "einkauf", titel: "Strategischer Einkauf", folien: STRATEGISCHER_EINKAUF },
     ],
   },
-  vertrieb: { titel: "Vertrieb", themen: [{ titel: "Vertrieb", folien: VERTRIEB }] },
+  vertrieb: { titel: "Vertrieb", themen: [{ id: "vertrieb", titel: "Vertrieb", folien: VERTRIEB }] },
   werkstatt: {
     titel: "Werkstatt",
     themen: [
-      { titel: "Maschinen", folien: MASCHINEN },
-      { titel: "CNC-Bearbeitung", folien: CNC },
-      { titel: "Bankraum", folien: BANKRAUM },
-      { titel: "Oberfläche und Lackierbereich", folien: OBERFLAECHE },
-      { titel: "Verpackung und Logistik", folien: VERPACKUNG },
-      { titel: "Verpacken auf Palette", folien: PALETTE },
+      { id: "maschinen", titel: "Maschinen", folien: MASCHINEN },
+      { id: "cnc", titel: "CNC-Bearbeitung", folien: CNC },
+      { id: "bankraum", titel: "Bankraum", folien: BANKRAUM },
+      { id: "oberflaeche", titel: "Oberfläche und Lackierbereich", folien: OBERFLAECHE },
+      { id: "verpackung", titel: "Verpackung und Logistik", folien: VERPACKUNG },
+      { id: "palette", titel: "Verpacken auf Palette", folien: PALETTE },
     ],
   },
   montage: {
     titel: "Montage",
     themen: [
-      { titel: "Montage", folien: MONTAGE },
-      { titel: "KFZ-Flotte", folien: KFZ },
+      { id: "montage", titel: "Montage", folien: MONTAGE },
+      { id: "kfz", titel: "KFZ-Flotte", folien: KFZ },
     ],
   },
 };
@@ -410,3 +412,8 @@ export const BEREICHE: Record<Bereich, BereichInhalt> = {
 export function folienDesBereichs(b: Bereich): OnboardingFolie[] {
   return BEREICHE[b].themen.flatMap((t) => t.folien);
 }
+
+/** Alle Bereichsthemen in Anzeige-Reihenfolge, mit Bereich. */
+export const ALLE_BEREICH_THEMEN: (BereichThema & { bereich: Bereich })[] = BEREICH_KEYS.flatMap((b) =>
+  BEREICHE[b].themen.map((t) => ({ ...t, bereich: b }))
+);

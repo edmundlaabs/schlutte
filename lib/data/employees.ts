@@ -13,6 +13,7 @@ import {
   type AppRole,
 } from "@/lib/auth/app-role";
 import { parseAppKeys } from "@/lib/apps";
+import { parseThemen } from "@/lib/onboarding";
 import { parseBereiche } from "@/lib/onboarding/typen";
 
 // ─── DB-Row → Employee ────────────────────────────────────────────────────────
@@ -29,6 +30,8 @@ interface DBEmployee {
   /** Fehlt, solange die Migration 20261217_onboarding.sql nicht gelaufen ist. */
   bereiche?: string[] | null;
   onboarding_aktiv?: boolean | null;
+  /** Fehlt, solange die Migration 20261218_onboarding_themen.sql nicht gelaufen ist. */
+  onboarding_themen?: string[] | null;
   is_admin: boolean;
   is_active: boolean;
   created_at: string;
@@ -50,6 +53,7 @@ function toEmployee(row: DBEmployee): Employee {
     app_access: row.app_access == null ? undefined : parseAppKeys(row.app_access),
     bereiche: row.bereiche == null ? undefined : parseBereiche(row.bereiche),
     onboarding_aktiv: row.onboarding_aktiv == null ? undefined : row.onboarding_aktiv === true,
+    onboarding_themen: row.onboarding_themen === undefined ? undefined : parseThemen(row.onboarding_themen),
     created_at: formatDate(row.created_at),
     updated_at: row.updated_at ? formatDate(row.updated_at) : undefined,
   };
@@ -63,6 +67,7 @@ const BASE_COLUMNS = "id, initials, name, email, is_admin, is_active, created_at
 const ROLE_COLUMNS = `${BASE_COLUMNS}, role`;
 const FULL_COLUMNS = `${ROLE_COLUMNS}, app_access`;
 const ONBOARDING_COLUMNS = `${FULL_COLUMNS}, bereiche, onboarding_aktiv`;
+const THEMEN_COLUMNS = `${ONBOARDING_COLUMNS}, onboarding_themen`;
 
 type QueryResult = { data: unknown; error: PostgrestError | null };
 
@@ -88,7 +93,10 @@ const isMissingAppAccessColumnError = (error: { code?: string | null; message?: 
 async function selectWithRoleFallback(
   run: (columns: string) => PromiseLike<QueryResult>
 ): Promise<QueryResult> {
-  let result = await run(ONBOARDING_COLUMNS);
+  let result = await run(THEMEN_COLUMNS);
+  if (result.error && isMissingColumnError(result.error, "onboarding_themen")) {
+    result = await run(ONBOARDING_COLUMNS);
+  }
   if (result.error && (isMissingColumnError(result.error, "bereiche") || isMissingColumnError(result.error, "onboarding_aktiv"))) {
     result = await run(FULL_COLUMNS);
   }
@@ -107,6 +115,9 @@ const APP_ACCESS_NEEDS_MIGRATION =
 const BEREICHE_NEEDS_MIGRATION =
   "Bereiche und Onboarding-Freischaltung sind erst verfügbar, wenn die Datenbank-Migration 20261217_onboarding.sql ausgeführt wurde.";
 
+const THEMEN_NEEDS_MIGRATION =
+  "Eigene Onboarding-Themen sind erst verfügbar, wenn die Datenbank-Migration 20261218_onboarding_themen.sql ausgeführt wurde.";
+
 const CEO_NEEDS_MIGRATION =
   "Die Rolle „CEO“ ist erst verfügbar, wenn die Datenbank-Migration 20260925_auslagen.sql ausgeführt wurde.";
 
@@ -115,6 +126,14 @@ async function writeWithRoleFallback(
   run: (payload: Record<string, unknown>) => PromiseLike<{ error: PostgrestError | null }>
 ): Promise<{ error: PostgrestError | null }> {
   let result = await run(payload);
+  // Themen-Spalte: ohne Spalte nur weiterspeichern, wenn „automatisch“ gewählt ist – sonst klar melden.
+  if (result.error && "onboarding_themen" in payload && isMissingColumnError(result.error, "onboarding_themen")) {
+    if (payload.onboarding_themen != null) throw new Error(THEMEN_NEEDS_MIGRATION);
+    const ohne = { ...payload };
+    delete ohne.onboarding_themen;
+    payload = ohne;
+    result = await run(payload);
+  }
   // Onboarding-Spalten (Bereiche, Freischaltung): ohne Spalte nur weiterspeichern, wenn nichts gesetzt ist – sonst klar melden.
   if (
     result.error &&
@@ -295,6 +314,7 @@ export async function createEmployee(input: CreateEmployeeInput): Promise<void> 
       ...(input.app_access !== undefined ? { app_access: parseAppKeys(input.app_access) } : {}),
       ...(input.bereiche !== undefined ? { bereiche: parseBereiche(input.bereiche) } : {}),
       ...(input.onboarding_aktiv !== undefined ? { onboarding_aktiv: input.onboarding_aktiv } : {}),
+      ...(input.onboarding_themen !== undefined ? { onboarding_themen: input.onboarding_themen === null ? null : parseThemen(input.onboarding_themen) } : {}),
     },
     (row) => supabase.from("employees").insert(row)
   );
@@ -345,6 +365,8 @@ export async function updateEmployee(
   if (input.app_access !== undefined) updates.app_access = parseAppKeys(input.app_access);
   if (input.bereiche !== undefined) updates.bereiche = parseBereiche(input.bereiche);
   if (input.onboarding_aktiv !== undefined) updates.onboarding_aktiv = input.onboarding_aktiv;
+  if (input.onboarding_themen !== undefined)
+    updates.onboarding_themen = input.onboarding_themen === null ? null : parseThemen(input.onboarding_themen);
 
   const { error } = await writeWithRoleFallback(updates, (row) =>
     supabase.from("employees").update(row).eq("id", id)

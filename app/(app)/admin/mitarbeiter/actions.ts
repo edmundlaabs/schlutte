@@ -19,6 +19,7 @@ import {
 } from "@/lib/data/auth-admin";
 import { isSyntheticLoginEmail, syntheticLoginEmail } from "@/lib/auth/login-email";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { parseThemen } from "@/lib/onboarding";
 import { parseBereiche } from "@/lib/onboarding/typen";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { parseAppRole } from "@/lib/auth/app-role";
@@ -53,6 +54,13 @@ function bereicheFromForm(formData: FormData) {
   return parseBereiche(formData.getAll("bereiche"));
 }
 
+/** Onboarding-Themen: „auto“ = null (nach Bereichen und Apps), „eigen“ = angehakte Liste; ohne Feldgruppe: nicht ändern. */
+function themenFromForm(formData: FormData) {
+  if (formData.get("themen_present") !== "1") return undefined;
+  if (formData.get("themen_modus") !== "eigen") return null;
+  return parseThemen(formData.getAll("themen")) ?? [];
+}
+
 /** Häkchen „Onboarding freigeschaltet“; ohne Feldgruppe im Formular: nicht ändern. */
 function onboardingAktivFromForm(formData: FormData) {
   if (formData.get("bereiche_present") !== "1") return undefined;
@@ -83,6 +91,7 @@ export async function createEmployeeAction(
     app_access: appAccessFromForm(formData),
     bereiche: bereicheFromForm(formData),
     onboarding_aktiv: onboardingAktivFromForm(formData),
+    onboarding_themen: themenFromForm(formData),
   };
   const password = ((formData.get("password") as string) ?? "").trim();
 
@@ -141,6 +150,7 @@ export async function updateEmployeeAction(
     app_access: appAccessFromForm(formData),
     bereiche: bereicheFromForm(formData),
     onboarding_aktiv: onboardingAktivFromForm(formData),
+    onboarding_themen: themenFromForm(formData),
   };
 
   try {
