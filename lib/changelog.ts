@@ -31,6 +31,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.26.0",
+    date: "16.12.2026",
+    changes: [
+      "Onboarding: auf der Willkommensseite (Herzlich Willkommen, Name) wählst du Deutsch oder English. Auf Englisch sind alle Folien übersetzt – Intro, Philosophie, Grundregeln, Qualität, alle Bereiche, Bestätigung und die Schlutte-Einführung – samt Knöpfen und Hinweisen. Die Wahl merkt sich das Gerät, auch für „Mein Konto → Onboarding & Regeln“.",
+    ],
+    // Onboarding ist noch nicht für alle freigeschaltet – keine Mail.
+    mail: [],
+  },
+  {
     version: "1.25.2",
     date: "16.12.2026",
     changes: [

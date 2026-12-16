@@ -664,13 +664,39 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
-  animation: ob-text-rein 0.9s ease 1.8s both, ob-knopf-puls 2.4s ease-in-out 3s infinite;
+  animation: ob-text-rein 0.9s ease 2s both, ob-knopf-puls 2.4s ease-in-out 3.2s infinite;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 .ob-willkommen-btn span { display: inline-block; transition: transform 0.25s ease; }
 .ob-willkommen-btn:hover { background: var(--gd-brass-light); border-color: var(--gd-brass-light); }
 .ob-willkommen-btn:hover span { transform: translateX(4px); }
 .ob-willkommen-btn:focus-visible { outline: 2px solid var(--gd-brass-light); outline-offset: 3px; }
+/* Sprachwahl: zwei Felder, gewählte Sprache in Messing */
+.ob-sprache {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid rgba(251, 249, 244, 0.22);
+  border-radius: 999px;
+  animation: ob-text-rein 0.9s ease 1.7s both;
+}
+.ob-sprache-knopf {
+  min-width: 96px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gd-stone-300);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+.ob-sprache-knopf:hover { color: var(--gd-bone); }
+.ob-sprache-knopf[aria-pressed="true"] { background: rgba(201, 168, 106, 0.2); color: var(--gd-brass-light); }
+.ob-sprache-knopf:focus-visible { outline: 2px solid var(--gd-brass-light); outline-offset: 2px; }
 
 /* Polarlicht als CSS (Willkommen, Abschluss): drei weiche Bänder ziehen langsam */
 .ob-polar { position: absolute; inset: 0 0 auto; height: 60%; pointer-events: none; filter: blur(40px); opacity: 0; animation: ob-einblenden 2.4s ease 0.2s forwards; }
