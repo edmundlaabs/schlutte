@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { useOberflaeche } from "@/components/onboarding/sprache";
 import {
   SPIRIT_BAENDER,
   SPIRIT_FARBEN,
@@ -44,6 +45,7 @@ export function SpiritIntro({
   const skipRef = useRef<HTMLButtonElement>(null);
   const replayRef = useRef<HTMLButtonElement>(null);
   const onFertigRef = useRef(onFertig);
+  const t = useOberflaeche();
   const filterId = `sp-nebel-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const turbRef = useRef<SVGFETurbulenceElement>(null);
   const dispRef = useRef<SVGFEDisplacementMapElement>(null);
@@ -363,8 +365,8 @@ export function SpiritIntro({
         </ul>
       </div>
       <div className="sp-bar">
-        <button ref={skipRef} type="button" className="sp-btn">Überspringen</button>
-        <button ref={replayRef} type="button" className="sp-btn" hidden>Nochmal</button>
+        <button ref={skipRef} type="button" className="sp-btn">{t.ueberspringen}</button>
+        <button ref={replayRef} type="button" className="sp-btn" hidden>{t.nochmal}</button>
       </div>
     </div>
   );

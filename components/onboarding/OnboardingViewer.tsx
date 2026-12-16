@@ -6,6 +6,9 @@ import { FolieAnsicht } from "@/components/news/FolieInhalt";
 import { BeastSlider } from "@/components/onboarding/BeastSlider";
 import { FolieSymbol } from "@/components/onboarding/FolieSymbol";
 import { motivFuer } from "@/lib/onboarding/motiv";
+import { folieInSprache, kapitelInSprache, textInSprache, type Sprache } from "@/lib/onboarding/englisch";
+import { OBERFLAECHE, SpracheKontext, leseSprache, merkeSprache, useOberflaeche } from "@/components/onboarding/sprache";
+import type { MotivArt } from "@/lib/onboarding/motiv";
 import { PhilosophieAnsicht, Zeitstrahl } from "@/components/onboarding/Philosophie";
 import { SpiritIntro } from "@/components/onboarding/SpiritIntro";
 import type { AbschlussFolie, BestaetigungFolie, DosDontsFolie, OnboardingFolie } from "@/lib/onboarding/typen";
@@ -108,6 +111,14 @@ function ViewerInnen({
     return Math.max(0, Math.min(gesamt - 1, i));
   });
 
+  // Sprache: auf dem Willkommensbildschirm wählbar, im Gerät gemerkt (gilt auch für Abschnitte im Konto)
+  const [sprache, setSprache] = useState<Sprache>(() => leseSprache());
+  const waehleSprache = useCallback((s: Sprache) => {
+    setSprache(s);
+    merkeSprache(s);
+  }, []);
+  const t = OBERFLAECHE[sprache];
+  const kapitelAnzeige = useMemo(() => kapitelInSprache(kapitel, sprache), [kapitel, sprache]);
   // Willkommen nur am Anfang (nicht nach gespeichertem Zwischenstand)
   const [willkommen, setWillkommen] = useState(() => !!begruessung && index === 0);
   const maxIndex = !bestaetigt && bestaetigungsIndex >= 0 ? bestaetigungsIndex : gesamt - 1;
@@ -235,44 +246,56 @@ function ViewerInnen({
   if (gesamt === 0) return null;
   if (willkommen && begruessung)
     return (
-      <Willkommen
-        name={begruessung}
-        modus={modus}
-        onWeiter={() => setWillkommen(false)}
-        onSchliessen={onSchliessen}
-      />
+      <SpracheKontext.Provider value={sprache}>
+        <Willkommen
+          name={begruessung}
+          modus={modus}
+          sprache={sprache}
+          onSprache={waehleSprache}
+          onWeiter={() => setWillkommen(false)}
+          onSchliessen={onSchliessen}
+        />
+      </SpracheKontext.Provider>
     );
   const aktuell = flach[index];
-  const k = kapitel[aktuell.ki];
+  // Inhalt in der gewählten Sprache; Struktur und Motiv-Auswahl bleiben am deutschen Original
+  const anzeige = folieInSprache(aktuell.folie, sprache);
+  const k = kapitelAnzeige[aktuell.ki];
   const istLetzte = index === gesamt - 1;
   const weiterGesperrt = index >= maxIndex && !istLetzte;
   // Zeitstrahl: die Philosophie-Folien des aktuellen Kapitels mit ihrer flachen Position
   const stationen =
     aktuell.folie.art === "philosophie"
-      ? flach.flatMap((x, i) => (x.ki === aktuell.ki && x.folie.art === "philosophie" ? [{ kurz: x.folie.kurz, index: i }] : []))
+      ? flach.flatMap((x, i) => {
+          if (x.ki !== aktuell.ki || x.folie.art !== "philosophie") return [];
+          const f = folieInSprache(x.folie, sprache);
+          return f.art === "philosophie" ? [{ kurz: f.kurz, index: i }] : [];
+        })
       : [];
   const kopfTitel =
     modus === "pflicht" || kapitel.length > 1
-      ? `Kapitel ${aktuell.ki + 1} von ${kapitel.length} · ${k.titel}`
-      : (titel ?? k.titel);
+      ? t.kapitel(aktuell.ki + 1, kapitel.length, k.titel)
+      : (titel ? textInSprache(titel, sprache) : k.titel);
 
   return (
+    <SpracheKontext.Provider value={sprache}>
     <div
       ref={rootRef}
+      lang={sprache}
       className={`np-root ob-root is-dunkel${aktuell.folie.art === "spirit" || aktuell.folie.art === "philosophie" ? "" : " is-animiert"}${introMitStart ? " is-intro" : ""}${phase !== "ruhe" ? ` is-start is-${phase}` : ""}`}
       role={modus === "ansehen" ? "dialog" : "main"}
       aria-modal={modus === "ansehen" ? true : undefined}
-      aria-label={titel ?? "Onboarding"}
+      aria-label={titel ? textInSprache(titel, sprache) : "Onboarding"}
     >
       <div className="np-kopf">
         <div className="ob-kopf-text">
           <span className="ob-kapitel">{kopfTitel}</span>
           <span className="ob-folie-nr" aria-live="polite">
-            Folie {aktuell.fi + 1} von {k.folien.length}
+            {t.folie(aktuell.fi + 1, k.folien.length)}
           </span>
         </div>
         {modus === "ansehen" && (
-          <button type="button" className="np-close" aria-label="Schließen" onClick={onSchliessen}>
+          <button type="button" className="np-close" aria-label={t.schliessen} onClick={onSchliessen}>
             ×
           </button>
         )}
@@ -301,17 +324,18 @@ function ViewerInnen({
               aktiv={stationen.findIndex((s) => s.index === index)}
               onWaehle={(i) => setIndex(Math.min(maxIndex, i))}
             />
-            {aktuell.folie.art === "philosophie" && (
-              <PhilosophieAnsicht key={index} folie={aktuell.folie} nummer={stationen.findIndex((s) => s.index === index) + 1} />
+            {anzeige.art === "philosophie" && (
+              <PhilosophieAnsicht key={index} folie={anzeige} nummer={stationen.findIndex((s) => s.index === index) + 1} />
             )}
           </div>
         ) : (
           <FolieInhalt
-            key={index}
-            folie={aktuell.folie}
+            key={`${index}-${sprache}`}
+            folie={anzeige}
+            motiv={motivFuer(aktuell.folie)}
             bestaetigt={bestaetigt}
             onBestaetigen={async () => {
-              const r = (await onBestaetigen?.()) ?? { ok: false, fehler: "Bestätigen ist hier nicht möglich." };
+              const r = (await onBestaetigen?.()) ?? { ok: false, fehler: t.bestaetigenNicht };
               if (r.ok) {
                 setBestaetigt(true);
                 setIndex((i) => Math.min(gesamt - 1, i + 1));
@@ -329,17 +353,17 @@ function ViewerInnen({
       {introMitStart ? (
         // Keine Leiste: der Schieber steht frei auf der Bühne, mittig zwischen Werte-Zeile und Unterkante
         <div className="np-fuss ob-fuss-start">
-          <BeastSlider label="Beast Mode On" gestartet={phase !== "ruhe"} onStart={abheben} onZug={setzeZug} />
+          <BeastSlider label="Beast Mode On" anLabel={t.beastAn} hinweis={t.beastHinweis} gestartet={phase !== "ruhe"} onStart={abheben} onZug={setzeZug} />
         </div>
       ) : (
       <div className="np-fuss">
-        <button type="button" className="np-nav" onClick={zurueck} disabled={index === 0} aria-label="Vorherige Folie">
-          ← <span className="ob-nav-text">Zurück</span>
+        <button type="button" className="np-nav" onClick={zurueck} disabled={index === 0} aria-label={t.vorherige}>
+          ← <span className="ob-nav-text">{t.zurueck}</span>
         </button>
         {istLetzte ? (
           modus === "ansehen" ? (
             <button type="button" className="np-nav np-nav-haupt" onClick={onSchliessen}>
-              Fertig
+              {t.fertig}
             </button>
           ) : (
             <span />
@@ -350,24 +374,27 @@ function ViewerInnen({
             className="np-nav np-nav-haupt"
             onClick={weiter}
             disabled={weiterGesperrt}
-            aria-label={weiterGesperrt ? "Weiter – erst bestätigen" : "Nächste Folie"}
+            aria-label={weiterGesperrt ? t.weiterGesperrt : t.naechste}
           >
-            Weiter →
+            {t.weiter} →
           </button>
         )}
       </div>
       )}
     </div>
+    </SpracheKontext.Provider>
   );
 }
 
 function FolieInhalt({
   folie,
+  motiv,
   bestaetigt,
   onBestaetigen,
   onAbschluss,
 }: {
   folie: OnboardingFolie;
+  motiv: MotivArt;
   bestaetigt: boolean;
   onBestaetigen: () => Promise<Ergebnis>;
   onAbschluss: () => Promise<Ergebnis>;
@@ -382,28 +409,28 @@ function FolieInhalt({
     case "philosophie":
       return <PhilosophieAnsicht folie={folie} nummer={1} />;
     case "dos-donts":
-      return <MitSymbol folie={folie}><DosDontsAnsicht folie={folie} /></MitSymbol>;
+      return <MitSymbol folie={folie} motiv={motiv}><DosDontsAnsicht folie={folie} /></MitSymbol>;
     case "bestaetigung":
       return (
-        <MitSymbol folie={folie}>
+        <MitSymbol folie={folie} motiv={motiv}>
           <BestaetigungAnsicht folie={folie} bestaetigt={bestaetigt} onBestaetigen={onBestaetigen} />
         </MitSymbol>
       );
     case "abschluss":
-      return <MitSymbol folie={folie}><AbschlussAnsicht folie={folie} onAbschluss={onAbschluss} /></MitSymbol>;
+      return <MitSymbol folie={folie} motiv={motiv}><AbschlussAnsicht folie={folie} onAbschluss={onAbschluss} /></MitSymbol>;
     default:
-      return <MitSymbol folie={folie}><FolieAnsicht folie={folie} /></MitSymbol>;
+      return <MitSymbol folie={folie} motiv={motiv}><FolieAnsicht folie={folie} /></MitSymbol>;
   }
 }
 
 /** Rahmen für alle Folien ab den Grundregeln: dunkler Grund, thematisches Symbol, Art als Klasse für die Animation. */
-function MitSymbol({ folie, children }: { folie: OnboardingFolie; children: React.ReactNode }) {
+function MitSymbol({ folie, motiv, children }: { folie: OnboardingFolie; motiv: MotivArt; children: React.ReactNode }) {
   return (
     <div className={`ob-folie is-${folie.art}`}>
       {folie.art === "abschluss" && <div className="ob-polar" aria-hidden="true"><span /><span /><span /></div>}
       {/* Großes, feines Motiv hinter dem Inhalt */}
       <div className="ob-folie-motiv" aria-hidden="true">
-        <FolieSymbol art={motivFuer(folie)} />
+        <FolieSymbol art={motiv} />
       </div>
       {children}
     </div>
@@ -414,37 +441,54 @@ function MitSymbol({ folie, children }: { folie: OnboardingFolie; children: Reac
 function Willkommen({
   name,
   modus,
+  sprache,
+  onSprache,
   onWeiter,
   onSchliessen,
 }: {
   name: string;
   modus: "pflicht" | "ansehen";
+  sprache: Sprache;
+  onSprache: (s: Sprache) => void;
   onWeiter: () => void;
   onSchliessen?: () => void;
 }) {
+  const t = useOberflaeche();
   const knopf = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     knopf.current?.focus({ preventScroll: true });
   }, []);
   return (
-    <div className="np-root ob-root is-dunkel ob-willkommen" role={modus === "ansehen" ? "dialog" : "main"} aria-modal={modus === "ansehen" ? true : undefined} aria-label="Willkommen">
+    <div className="np-root ob-root is-dunkel ob-willkommen" role={modus === "ansehen" ? "dialog" : "main"} aria-modal={modus === "ansehen" ? true : undefined} aria-label={t.willkommen} lang={sprache}>
       <div className="ob-polar" aria-hidden="true"><span /><span /><span /></div>
       {modus === "ansehen" && (
-        <button type="button" className="np-close ob-willkommen-zu" aria-label="Schließen" onClick={onSchliessen}>×</button>
+        <button type="button" className="np-close ob-willkommen-zu" aria-label={t.schliessen} onClick={onSchliessen}>×</button>
       )}
       <div className="ob-willkommen-inhalt">
         <p className="ob-willkommen-eyebrow">Grabner Design · Onboarding</p>
         <h1 className="ob-willkommen-titel">
-          <span className="ob-willkommen-gruss">Herzlich Willkommen,</span>
+          <span className="ob-willkommen-gruss">{t.gruss}</span>
           <span className="ob-willkommen-name" aria-label={name}>
             {Array.from(name).map((z, i) => (
               <span key={i} aria-hidden="true" style={{ animationDelay: `${0.9 + i * 0.06}s` }}>{z === " " ? "\u00a0" : z}</span>
             ))}
           </span>
         </h1>
-        <p className="ob-willkommen-lead">Schön, dass du da bist.</p>
+        <p className="ob-willkommen-lead">{t.schoen}</p>
+        <div className="ob-sprache" role="group" aria-label={t.sprache}>
+          {(
+            [
+              ["de", "Deutsch"],
+              ["en", "English"],
+            ] as const
+          ).map(([s, label]) => (
+            <button key={s} type="button" className="ob-sprache-knopf" aria-pressed={sprache === s} lang={s} onClick={() => onSprache(s)}>
+              {label}
+            </button>
+          ))}
+        </div>
         <button ref={knopf} type="button" className="ob-willkommen-btn" onClick={onWeiter}>
-          Zu deinem Onboarding <span aria-hidden="true">→</span>
+          {t.los} <span aria-hidden="true">→</span>
         </button>
       </div>
     </div>
@@ -491,6 +535,7 @@ function BestaetigungAnsicht({
 }) {
   const [haken, setHaken] = useState(bestaetigt);
   const [laeuft, setLaeuft] = useState(false);
+  const t = useOberflaeche();
   const [fehler, setFehler] = useState<string | null>(null);
 
   const absenden = async () => {
@@ -498,9 +543,9 @@ function BestaetigungAnsicht({
     setFehler(null);
     try {
       const r = await onBestaetigen();
-      if (!r.ok) setFehler(r.fehler ?? "Bestätigung konnte nicht gespeichert werden. Bitte erneut versuchen.");
+      if (!r.ok) setFehler(r.fehler ?? t.fehlerBestaetigung);
     } catch {
-      setFehler("Keine Verbindung. Bitte erneut versuchen.");
+      setFehler(t.keineVerbindung);
     } finally {
       setLaeuft(false);
     }
@@ -524,7 +569,7 @@ function BestaetigungAnsicht({
         <p className="ob-ok" role="status">✓ Bestätigt – weiter mit der Schlutte.</p>
       ) : (
         <button type="button" className="ob-btn" disabled={!haken || laeuft} onClick={absenden}>
-          {laeuft ? "Speichern …" : folie.button}
+          {laeuft ? t.speichern : folie.button}
         </button>
       )}
       {fehler && <p className="ob-fehler" role="alert">{fehler}</p>}
@@ -534,6 +579,7 @@ function BestaetigungAnsicht({
 
 function AbschlussAnsicht({ folie, onAbschluss }: { folie: AbschlussFolie; onAbschluss: () => Promise<Ergebnis> }) {
   const [laeuft, setLaeuft] = useState(false);
+  const t = useOberflaeche();
   const [fehler, setFehler] = useState<string | null>(null);
   const los = async () => {
     setLaeuft(true);
@@ -545,9 +591,9 @@ function AbschlussAnsicht({ folie, onAbschluss }: { folie: AbschlussFolie; onAbs
         window.location.assign("/");
         return;
       }
-      setFehler(r.fehler ?? "Abschluss konnte nicht gespeichert werden. Bitte erneut versuchen.");
+      setFehler(r.fehler ?? t.fehlerAbschluss);
     } catch {
-      setFehler("Keine Verbindung. Bitte erneut versuchen.");
+      setFehler(t.keineVerbindung);
     }
     setLaeuft(false);
   };
@@ -557,7 +603,7 @@ function AbschlussAnsicht({ folie, onAbschluss }: { folie: AbschlussFolie; onAbs
       <h2 className="np-titel np-titel-gross">{folie.titel}</h2>
       <p className="np-lead">{folie.lead}</p>
       <button type="button" className="ob-btn" onClick={los} disabled={laeuft}>
-        {laeuft ? "Einen Moment …" : folie.button}
+        {laeuft ? t.moment : folie.button}
       </button>
       {fehler && <p className="ob-fehler" role="alert">{fehler}</p>}
     </section>

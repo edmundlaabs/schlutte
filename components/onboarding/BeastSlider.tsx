@@ -10,11 +10,15 @@ import { useEffect, useRef, useState } from "react";
  */
 export function BeastSlider({
   label,
+  anLabel = "Beast Mode an",
+  hinweis = "zum Starten nach rechts schieben",
   gestartet,
   onStart,
   onZug,
 }: {
   label: string;
+  anLabel?: string;
+  hinweis?: string;
   gestartet: boolean;
   onStart: () => void;
   onZug?: (anteil: number) => void;
@@ -90,12 +94,12 @@ export function BeastSlider({
     >
       <span className="ob-beast-fuellung" aria-hidden="true" />
       <span className="ob-beast-text" aria-hidden="true">
-        {gestartet ? "Beast Mode an" : label}
+        {gestartet ? anLabel : label}
       </span>
       <button
         type="button"
         className="ob-beast-knopf"
-        aria-label={`${label} – zum Starten nach rechts schieben`}
+        aria-label={`${label} – ${hinweis}`}
         disabled={gestartet}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

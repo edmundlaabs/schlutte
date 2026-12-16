@@ -1,6 +1,7 @@
 "use client";
 
 import type { PhilosophieFolie, PhilosophieMotiv } from "@/lib/onboarding/typen";
+import { useOberflaeche } from "@/components/onboarding/sprache";
 
 /**
  * Philosophie (Kapitel 1): dunkle Folien mit Zeitstrahl über die vier Punkte und je einem Motiv.
@@ -18,8 +19,9 @@ export function Zeitstrahl({
 }) {
   const n = stationen.length;
   const anteil = n > 1 ? Math.max(0, aktiv) / (n - 1) : 0;
+  const t = useOberflaeche();
   return (
-    <nav className="ob-zeit" aria-label="Philosophie" style={{ "--ob-zeit-n": n } as React.CSSProperties}>
+    <nav className="ob-zeit" aria-label={t.philosophie} style={{ "--ob-zeit-n": n } as React.CSSProperties}>
       <div className="ob-zeit-linie" aria-hidden="true">
         <span className="ob-zeit-fuellung" style={{ transform: `scaleX(${anteil})` }} />
       </div>

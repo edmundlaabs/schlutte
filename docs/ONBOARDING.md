@@ -59,3 +59,12 @@ Kapitel 1 (Intro, Philosophie, Grundregeln, Qualität) ist für alle gleich. Ab 
 - **Automatisch** (`NULL`, Standard): Themen der angehakten Bereiche plus Folien der freigeschalteten Apps – wie vor 1.25.0.
 - **Selbst auswählen**: Liste von Themen-IDs. Bereichsthemen haben feste IDs in `lib/onboarding/bereiche.ts` (`maschinen`, `cnc`, `bankraum`, `oberflaeche`, `verpackung`, `palette`, `montage`, `kfz`, `auftragsabwicklung`, `konstruktion`, `einkauf`, `vertrieb`), App-Themen heißen `app.<AppKey>`. IDs nie umbenennen. Eine leere Auswahl lässt „Mein Bereich“ und die App-Folien weg.
 - Die Schlutte-Grundlagen kommen immer. Unbekannte IDs verwirft `parseThemen`. Logik: `lib/onboarding/index.ts` (`waehlbareThemen`, `automatischeThemen`, `gewaehlteThemen`).
+
+## Sprache Deutsch / Englisch (ab 1.26.0)
+
+Auf der Willkommensseite wählt der Mitarbeiter Deutsch oder English; die Wahl merkt sich das Gerät (`localStorage` „schlutte.onboarding.sprache“) und gilt auch für die Abschnitte unter „Mein Konto“.
+
+- Deutsch bleibt die Quelle: Struktur, Reihenfolge, Themen-IDs, Fortschritt und Motiv-Auswahl kommen immer aus den deutschen Folien.
+- Englisch ist ein Wörterbuch Deutsch → Englisch in `lib/onboarding/englisch.ts` (Schlüssel = deutscher Text, exakt). **Wer einen deutschen Folientext ändert oder ergänzt, muss dort den englischen Eintrag anpassen** – `englisch.test.ts` schlägt sonst fehl.
+- Oberflächentexte des Viewers (Knöpfe, Kopfzeile, Fehlermeldungen): `components/onboarding/sprache.tsx`.
+- Bestätigung und Abschluss werden sprachunabhängig gespeichert. Die englischen Texte sind eine Arbeitsübersetzung, fachlich gegenzulesen.
