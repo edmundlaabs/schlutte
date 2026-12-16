@@ -31,6 +31,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.24.1",
+    date: "16.12.2026",
+    changes: [
+      "Onboarding, Intro „Grabner Spirit“: der Schriftzug entsteht jetzt aus Nebelschwaden statt aus Lichtpunkten – Schwaden sinken aus dem Polarlicht, verdichten sich um den Schriftzug, die Schrift wird aus dem wirbelnden Nebel scharf, danach lichtet sich der Nebel.",
+    ],
+    // Onboarding ist noch nicht für alle freigeschaltet – keine Mail.
+    mail: [],
+  },
+  {
     version: "1.24.0",
     date: "16.12.2026",
     changes: [

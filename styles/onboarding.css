@@ -139,6 +139,9 @@
 }
 .sp-aurora, .sp-parts { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sp-aurora { filter: blur(14px) saturate(1.2) brightness(1.15); opacity: 0; transition: opacity 1.6s ease; }
+/* Nebelschwaden (halbe Auflösung): weich verwischt, leicht aufgehellt */
+.sp-nebel { filter: blur(10px); mix-blend-mode: screen; }
+.sp-filter { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .sp-copy {
   position: absolute;
   left: 0;
@@ -154,6 +157,7 @@
   font-size: clamp(13px, 1.6vw, 16px);
   letter-spacing: 0.02em;
   color: var(--gd-stone-300);
+  text-shadow: 0 0 14px rgba(14, 14, 13, 0.9);
   opacity: 0;
   transform: translateY(8px);
   transition: opacity 1s ease, transform 1s ease;
@@ -166,8 +170,6 @@
   letter-spacing: -0.01em;
   color: var(--gd-bone);
   opacity: 0;
-  filter: blur(10px);
-  transition: opacity 1.8s ease, filter 1.8s ease;
   text-shadow: 0 0 28px rgba(201, 168, 106, 0.35), 0 0 2px rgba(251, 249, 244, 0.6);
 }
 .sp-werte {
@@ -180,6 +182,7 @@
   list-style: none;
   font-size: clamp(14px, 1.8vw, 18px);
   color: var(--gd-stone-300);
+  text-shadow: 0 0 14px rgba(14, 14, 13, 0.9);
 }
 .sp-werte li { opacity: 0; transform: translateY(10px); transition: opacity 0.9s ease, transform 0.9s ease; }
 .sp-stage .on { opacity: 1; transform: none; filter: none; }
@@ -201,7 +204,6 @@
 .sp-btn[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .sp-aurora, .sp-eyebrow, .sp-titel, .sp-werte li { transition: none; }
-  .sp-titel { filter: none; }
 }
 
 /* ─── Mobil ab 375 px ────────────────────────────────────────────────────── */
