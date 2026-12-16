@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Schieber „Beast Mode On“ am Ende des Intros: Knopf nach rechts ziehen (ab 85 % zündet er),
- * sonst federt er zurück. Tastatur: Enter oder Leertaste am Knopf (→ zündet über den Viewer).
+ * Schieber „Beast Mode On“ am Ende des Intros: Knopf nach rechts ziehen – ab 98 % zündet er sofort (ohne Loslassen),
+ * beim Loslassen ab 85 %, sonst federt er zurück. Den Weg des Knopfs misst das Skript (--ob-beast-weg), damit er
+ * exakt unter dem Finger bleibt. Tastatur: Enter oder Leertaste am Knopf (→ zündet über den Viewer).
  * onZug meldet die Stellung 0–1 (der Viewer lässt damit alles stärker wackeln).
  */
 export function BeastSlider({
@@ -23,11 +24,33 @@ export function BeastSlider({
   const [pos, setPos] = useState(0); // 0–1
   const [ziehen, setZiehen] = useState(false);
   const voll = gestartet ? 1 : pos;
+  const [weg, setWeg] = useState(0);
+  const gezuendet = useRef(false);
   useEffect(() => {
     onZug?.(voll);
   }, [voll, onZug]);
+  useEffect(() => {
+    if (!gestartet) gezuendet.current = false;
+  }, [gestartet]);
+  // Weg des Knopfs = Spurbreite − Knopf − Ränder; folgt Größenänderungen
+  useEffect(() => {
+    const spur = spurRef.current;
+    if (!spur) return;
+    const messen = () => {
+      const knopf = spur.querySelector<HTMLElement>(".ob-beast-knopf");
+      setWeg(Math.max(0, spur.clientWidth - (knopf?.offsetWidth ?? 52) - 6));
+    };
+    messen();
+    const ro = new ResizeObserver(messen);
+    ro.observe(spur);
+    return () => ro.disconnect();
+  }, []);
 
   const zuenden = () => {
+    if (gezuendet.current) return;
+    gezuendet.current = true;
+    zug.current = null;
+    setZiehen(false);
     setPos(1);
     onStart();
   };
@@ -38,13 +61,17 @@ export function BeastSlider({
     if (!spur) return;
     const knopf = e.currentTarget;
     knopf.setPointerCapture(e.pointerId);
-    zug.current = { id: e.pointerId, x0: e.clientX - pos * (spur.clientWidth - knopf.offsetWidth - 8), max: spur.clientWidth - knopf.offsetWidth - 8 };
+    const max = Math.max(1, spur.clientWidth - knopf.offsetWidth - 6);
+    zug.current = { id: e.pointerId, x0: e.clientX - pos * max, max };
     setZiehen(true);
   };
   const onPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     const z = zug.current;
     if (!z || z.id !== e.pointerId) return;
-    setPos(Math.max(0, Math.min(1, (e.clientX - z.x0) / Math.max(1, z.max))));
+    const p = Math.max(0, Math.min(1, (e.clientX - z.x0) / Math.max(1, z.max)));
+    // Fast am Ende: sofort zünden, nicht erst beim Loslassen
+    if (p >= 0.98) zuenden();
+    else setPos(p);
   };
   const loslassen = (e: React.PointerEvent<HTMLButtonElement>) => {
     const z = zug.current;
@@ -59,7 +86,7 @@ export function BeastSlider({
     <div
       ref={spurRef}
       className={`ob-beast${ziehen ? " is-ziehen" : ""}${gestartet ? " is-an" : ""}`}
-      style={{ "--ob-beast": voll } as React.CSSProperties}
+      style={{ "--ob-beast": voll, "--ob-beast-weg": `${weg}px` } as React.CSSProperties}
     >
       <span className="ob-beast-fuellung" aria-hidden="true" />
       <span className="ob-beast-text" aria-hidden="true">

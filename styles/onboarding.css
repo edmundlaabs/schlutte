@@ -343,7 +343,7 @@
   color: var(--gd-ink);
   cursor: grab;
   touch-action: none;
-  transform: translateX(calc(var(--ob-beast) * (min(100vw - 32px, 380px) - var(--knopf) - 8px)));
+  transform: translateX(calc(var(--ob-beast) * var(--ob-beast-weg, 0px)));
   transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 0.3s ease;
   box-shadow: 0 0 0 0 rgba(201, 168, 106, 0.5), 0 4px 14px rgba(0, 0, 0, 0.4);
   animation: ob-knopf-puls 2.2s ease-in-out infinite;
@@ -689,24 +689,21 @@
 }
 .ob-folie { position: relative; flex: 1 1 auto; display: flex; min-width: 0; }
 .ob-folie > .np-folie { position: relative; z-index: 1; }
-.ob-folie-symbol {
+.ob-folie-motiv {
   position: absolute;
-  top: clamp(16px, 4vw, 48px);
-  right: clamp(16px, 5vw, 64px);
-  width: clamp(64px, 9vw, 120px);
+  z-index: 0;
+  right: -2%;
+  bottom: 4%;
+  width: min(64%, 860px);
   pointer-events: none;
-  animation: ob-motiv-rein 0.8s ease-out both;
+  /* läuft zum Text hin aus, damit es nie mit der Schrift konkurriert */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 38%);
+  animation: ob-hm-rein 1.6s ease both;
 }
-.ob-folie.is-titel .ob-folie-symbol,
-.ob-folie.is-abschluss .ob-folie-symbol { top: 14%; right: clamp(24px, 10vw, 140px); width: clamp(110px, 20vw, 240px); }
-.ob-folie-symbol::before {
-  content: "";
-  position: absolute;
-  inset: -30%;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(201, 168, 106, 0.16), transparent 65%);
-  animation: ob-einblenden 1.4s ease 0.6s both;
-}
+@keyframes ob-hm-rein { from { opacity: 0; } }
+.ob-folie.is-titel .ob-folie-motiv,
+.ob-folie.is-abschluss .ob-folie-motiv { top: 50%; bottom: auto; transform: translateY(-50%); width: min(58%, 820px); }
 
 /* Text: Eyebrow und Titel steigen aus der Unschärfe auf */
 .ob-root.is-animiert .np-folie { animation: none; }
@@ -716,8 +713,6 @@
 .ob-root.is-animiert .ob-untertitel,
 .ob-root.is-animiert .ob-hinweis { animation: ob-text-rein 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both; }
 .ob-root.is-animiert .np-folienfuss { animation: ob-text-rein 0.8s ease 1.2s both; }
-.ob-root.is-animiert .np-folie > .np-titel,
-.ob-root.is-animiert .np-folie .np-bild-text > .np-titel { max-width: calc(100% - clamp(70px, 10vw, 130px)); }
 
 /* Titelfolien: groß, Buchstabenabstand zieht sich zusammen */
 .ob-root.is-animiert .np-titel-gross { font-weight: 300; animation: ob-titel-gross 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both; }
@@ -810,46 +805,51 @@
 .ob-root.is-animiert .ob-check input { accent-color: var(--gd-brass-light); }
 .ob-folie.is-abschluss .ob-polar { height: 70%; }
 
-/* ─── Symbole ────────────────────────────────────────────────────────────── */
-.ob-s { position: relative; width: 100%; height: auto; overflow: visible; fill: none; stroke: var(--gd-stone-300); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
-.ob-s-strich { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ob-zeichnen 1s cubic-bezier(0.6, 0, 0.3, 1) both; }
-.ob-s .is-messing { stroke: var(--gd-brass-light); }
-.ob-s-punkt { fill: var(--gd-brass-light); stroke: none; animation: ob-einblenden 0.4s ease 1s both; }
-.ob-s g { transform-box: view-box; }
-.ob-s-zeiger { transform-origin: 24px 24px; animation: ob-drehen 8s linear 1.2s infinite; }
-.ob-s-pop { animation: ob-zeichnen 0.6s cubic-bezier(0.6, 0, 0.3, 1) both; }
-.ob-s-schwenk { transform-origin: 21px 21px; animation: ob-schwenk 4s ease-in-out 1.2s infinite; }
-@keyframes ob-schwenk { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(3px, -2px); } 50% { transform: translate(-2px, 2px); } 75% { transform: translate(2px, 3px); } }
-.ob-s-glanzlinie { stroke: var(--gd-bone); opacity: 0.6; }
-.ob-s-funke { fill: var(--gd-brass-soft); stroke: none; transform-box: fill-box; transform-origin: center; animation: ob-funkeln 2.4s ease-in-out 1.2s infinite both; }
-.ob-s-funke.is-spaet { animation-delay: 2.4s; }
-@keyframes ob-funkeln { 0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
-.ob-s-schwingen { transform-origin: 24px 8px; animation: ob-schwingen 2.6s ease-in-out 1.2s infinite; }
-@keyframes ob-schwingen { 0%, 60%, 100% { transform: rotate(0); } 10% { transform: rotate(14deg); } 22% { transform: rotate(-11deg); } 34% { transform: rotate(7deg); } 46% { transform: rotate(-4deg); } }
-.ob-s-fahren { animation: ob-fahren 1.2s ease-in-out 1.2s infinite; }
-@keyframes ob-fahren { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.2px); } }
-.ob-s-drehen { transform-origin: 15px 24px; animation: ob-schluessel 3.6s ease-in-out 1.2s infinite; }
-@keyframes ob-schluessel { 0%, 55%, 100% { transform: rotate(0); } 70%, 85% { transform: rotate(-35deg); } }
-.ob-s-welle { stroke: var(--gd-sage); opacity: 0; animation: ob-welle-s 2s ease-out 1s infinite; }
-.ob-s-welle.is-2 { animation-delay: 1.4s; }
-@keyframes ob-welle-s { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
-.ob-s-kachel { stroke: var(--gd-stone-300); fill: rgba(251, 249, 244, 0.03); transform-box: fill-box; transform-origin: center; animation: ob-zeichen-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both, ob-kachel 4s ease-in-out infinite; }
-.ob-s-kachel.is-messing { fill: rgba(201, 168, 106, 0.15); }
-@keyframes ob-kachel { 0%, 80%, 100% { fill: rgba(251, 249, 244, 0.03); } 88% { fill: rgba(201, 168, 106, 0.35); } }
-.ob-s-rotieren { transform-origin: 24px 24px; animation: ob-drehen 12s linear 1.2s infinite; }
-.ob-s-malen { transform-origin: 30px 18px; animation: ob-malen 2.8s ease-in-out 1.6s infinite; }
-@keyframes ob-malen { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(-3px, 2px) rotate(-6deg); } }
-.ob-s-farbe { stroke-width: 2.6; }
-.ob-s-heben { animation: ob-heben 3s ease-in-out 1.4s infinite; }
-@keyframes ob-heben { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-.ob-s-klopfen { transform-origin: 39px 38px; animation: ob-klopfen 1.8s ease-in 1.4s infinite; }
-@keyframes ob-klopfen { 0%, 70%, 100% { transform: rotate(0); } 35% { transform: rotate(-22deg); } 60% { transform: rotate(3deg); } }
-.ob-s-tippen { fill: var(--gd-brass-light); stroke: none; opacity: 0; animation: ob-tippen 1.4s ease-in-out infinite; }
-@keyframes ob-tippen { 0%, 100% { opacity: 0.2; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
-.ob-s-schweben { animation: ob-schweben 2.4s ease-in-out 1.2s infinite; }
-@keyframes ob-schweben { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-.ob-s-flamme { fill: var(--gd-brass-soft); stroke: none; transform-box: fill-box; transform-origin: top; animation: ob-flamme 0.18s ease-in-out 1.2s infinite alternate both; }
-@keyframes ob-flamme { from { transform: scaleY(0.6); opacity: 0.6; } to { transform: scaleY(1.3); opacity: 1; } }
+/* ─── Hintergrund-Motive: groß, fein, dezent hinter dem Inhalt ───────────── */
+.ob-hm { display: block; width: 100%; height: auto; overflow: visible; fill: none; stroke: rgba(217, 210, 197, 0.34); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.ob-hm path, .ob-hm circle { vector-effect: non-scaling-stroke; }
+.ob-hm .is-zart { stroke: rgba(217, 210, 197, 0.18); }
+.ob-hm .is-messing { stroke: rgba(201, 168, 106, 0.6); }
+.ob-hm .is-gestrichelt { stroke-dasharray: 3 5; }
+.ob-hm g { transform-box: view-box; }
+/* Zeichnen sich langsam selbst */
+.ob-hm-strich { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ob-zeichnen 2.4s cubic-bezier(0.5, 0, 0.3, 1) both; }
+.ob-hm-strich.is-gestrichelt { stroke-dasharray: 3 5; stroke-dashoffset: 0; opacity: 0; animation: ob-einblenden 2s ease 0.4s both; }
+.ob-hm-linie { stroke: rgba(217, 210, 197, 0.22); }
+.ob-hm-punkt { fill: rgba(201, 168, 106, 0.7); stroke: none; opacity: 0; animation: ob-einblenden 0.8s ease 1.6s both; }
+.ob-hm-raster { fill: rgba(217, 210, 197, 0.22); stroke: none; opacity: 0; animation: ob-einblenden 1.6s ease 0.2s both; }
+.ob-hm-funke { fill: rgba(232, 213, 168, 0.55); stroke: none; transform-box: fill-box; transform-origin: center; opacity: 0; animation: ob-hm-funkeln 4.8s ease-in-out infinite; }
+@keyframes ob-hm-funkeln { 0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+.ob-hm-strahl { stroke: rgba(201, 168, 106, 0.22); opacity: 0; animation: ob-hm-atmen 6s ease-in-out infinite; }
+@keyframes ob-hm-atmen { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+.ob-hm-tropfen { fill: rgba(201, 168, 106, 0.5); stroke: none; opacity: 0; animation: ob-hm-atmen 2.8s ease-in-out infinite; }
+.ob-hm-tippen { fill: rgba(201, 168, 106, 0.7); stroke: none; opacity: 0; animation: ob-hm-atmen 1.6s ease-in-out infinite; }
+/* Leise Bewegung danach */
+.ob-hm-drehen { animation: ob-drehen 30s linear 2s infinite; }
+.ob-hm-drehen.is-langsam { animation-duration: 90s; }
+.ob-hm-drehen.is-sehr-langsam { animation-duration: 120s; }
+.ob-hm-drehen.is-gegen { animation-direction: reverse; }
+.ob-hm-drehen.is-rad { animation-duration: 6s; }
+.ob-hm-schwingen { animation: ob-hm-schwingen 5s ease-in-out 2.4s infinite; }
+@keyframes ob-hm-schwingen { 0%, 50%, 100% { transform: rotate(0); } 10% { transform: rotate(5deg); } 22% { transform: rotate(-4deg); } 34% { transform: rotate(2deg); } }
+.ob-hm-welle { opacity: 0; animation: ob-hm-welle 3.6s ease-out infinite; }
+@keyframes ob-hm-welle { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+.ob-hm-wippen { animation: ob-hm-wippen 6s ease-in-out 2.4s infinite; }
+@keyframes ob-hm-wippen { 0%, 60%, 100% { transform: rotate(0); } 75%, 88% { transform: rotate(-12deg); } }
+.ob-hm-klopfen { animation: ob-hm-klopfen 4s ease-in-out 2.4s infinite; }
+@keyframes ob-hm-klopfen { 0%, 70%, 100% { transform: rotate(0); } 40% { transform: rotate(-6deg); } 62% { transform: rotate(1deg); } }
+.ob-hm-schwenk { animation: ob-hm-schwenk 14s ease-in-out 2.4s infinite; }
+@keyframes ob-hm-schwenk { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(-60px, 40px); } 66% { transform: translate(-120px, -10px); } }
+.ob-hm-schreiben { animation: ob-hm-schreiben 7s ease-in-out 2.4s infinite; }
+@keyframes ob-hm-schreiben { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(-14px, 6px) rotate(-3deg); } }
+.ob-hm-heben { animation: ob-hm-heben 6s ease-in-out 2.4s infinite; }
+@keyframes ob-hm-heben { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.ob-hm-schweben { animation: ob-hm-heben 5s ease-in-out 2s infinite; }
+.ob-hm-puls { transform-box: fill-box; transform-origin: center; animation: ob-hm-atmen 4s ease-in-out 2s infinite; }
+.ob-hm-kachel { animation: ob-hm-atmen 5s ease-in-out 2.4s infinite; }
+.ob-hm-linie.is-strasse { stroke-dasharray: 18 22; animation: ob-hm-strasse 1.6s linear infinite; }
+@keyframes ob-hm-strasse { to { stroke-dashoffset: 40; } }
+.ob-hm-linie.is-bahn { stroke-dasharray: 2 8; stroke: rgba(201, 168, 106, 0.35); }
 
 /* Gestaffelt nach Titel und Linie (überschreibt die festen 70/50 ms der gemeinsamen Folien) */
 .ob-root.is-animiert .np-zeilen .np-element:nth-child(1), .ob-root.is-animiert .np-schritte .np-element:nth-child(1), .ob-root.is-animiert .np-karten .np-element:nth-child(1) { animation-delay: 0.35s !important; }
@@ -872,11 +872,13 @@
 .ob-root.is-animiert .ob-dd-spalte.is-dont li:nth-child(6) { animation-delay: 1.15s !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ob-willkommen *, .ob-root.is-animiert *, .ob-root.is-animiert *::before, .ob-root.is-animiert *::after, .ob-s * { animation: none !important; }
-  .ob-s-strich { stroke-dashoffset: 0; }
-  .ob-s-funke, .ob-s-welle, .ob-s-tippen, .ob-polar, .ob-s-punkt { opacity: 1; }
+  .ob-willkommen *, .ob-root.is-animiert *, .ob-root.is-animiert *::before, .ob-root.is-animiert *::after, .ob-hm * { animation: none !important; }
+  .ob-hm-strich { stroke-dashoffset: 0; }
+  .ob-hm-funke, .ob-hm-welle, .ob-hm-tippen, .ob-hm-tropfen, .ob-hm-strahl, .ob-polar, .ob-hm-punkt { opacity: 1; }
 }
 @media (max-width: 720px) {
-  .ob-folie-symbol { width: 56px; top: 14px; right: 14px; }
-  .ob-folie.is-titel .ob-folie-symbol, .ob-folie.is-abschluss .ob-folie-symbol { width: 110px; top: 10%; }
+  /* Handy: Motiv groß hinter der unteren Hälfte, noch leiser */
+  .ob-folie-motiv,
+  .ob-folie.is-titel .ob-folie-motiv,
+  .ob-folie.is-abschluss .ob-folie-motiv { top: auto; bottom: 2%; right: -18%; transform: none; width: 118%; opacity: 0.6; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 40%); mask-image: linear-gradient(180deg, transparent 0%, #000 40%); }
 }

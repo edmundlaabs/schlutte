@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { createPortal } from "react-dom";
 import { FolieAnsicht } from "@/components/news/FolieInhalt";
 import { BeastSlider } from "@/components/onboarding/BeastSlider";
-import { FolieSymbol, symbolFuer } from "@/components/onboarding/FolieSymbol";
+import { FolieSymbol } from "@/components/onboarding/FolieSymbol";
+import { motivFuer } from "@/lib/onboarding/motiv";
 import { PhilosophieAnsicht, Zeitstrahl } from "@/components/onboarding/Philosophie";
 import { SpiritIntro } from "@/components/onboarding/SpiritIntro";
 import type { AbschlussFolie, BestaetigungFolie, DosDontsFolie, OnboardingFolie } from "@/lib/onboarding/typen";
@@ -400,8 +401,9 @@ function MitSymbol({ folie, children }: { folie: OnboardingFolie; children: Reac
   return (
     <div className={`ob-folie is-${folie.art}`}>
       {folie.art === "abschluss" && <div className="ob-polar" aria-hidden="true"><span /><span /><span /></div>}
-      <div className="ob-folie-symbol">
-        <FolieSymbol art={symbolFuer(folie)} />
+      {/* Großes, feines Motiv hinter dem Inhalt */}
+      <div className="ob-folie-motiv" aria-hidden="true">
+        <FolieSymbol art={motivFuer(folie)} />
       </div>
       {children}
     </div>
