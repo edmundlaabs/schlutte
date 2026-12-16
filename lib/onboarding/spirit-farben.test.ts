@@ -35,6 +35,7 @@ test("Schrift kommt aus dem Nebel: erst unsichtbar und verwirbelt, am Ende schar
 test("Nebel zieht auf und lichtet sich auf einen leisen Rest", () => {
   assert.equal(nebelDichte(0), 0);
   assert.equal(nebelDichte(SPIRIT_ZEITEN.nebelDicht), 1);
-  const rest = nebelDichte(SPIRIT_ZEITEN.ende + 5);
-  assert.ok(rest > 0.1 && rest < 0.3);
+  // nur Aufbau: danach ist der Nebel ganz weg
+  assert.equal(nebelDichte(SPIRIT_ZEITEN.nebelLichten + 3), 0);
+  assert.equal(nebelDichte(SPIRIT_ZEITEN.ende + 5), 0);
 });

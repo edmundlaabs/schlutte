@@ -26,7 +26,11 @@ export default async function WillkommenPage() {
   });
   if (!mussZumOnboarding({ role: ctx.role, hatMitarbeiter: !!ctx.employee, verfuegbar, status })) redirect("/");
 
-  const kapitel = onboardingFuer({ bereiche: ctx.employee?.bereiche ?? [], apps: appAccessOf(ctx) });
+  const kapitel = onboardingFuer({
+    bereiche: ctx.employee?.bereiche ?? [],
+    apps: appAccessOf(ctx),
+    themen: ctx.employee?.onboarding_themen,
+  });
   const bestaetigt = regelnBestaetigt(liste);
   // Regeln schon bestätigt (z. B. Seite neu geladen): direkt bei Kapitel 3 weitermachen
   const startIndex = bestaetigt ? kapitel.slice(0, -1).reduce((n, k) => n + k.folien.length, 0) : 0;

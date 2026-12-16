@@ -10,6 +10,7 @@ import { APP_ROLES, roleLabel } from "@/lib/auth/app-role";
 import { GRANTABLE_APP_KEYS, GRANTABLE_APPS } from "@/lib/apps";
 import { BEREICH_KEYS, BEREICH_TITEL } from "@/lib/onboarding/typen";
 import { createEmployeeAction, updateEmployeeAction } from "./actions";
+import { OnboardingThemen } from "./OnboardingThemen";
 
 type State = { error?: string } | null;
 
@@ -275,10 +276,11 @@ export function EmployeeForm({
           ))}
         </div>
         <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--fg-subtle)", maxWidth: 640 }}>
-          Bestimmt, welche Regeln der Mitarbeiter im Onboarding unter „Mein Bereich“ sieht (Mehrfachauswahl).
-          Ohne Bereich entfällt dieses Kapitel.
+          Bestimmt, welche Regeln der Mitarbeiter im Onboarding unter „Mein Bereich“ sieht (Mehrfachauswahl), solange
+          unten „Automatisch“ gewählt ist. Ohne Bereich entfällt dieses Kapitel.
           {isEditing && employee?.bereiche === undefined && " Erst verfügbar, wenn die Datenbank-Migration 20261217_onboarding.sql ausgeführt wurde."}
         </span>
+        <OnboardingThemen themen={employee?.onboarding_themen} spalteFehlt={isEditing && employee?.onboarding_themen === undefined} />
       </fieldset>
 
       {/* Aktiv */}

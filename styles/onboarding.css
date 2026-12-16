@@ -261,7 +261,33 @@
 }
 
 /* ─── Schieber „Beast Mode On“ ───────────────────────────────────────────── */
-.ob-fuss-start { justify-content: center; }
+/* Keine Leiste: Schieber frei auf der Bühne, mittig im Streifen zwischen Werte-Zeile und Unterkante (Höhe misst der Viewer) */
+.ob-fuss-start {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  height: var(--ob-start-frei, 140px);
+  justify-content: center;
+  padding-top: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 0;
+  background: none;
+  pointer-events: none;
+}
+.ob-fuss-start > * { pointer-events: auto; }
+/* Überspringen/Nochmal im Intro nach oben rechts, damit sie dem Schieber nicht im Weg sind */
+.ob-root.is-intro .sp-bar { top: 16px; bottom: auto; }
+
+/* Je weiter der Schieber, desto stärker wackelt alles und desto heller wird das Polarlicht */
+.ob-root.is-intro:not(.is-start) { --ob-amp: calc(var(--ob-zug, 0) * var(--ob-zug, 0) * 6px); }
+.ob-root.is-intro:not(.is-start) .np-buehne,
+.ob-root.is-intro:not(.is-start) .np-kopf { animation: ob-wackeln 70ms linear infinite; }
+.ob-root.is-intro:not(.is-start) .np-kopf { animation-duration: 90ms; }
+.ob-root.is-intro .sp-aurora {
+  filter: blur(14px) saturate(calc(1.2 + var(--ob-zug, 0) * 0.4)) brightness(calc(1.15 + var(--ob-zug, 0) * 0.7));
+}
 .ob-beast {
   --ob-beast: 0;
   --knopf: 52px;
@@ -341,9 +367,9 @@
 .ob-root.is-rumpeln .np-fuss {
   animation: ob-amp 1.5s cubic-bezier(0.5, 0, 0.9, 0.6) forwards, ob-wackeln 70ms linear infinite;
 }
-.ob-root.is-rumpeln .np-kopf { animation-delay: 0.15s, 0s; }
-.ob-root.is-rumpeln .np-fuss { animation-delay: 0.08s, 0s; }
-@keyframes ob-amp { from { --ob-amp: 0px; } to { --ob-amp: 7px; } }
+.ob-root.is-rumpeln .np-kopf { animation-delay: 0.05s, 0s; }
+.ob-root.is-rumpeln .np-fuss { animation-delay: 0.03s, 0s; }
+@keyframes ob-amp { from { --ob-amp: 6px; } to { --ob-amp: 10px; } }
 @keyframes ob-wackeln {
   0% { translate: 0 0; }
   20% { translate: calc(var(--ob-amp) * -1) calc(var(--ob-amp) * 0.6); }
@@ -362,27 +388,47 @@
   opacity: 0;
   pointer-events: none;
 }
-.ob-root.is-rumpeln .sp-stage::after { animation: ob-feuer 1.5s ease-in forwards; }
-.ob-root.is-rumpeln .sp-aurora { filter: blur(14px) saturate(1.5) brightness(1.7); transition: filter 1.5s ease-in, opacity 1.6s ease; }
+.ob-root.is-rumpeln .sp-stage::after { animation: ob-feuer 1.1s ease-in forwards; }
+.ob-root.is-rumpeln .sp-aurora { filter: blur(14px) saturate(1.5) brightness(1.7); transition: filter 1.1s ease-in, opacity 1.6s ease; }
 @keyframes ob-feuer { from { opacity: 0; transform: scaleY(0.4); } to { opacity: 1; transform: scaleY(1.1); } }
-/* Abheben: Schrift schießt in die Tiefe, die Bühne folgt, Rahmen wird schwarz */
-.ob-root.is-weg .sp-copy { animation: ob-ferne 1.1s cubic-bezier(0.55, 0, 0.8, 0.2) forwards; }
-.ob-root.is-weg .sp-stage { animation: ob-buehne-weg 1.1s cubic-bezier(0.6, 0, 0.85, 0.3) forwards; }
-.ob-root.is-weg .sp-stage::after { opacity: 1; animation: ob-feuer-aus 1.1s ease-in forwards; }
+/* Eintauchen: die Kamera fliegt ins Polarlicht – Schrift zieht am Betrachter vorbei, das Licht füllt den Schirm */
+.ob-root.is-weg .sp-copy { animation: ob-vorbei 1.4s cubic-bezier(0.5, 0, 0.75, 0.25) forwards; }
+.ob-root.is-weg .sp-aurora { animation: ob-eintauchen 1.4s cubic-bezier(0.45, 0, 0.7, 0.3) forwards; }
+.ob-root.is-weg .sp-nebel { opacity: 0; transition: opacity 0.4s ease; }
+.ob-root.is-weg .sp-stage::after { opacity: 1; animation: ob-feuer-aus 0.6s ease-in forwards; }
+.ob-root.is-weg .sp-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(70% 60% at 50% 30%, rgba(232, 213, 168, 0.9), rgba(143, 179, 138, 0.6) 45%, rgba(14, 14, 13, 1) 100%);
+  animation: ob-lichtfuelle 1.4s ease-in forwards;
+}
 .ob-root.is-weg .np-kopf,
 .ob-root.is-weg .np-fuss { transition: opacity 0.5s ease; opacity: 0; }
-@keyframes ob-ferne {
-  0% { transform: translateY(-50%) translateZ(0) scale(1); opacity: 1; filter: blur(0); }
-  25% { transform: translateY(-46%) translateZ(0) scale(1.06); opacity: 1; filter: blur(0); }
-  100% { transform: translateY(-120%) translateZ(-1600px) scale(0.05); opacity: 0; filter: blur(6px); }
+@keyframes ob-vorbei {
+  0% { transform: translateY(-50%) scale(1); opacity: 1; filter: blur(0); }
+  100% { transform: translateY(-10%) scale(4.5); opacity: 0; filter: blur(14px); }
 }
-@keyframes ob-buehne-weg {
-  0% { transform: scale(1); opacity: 1; }
-  100% { transform: scale(0.35) translateY(-30%); opacity: 0; filter: blur(8px); }
+@keyframes ob-eintauchen {
+  0% { transform: scale(1); transform-origin: 50% 24%; }
+  100% { transform: scale(7); transform-origin: 50% 24%; filter: blur(22px) saturate(1.6) brightness(2.4); }
+}
+@keyframes ob-lichtfuelle {
+  0%, 35% { opacity: 0; }
+  75%, 100% { opacity: 1; }
+}
+/* Am Ende ins Dunkel der nächsten Folie */
+.ob-root.is-weg .sp-stage { animation: ob-ins-dunkel 1.4s ease-in forwards; }
+@keyframes ob-ins-dunkel {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; }
 }
 @keyframes ob-feuer-aus { from { opacity: 1; } to { opacity: 0; transform: scaleY(2); } }
 @media (prefers-reduced-motion: reduce) {
   .ob-beast-text, .ob-beast-knopf { animation: none; }
+  .ob-root.is-intro .np-buehne, .ob-root.is-intro .np-kopf { animation: none !important; }
 }
 
 /* ─── Philosophie: Zeitstrahl ────────────────────────────────────────────── */

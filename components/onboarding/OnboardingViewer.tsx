@@ -36,8 +36,8 @@ type Props = {
 const nieAbonnieren = () => () => {};
 
 /** Raketenstart nach „Beast Mode On“: erst rumpeln, dann in die Tiefe. Dauer in ms. */
-const START_RUMPELN = 1500;
-const START_WEG = 1100;
+const START_RUMPELN = 1100;
+const START_WEG = 1400;
 
 /** Erst im Browser rendern (localStorage, Portal); serverseitig ein ruhiger Platzhalter. */
 export function OnboardingViewer(props: Props) {
@@ -135,6 +135,27 @@ function ViewerInnen({
     ];
   }, [naechsteFolie]);
   useEffect(() => () => startTimer.current.forEach((t) => window.clearTimeout(t)), []);
+  // Je weiter der Schieber, desto stärker wackelt alles (CSS-Variable, ohne Neu-Rendern)
+  const setzeZug = useCallback((anteil: number) => {
+    rootRef.current?.style.setProperty("--ob-zug", anteil.toFixed(3));
+  }, []);
+  // Schieber mittig zwischen Werte-Zeile und Unterkante: Höhe des freien Streifens messen
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!introMitStart || !root) return;
+    const messen = () => {
+      const werte = root.querySelector(".sp-werte");
+      if (!werte) return;
+      const frei = root.getBoundingClientRect().bottom - werte.getBoundingClientRect().bottom;
+      root.style.setProperty("--ob-start-frei", `${Math.max(76, Math.round(frei))}px`);
+    };
+    messen();
+    const ro = new ResizeObserver(messen);
+    ro.observe(root);
+    const copy = root.querySelector(".sp-copy");
+    if (copy) ro.observe(copy);
+    return () => ro.disconnect();
+  }, [introMitStart, willkommen]);
   const weiter = useCallback(() => (introMitStart ? abheben() : naechsteFolie()), [introMitStart, abheben, naechsteFolie]);
   const zurueck = useCallback(() => {
     if (phase === "ruhe") setIndex((i) => Math.max(0, i - 1));
@@ -237,7 +258,7 @@ function ViewerInnen({
   return (
     <div
       ref={rootRef}
-      className={`np-root ob-root is-dunkel${aktuell.folie.art === "spirit" || aktuell.folie.art === "philosophie" ? "" : " is-animiert"}${phase !== "ruhe" ? ` is-start is-${phase}` : ""}`}
+      className={`np-root ob-root is-dunkel${aktuell.folie.art === "spirit" || aktuell.folie.art === "philosophie" ? "" : " is-animiert"}${introMitStart ? " is-intro" : ""}${phase !== "ruhe" ? ` is-start is-${phase}` : ""}`}
       role={modus === "ansehen" ? "dialog" : "main"}
       aria-modal={modus === "ansehen" ? true : undefined}
       aria-label={titel ?? "Onboarding"}
@@ -305,8 +326,9 @@ function ViewerInnen({
         )}
       </div>
       {introMitStart ? (
+        // Keine Leiste: der Schieber steht frei auf der Bühne, mittig zwischen Werte-Zeile und Unterkante
         <div className="np-fuss ob-fuss-start">
-          <BeastSlider label="Beast Mode On" gestartet={phase !== "ruhe"} onStart={abheben} />
+          <BeastSlider label="Beast Mode On" gestartet={phase !== "ruhe"} onStart={abheben} onZug={setzeZug} />
         </div>
       ) : (
       <div className="np-fuss">

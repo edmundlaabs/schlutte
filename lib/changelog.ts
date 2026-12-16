@@ -31,6 +31,18 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.25.0",
+    date: "16.12.2026",
+    changes: [
+      "Verwaltung, Mitarbeiter: unter „Onboarding“ die Themen ab Kapitel 2 je Mitarbeiter festlegen – „Automatisch nach Bereichen und Apps“ (wie bisher, mit Vorschau) oder „Selbst auswählen“ (Häkchen je Thema: Auftragsabwicklung, Konstruktion, Einkauf, Vertrieb, Maschinen, CNC, Bankraum, Oberfläche, Verpackung, Palette, Montage, KFZ-Flotte und die App-Folien). Kapitel 1 bleibt für alle gleich.",
+      "Onboarding, Intro: der Nebel zieht langsamer auf und ist nur noch der Aufbau – danach löst er sich ganz auf, das Polarlicht bleibt; Schriftzug und Werte sind frei lesbar (Intro ca. 12 s).",
+      "Onboarding, Intro: keine Leiste mehr unten, der Schieber „Beast Mode On“ steht frei und mittig zwischen den Werten und der Unterkante.",
+      "Onboarding, Intro: je weiter der Schieber gezogen wird, desto stärker wackelt alles; beim Start taucht man ins Polarlicht ein, statt dass alles in die Ferne verschwindet.",
+    ],
+    // Nur Verwaltung; das Onboarding ist noch nicht für alle freigeschaltet – keine Mail.
+    mail: [],
+  },
+  {
     version: "1.24.1",
     date: "16.12.2026",
     changes: [
