@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { appAccessOf } from "@/lib/auth/app-access";
 import { hasAdminRights } from "@/lib/auth/app-role";
+import { firstNameOf } from "@/lib/auth/provision";
 import { getCurrentUserContext } from "@/lib/auth/roles";
 import { ladeBestaetigungen } from "@/lib/data/onboarding";
 import { hatOnboarding, kontoAbschnitte, onboardingFuer, REGELN_NEUERUNGEN, REGELN_VERSION } from "@/lib/onboarding";
@@ -45,7 +46,7 @@ export default async function KontoOnboardingPage() {
         </p>
       </div>
 
-      <KontoOnboarding abschnitte={abschnitte} komplett={komplett} />
+      <KontoOnboarding abschnitte={abschnitte} komplett={komplett} vorname={firstNameOf(ctx.employee?.name || ctx.email?.split("@")[0] || "")} />
 
       <h2 className="grb-eyebrow" style={{ margin: "40px 0 10px" }}>Meine Bestätigungen</h2>
       {!verfuegbar ? (

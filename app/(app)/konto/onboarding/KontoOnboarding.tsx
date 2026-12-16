@@ -6,14 +6,14 @@ import type { Abschnitt, Kapitel } from "@/lib/onboarding/typen";
 import "@/styles/onboarding.css";
 
 /** Kapitelliste im Konto: jeden Abschnitt einzeln oder alles am Stück ansehen (ohne Bestätigung). */
-export function KontoOnboarding({ abschnitte, komplett }: { abschnitte: Abschnitt[]; komplett: Kapitel[] }) {
-  const [offen, setOffen] = useState<{ titel: string; kapitel: ViewerKapitel[] } | null>(null);
+export function KontoOnboarding({ abschnitte, komplett, vorname }: { abschnitte: Abschnitt[]; komplett: Kapitel[]; vorname?: string }) {
+  const [offen, setOffen] = useState<{ titel: string; kapitel: ViewerKapitel[]; willkommen?: boolean } | null>(null);
 
   return (
     <>
       <ul className="ob-konto-liste">
         <li>
-          <button type="button" className="ob-konto-eintrag" onClick={() => setOffen({ titel: "Onboarding", kapitel: komplett })}>
+          <button type="button" className="ob-konto-eintrag" onClick={() => setOffen({ titel: "Onboarding", kapitel: komplett, willkommen: true })}>
             <span>
               <span className="ob-konto-titel">Alles am Stück</span>
               <span className="ob-konto-beschreibung">Das komplette Onboarding von Anfang bis Ende</span>
@@ -40,7 +40,13 @@ export function KontoOnboarding({ abschnitte, komplett }: { abschnitte: Abschnit
         ))}
       </ul>
       {offen && (
-        <OnboardingViewer kapitel={offen.kapitel} modus="ansehen" titel={offen.titel} onSchliessen={() => setOffen(null)} />
+        <OnboardingViewer
+          kapitel={offen.kapitel}
+          modus="ansehen"
+          titel={offen.titel}
+          begruessung={offen.willkommen ? vorname || undefined : undefined}
+          onSchliessen={() => setOffen(null)}
+        />
       )}
     </>
   );

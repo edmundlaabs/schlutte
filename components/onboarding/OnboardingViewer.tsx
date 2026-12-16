@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { createPortal } from "react-dom";
 import { FolieAnsicht } from "@/components/news/FolieInhalt";
 import { BeastSlider } from "@/components/onboarding/BeastSlider";
+import { FolieSymbol, symbolFuer } from "@/components/onboarding/FolieSymbol";
 import { PhilosophieAnsicht, Zeitstrahl } from "@/components/onboarding/Philosophie";
 import { SpiritIntro } from "@/components/onboarding/SpiritIntro";
 import type { AbschlussFolie, BestaetigungFolie, DosDontsFolie, OnboardingFolie } from "@/lib/onboarding/typen";
@@ -28,6 +29,8 @@ type Props = {
   onSchliessen?: () => void;
   /** localStorage-Schlüssel für den Zwischenstand (nur „pflicht“). */
   speicherSchluessel?: string;
+  /** Vorname für den Willkommensbildschirm vor dem Intro („Herzlich Willkommen, …“). Ohne: kein Willkommen. */
+  begruessung?: string;
 };
 
 const nieAbonnieren = () => () => {};
@@ -86,6 +89,7 @@ function ViewerInnen({
   onAbschluss,
   onSchliessen,
   speicherSchluessel,
+  begruessung,
 }: Props) {
   const flach = useMemo(
     () => kapitel.flatMap((k, ki) => k.folien.map((folie, fi) => ({ folie, ki, fi }))),
@@ -103,6 +107,8 @@ function ViewerInnen({
     return Math.max(0, Math.min(gesamt - 1, i));
   });
 
+  // Willkommen nur am Anfang (nicht nach gespeichertem Zwischenstand)
+  const [willkommen, setWillkommen] = useState(() => !!begruessung && index === 0);
   const maxIndex = !bestaetigt && bestaetigungsIndex >= 0 ? bestaetigungsIndex : gesamt - 1;
   const [phase, setPhase] = useState<"ruhe" | "rumpeln" | "weg">("ruhe");
   const startTimer = useRef<number[]>([]);
@@ -159,6 +165,7 @@ function ViewerInnen({
 
   // Tastatur: ← → (und Esc zum Schließen im Konto)
   useEffect(() => {
+    if (willkommen) return;
     const onKey = (event: KeyboardEvent) => {
       const ziel = event.target as HTMLElement | null;
       if (ziel && (ziel.tagName === "INPUT" || ziel.tagName === "TEXTAREA")) return;
@@ -175,7 +182,7 @@ function ViewerInnen({
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [modus, onSchliessen, weiter, zurueck]);
+  }, [modus, onSchliessen, weiter, zurueck, willkommen]);
 
   // Im Konto: Hintergrund nicht scrollen, Fokus danach zurück
   useEffect(() => {
@@ -204,11 +211,19 @@ function ViewerInnen({
   };
 
   if (gesamt === 0) return null;
+  if (willkommen && begruessung)
+    return (
+      <Willkommen
+        name={begruessung}
+        modus={modus}
+        onWeiter={() => setWillkommen(false)}
+        onSchliessen={onSchliessen}
+      />
+    );
   const aktuell = flach[index];
   const k = kapitel[aktuell.ki];
   const istLetzte = index === gesamt - 1;
   const weiterGesperrt = index >= maxIndex && !istLetzte;
-  const istDunkel = aktuell.folie.art === "spirit" || aktuell.folie.art === "philosophie";
   // Zeitstrahl: die Philosophie-Folien des aktuellen Kapitels mit ihrer flachen Position
   const stationen =
     aktuell.folie.art === "philosophie"
@@ -222,7 +237,7 @@ function ViewerInnen({
   return (
     <div
       ref={rootRef}
-      className={`np-root ob-root${istDunkel ? " is-dunkel" : ""}${phase !== "ruhe" ? ` is-start is-${phase}` : ""}`}
+      className={`np-root ob-root is-dunkel${aktuell.folie.art === "spirit" || aktuell.folie.art === "philosophie" ? "" : " is-animiert"}${phase !== "ruhe" ? ` is-start is-${phase}` : ""}`}
       role={modus === "ansehen" ? "dialog" : "main"}
       aria-modal={modus === "ansehen" ? true : undefined}
       aria-label={titel ?? "Onboarding"}
@@ -344,14 +359,72 @@ function FolieInhalt({
     case "philosophie":
       return <PhilosophieAnsicht folie={folie} nummer={1} />;
     case "dos-donts":
-      return <DosDontsAnsicht folie={folie} />;
+      return <MitSymbol folie={folie}><DosDontsAnsicht folie={folie} /></MitSymbol>;
     case "bestaetigung":
-      return <BestaetigungAnsicht folie={folie} bestaetigt={bestaetigt} onBestaetigen={onBestaetigen} />;
+      return (
+        <MitSymbol folie={folie}>
+          <BestaetigungAnsicht folie={folie} bestaetigt={bestaetigt} onBestaetigen={onBestaetigen} />
+        </MitSymbol>
+      );
     case "abschluss":
-      return <AbschlussAnsicht folie={folie} onAbschluss={onAbschluss} />;
+      return <MitSymbol folie={folie}><AbschlussAnsicht folie={folie} onAbschluss={onAbschluss} /></MitSymbol>;
     default:
-      return <FolieAnsicht folie={folie} />;
+      return <MitSymbol folie={folie}><FolieAnsicht folie={folie} /></MitSymbol>;
   }
+}
+
+/** Rahmen für alle Folien ab den Grundregeln: dunkler Grund, thematisches Symbol, Art als Klasse für die Animation. */
+function MitSymbol({ folie, children }: { folie: OnboardingFolie; children: React.ReactNode }) {
+  return (
+    <div className={`ob-folie is-${folie.art}`}>
+      {folie.art === "abschluss" && <div className="ob-polar" aria-hidden="true"><span /><span /><span /></div>}
+      <div className="ob-folie-symbol">
+        <FolieSymbol art={symbolFuer(folie)} />
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Willkommensbildschirm vor dem Intro: „Herzlich Willkommen, Vorname“ und Knopf ins Onboarding. */
+function Willkommen({
+  name,
+  modus,
+  onWeiter,
+  onSchliessen,
+}: {
+  name: string;
+  modus: "pflicht" | "ansehen";
+  onWeiter: () => void;
+  onSchliessen?: () => void;
+}) {
+  const knopf = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    knopf.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div className="np-root ob-root is-dunkel ob-willkommen" role={modus === "ansehen" ? "dialog" : "main"} aria-modal={modus === "ansehen" ? true : undefined} aria-label="Willkommen">
+      <div className="ob-polar" aria-hidden="true"><span /><span /><span /></div>
+      {modus === "ansehen" && (
+        <button type="button" className="np-close ob-willkommen-zu" aria-label="Schließen" onClick={onSchliessen}>×</button>
+      )}
+      <div className="ob-willkommen-inhalt">
+        <p className="ob-willkommen-eyebrow">Grabner Design · Onboarding</p>
+        <h1 className="ob-willkommen-titel">
+          <span className="ob-willkommen-gruss">Herzlich Willkommen,</span>
+          <span className="ob-willkommen-name" aria-label={name}>
+            {Array.from(name).map((z, i) => (
+              <span key={i} aria-hidden="true" style={{ animationDelay: `${0.9 + i * 0.06}s` }}>{z === " " ? "\u00a0" : z}</span>
+            ))}
+          </span>
+        </h1>
+        <p className="ob-willkommen-lead">Schön, dass du da bist.</p>
+        <button ref={knopf} type="button" className="ob-willkommen-btn" onClick={onWeiter}>
+          Zu deinem Onboarding <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function DosDontsAnsicht({ folie }: { folie: DosDontsFolie }) {

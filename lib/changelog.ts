@@ -31,6 +31,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.24.0",
+    date: "16.12.2026",
+    changes: [
+      "Onboarding: vor dem Intro der Willkommensbildschirm „Herzlich Willkommen, <Vorname>“ mit dem Knopf „Zu deinem Onboarding“ (auch im Konto bei „Alles am Stück“).",
+      "Onboarding: alle Folien von den Grundregeln bis „Die Schlutte“ dunkel und animiert – je Folie ein zum Thema passendes Symbol (Uhr, Kalender, Lupe, Zahnrad, Rakete …), Zeilen mit Messing-Linie und Nummer, Schritte nacheinander, Do's und Don'ts von links und rechts, Abschluss mit Polarlicht.",
+    ],
+    // Onboarding ist noch nicht für alle freigeschaltet – keine Mail.
+    mail: [],
+  },
+  {
     version: "1.23.1",
     date: "16.12.2026",
     changes: [

@@ -1,6 +1,6 @@
 # Onboarding – Pflege
 
-Pflicht-Durchlauf bei der ersten Anmeldung für Mitarbeiter mit Häkchen **„Onboarding freigeschaltet“** (Verwaltung → Mitarbeiter → Bearbeiten; Spalte `employees.onboarding_aktiv`, Standard aus): Intro „Grabner Spirit“ → Firma und Philosophie → Grundregeln → Regeln der eigenen Bereiche → Bestätigung → Einführung in die Schlutte. Bis zum Abschluss leitet `app/(app)/layout.tsx` auf `/willkommen` um. Ohne Häkchen sieht ein Mitarbeiter nichts vom Onboarding. CEO/Admin sind von der Pflicht ausgenommen, sehen es aber immer. Alles ist unter **Mein Konto → Onboarding & Regeln** (`/konto/onboarding`) jederzeit wieder ansehbar.
+Pflicht-Durchlauf bei der ersten Anmeldung (vorneweg „Herzlich Willkommen, <Vorname>“ mit Knopf „Zu deinem Onboarding“; alle Folien dunkel und animiert, Symbol je Folie über Stichworte in `components/onboarding/FolieSymbol.tsx`) für Mitarbeiter mit Häkchen **„Onboarding freigeschaltet“** (Verwaltung → Mitarbeiter → Bearbeiten; Spalte `employees.onboarding_aktiv`, Standard aus): Intro „Grabner Spirit“ → Firma und Philosophie → Grundregeln → Regeln der eigenen Bereiche → Bestätigung → Einführung in die Schlutte. Bis zum Abschluss leitet `app/(app)/layout.tsx` auf `/willkommen` um. Ohne Häkchen sieht ein Mitarbeiter nichts vom Onboarding. CEO/Admin sind von der Pflicht ausgenommen, sehen es aber immer. Alles ist unter **Mein Konto → Onboarding & Regeln** (`/konto/onboarding`) jederzeit wieder ansehbar.
 
 ## Wo steht was
 
