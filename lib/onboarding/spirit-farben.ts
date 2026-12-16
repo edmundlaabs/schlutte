@@ -39,15 +39,15 @@ export function bandY(b: SpiritBand, u: number, t: number): number {
  * (nebelAb → nebelDicht), die Schrift wird aus dem wirbelnden Nebel scharf (titelAb → titel), danach lichtet sich der Nebel.
  */
 export const SPIRIT_ZEITEN = {
-  nebelAb: 0.6,
-  nebelDicht: 6.2,
-  titelAb: 4.4,
-  titel: 8.8,
-  eyebrow: 9.4,
-  werteAb: 9.9,
-  werteAbstand: 0.35,
-  nebelLichten: 8.6,
-  ende: 12,
+  nebelAb: 0.2,
+  nebelDicht: 3,
+  titelAb: 1.2,
+  titel: 4.2,
+  eyebrow: 4.7,
+  werteAb: 5.1,
+  werteAbstand: 0.3,
+  nebelLichten: 4.2,
+  ende: 7,
 } as const;
 
 /** Anzahl Nebelschwaden: dicht genug für den Schriftzug, sparsam fürs iPhone. */
