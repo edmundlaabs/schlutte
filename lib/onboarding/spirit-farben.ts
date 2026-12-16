@@ -75,6 +75,7 @@ export function nebelVerlauf(t: number): { verzerrung: number; unschaerfe: numbe
 /** Dichte des Nebels (0–1) zur Zeit t: zieht auf, steht dicht um die Schrift, lichtet sich auf einen leisen Rest. */
 export function nebelDichte(t: number): number {
   const auf = glatt((t - SPIRIT_ZEITEN.nebelAb) / (SPIRIT_ZEITEN.nebelDicht - SPIRIT_ZEITEN.nebelAb));
-  const ab = glatt((t - SPIRIT_ZEITEN.nebelLichten) / 3.2);
-  return auf * (1 - 0.8 * ab);
+  // Nebel ist nur der Aufbau: nach dem Schriftzug löst er sich ganz auf, übrig bleibt das Polarlicht
+  const ab = glatt((t - SPIRIT_ZEITEN.nebelLichten) / 3);
+  return auf * (1 - ab);
 }

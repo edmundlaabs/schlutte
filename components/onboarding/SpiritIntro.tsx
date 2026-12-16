@@ -15,8 +15,8 @@ import {
 /**
  * Intro „Grabner Spirit“ nach ../Onboarding/grabner-spirit-prototyp.html: Polarlicht in Salbei/Messing/Sand,
  * daraus sinken Nebelschwaden, ziehen sich um den Schriftzug zusammen, und die Schrift wird aus dem wirbelnden
- * Nebel scharf (SVG-Filter: Rauschen verzerrt und verwischt die Buchstaben, beides klingt ab). Danach lichtet sich
- * der Nebel auf einen leisen Rest, Eyebrow und die vier Werte erscheinen; Licht und Nebel bleiben in Bewegung.
+ * Nebel scharf (SVG-Filter: Rauschen verzerrt und verwischt die Buchstaben, beides klingt ab). Der Nebel ist nur der
+ * Aufbau: danach löst er sich ganz auf, Eyebrow und die vier Werte erscheinen, das Polarlicht bleibt in Bewegung.
  * Ca. 12 s. Weiter geht es über den Schieber „Beast Mode On“ (OnboardingViewer).
  *
  * - Überspringen jederzeit, danach „Nochmal“.
@@ -123,7 +123,8 @@ export function SpiritIntro({
     }
 
     // Wolken-Bilder: je Farbe eine unregelmäßige, weiche Schwade aus vielen überlagerten Tupfen (einmal gerendert)
-    const FARBEN: Rgb[] = [SPIRIT_FARBEN.bone, SPIRIT_FARBEN.bone, SPIRIT_FARBEN.salbei, SPIRIT_FARBEN.sand, SPIRIT_FARBEN.salbeiTief];
+    // Farben des Polarlichts (kaum Weiß), damit der Nebel wie aus dem Licht gezogen wirkt statt grau
+    const FARBEN: Rgb[] = [SPIRIT_FARBEN.salbei, SPIRIT_FARBEN.messing, SPIRIT_FARBEN.sand, SPIRIT_FARBEN.salbeiTief, SPIRIT_FARBEN.bone];
     const bilder = FARBEN.map((c, k) => {
       const g = 160;
       const oc = document.createElement("canvas");
@@ -169,7 +170,7 @@ export function SpiritIntro({
           str: 2.2 + Math.random() * 2,
           rot: (Math.random() - 0.5) * 0.3,
           bild: (Math.random() * bilder.length) | 0,
-          a: 0.45 + Math.random() * 0.45,
+          a: 0.25 + Math.random() * 0.3,
           ph: Math.random() * 6.28,
           // langsam aufziehen: gestaffelt über gut 3 s, jede Schwade braucht 4,5–6,5 s bis zum Schriftzug
           delay: Math.random() * 2.4 + fx * 0.9,

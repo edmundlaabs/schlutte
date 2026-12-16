@@ -1,17 +1,31 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Schieber „Beast Mode On“ am Ende des Intros: Knopf nach rechts ziehen (ab 85 % zündet er),
  * sonst federt er zurück. Tastatur: Enter oder Leertaste am Knopf (→ zündet über den Viewer).
+ * onZug meldet die Stellung 0–1 (der Viewer lässt damit alles stärker wackeln).
  */
-export function BeastSlider({ label, gestartet, onStart }: { label: string; gestartet: boolean; onStart: () => void }) {
+export function BeastSlider({
+  label,
+  gestartet,
+  onStart,
+  onZug,
+}: {
+  label: string;
+  gestartet: boolean;
+  onStart: () => void;
+  onZug?: (anteil: number) => void;
+}) {
   const spurRef = useRef<HTMLDivElement>(null);
   const zug = useRef<{ id: number; x0: number; max: number } | null>(null);
   const [pos, setPos] = useState(0); // 0–1
   const [ziehen, setZiehen] = useState(false);
   const voll = gestartet ? 1 : pos;
+  useEffect(() => {
+    onZug?.(voll);
+  }, [voll, onZug]);
 
   const zuenden = () => {
     setPos(1);
