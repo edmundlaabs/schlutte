@@ -567,3 +567,268 @@
 @media (max-width: 480px) {
   .ob-zeit-punkt:not(.is-aktiv) .ob-zeit-name { visibility: hidden; }
 }
+
+/* ─── Willkommen vor dem Intro ───────────────────────────────────────────── */
+.ob-willkommen {
+  position: fixed;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 110%, #1d1c19 0%, var(--gd-ink) 60%);
+  color: var(--gd-bone);
+}
+.ob-willkommen-zu { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 2; color: var(--gd-stone-300); }
+.ob-willkommen-inhalt {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 980px);
+  padding: 0 clamp(24px, 6vw, 72px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(18px, 2.6vw, 30px);
+}
+.ob-willkommen-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gd-brass-light);
+  animation: ob-text-rein 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both;
+}
+.ob-willkommen-titel { margin: 0; display: flex; flex-direction: column; font-weight: 300; line-height: 1.02; letter-spacing: -0.02em; }
+.ob-willkommen-gruss { font-size: clamp(34px, 6vw, 76px); color: var(--gd-stone-300); animation: ob-text-rein 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s both; }
+.ob-willkommen-name { font-size: clamp(56px, 12vw, 150px); color: var(--gd-bone); text-shadow: 0 0 36px rgba(201, 168, 106, 0.35); }
+.ob-willkommen-name > span { display: inline-block; animation: ob-buchstabe 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+@keyframes ob-buchstabe { from { opacity: 0; transform: translateY(0.4em) rotate(4deg); filter: blur(8px); } }
+.ob-willkommen-lead { margin: 0; font-size: clamp(17px, 1.8vw, 21px); color: var(--gd-stone-300); animation: ob-text-rein 0.9s ease 1.5s both; }
+.ob-willkommen-btn {
+  min-height: 56px;
+  margin-top: 8px;
+  padding: 0 28px;
+  border: 1px solid var(--gd-bone);
+  border-radius: 999px;
+  background: var(--gd-bone);
+  color: var(--gd-ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  animation: ob-text-rein 0.9s ease 1.8s both, ob-knopf-puls 2.4s ease-in-out 3s infinite;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+.ob-willkommen-btn span { display: inline-block; transition: transform 0.25s ease; }
+.ob-willkommen-btn:hover { background: var(--gd-brass-light); border-color: var(--gd-brass-light); }
+.ob-willkommen-btn:hover span { transform: translateX(4px); }
+.ob-willkommen-btn:focus-visible { outline: 2px solid var(--gd-brass-light); outline-offset: 3px; }
+
+/* Polarlicht als CSS (Willkommen, Abschluss): drei weiche Bänder ziehen langsam */
+.ob-polar { position: absolute; inset: 0 0 auto; height: 60%; pointer-events: none; filter: blur(40px); opacity: 0; animation: ob-einblenden 2.4s ease 0.2s forwards; }
+.ob-polar span { position: absolute; left: -20%; width: 140%; height: 34%; border-radius: 50%; mix-blend-mode: screen; }
+.ob-polar span:nth-child(1) { top: 8%; background: radial-gradient(50% 50% at 50% 50%, rgba(143, 179, 138, 0.55), transparent 70%); animation: ob-polar-a 14s ease-in-out infinite alternate; }
+.ob-polar span:nth-child(2) { top: 22%; background: radial-gradient(50% 50% at 50% 50%, rgba(201, 168, 106, 0.45), transparent 70%); animation: ob-polar-b 18s ease-in-out infinite alternate; }
+.ob-polar span:nth-child(3) { top: 0; background: radial-gradient(50% 50% at 50% 50%, rgba(110, 156, 142, 0.4), transparent 70%); animation: ob-polar-a 22s ease-in-out -6s infinite alternate-reverse; }
+@keyframes ob-polar-a { from { transform: translateX(-10%) skewY(-4deg) scaleY(0.8); } to { transform: translateX(10%) skewY(4deg) scaleY(1.2); } }
+@keyframes ob-polar-b { from { transform: translateX(12%) skewY(3deg); } to { transform: translateX(-12%) skewY(-5deg) scaleY(1.3); } }
+
+/* ─── Alle Folien ab Grundregeln: dunkler Grund, Symbol, Bewegung ─────────── */
+.ob-root.is-dunkel { background: var(--gd-ink); }
+.ob-root.is-animiert .np-buehne {
+  background: radial-gradient(80% 60% at 90% 10%, rgba(110, 156, 142, 0.1), transparent 60%),
+    radial-gradient(120% 90% at 50% 110%, #1d1c19 0%, var(--gd-ink) 60%);
+}
+.ob-folie { position: relative; flex: 1 1 auto; display: flex; min-width: 0; }
+.ob-folie > .np-folie { position: relative; z-index: 1; }
+.ob-folie-symbol {
+  position: absolute;
+  top: clamp(16px, 4vw, 48px);
+  right: clamp(16px, 5vw, 64px);
+  width: clamp(64px, 9vw, 120px);
+  pointer-events: none;
+  animation: ob-motiv-rein 0.8s ease-out both;
+}
+.ob-folie.is-titel .ob-folie-symbol,
+.ob-folie.is-abschluss .ob-folie-symbol { top: 14%; right: clamp(24px, 10vw, 140px); width: clamp(110px, 20vw, 240px); }
+.ob-folie-symbol::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(201, 168, 106, 0.16), transparent 65%);
+  animation: ob-einblenden 1.4s ease 0.6s both;
+}
+
+/* Text: Eyebrow und Titel steigen aus der Unschärfe auf */
+.ob-root.is-animiert .np-folie { animation: none; }
+.ob-root.is-animiert .np-eyebrow { animation: ob-text-rein 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.05s both; }
+.ob-root.is-animiert .np-titel { animation: ob-text-rein 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both; }
+.ob-root.is-animiert .np-lead,
+.ob-root.is-animiert .ob-untertitel,
+.ob-root.is-animiert .ob-hinweis { animation: ob-text-rein 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both; }
+.ob-root.is-animiert .np-folienfuss { animation: ob-text-rein 0.8s ease 1.2s both; }
+.ob-root.is-animiert .np-folie > .np-titel,
+.ob-root.is-animiert .np-folie .np-bild-text > .np-titel { max-width: calc(100% - clamp(70px, 10vw, 130px)); }
+
+/* Titelfolien: groß, Buchstabenabstand zieht sich zusammen */
+.ob-root.is-animiert .np-titel-gross { font-weight: 300; animation: ob-titel-gross 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both; }
+@keyframes ob-titel-gross { from { opacity: 0; letter-spacing: 0.12em; filter: blur(10px); } }
+
+/* Zeilen: Linie zieht sich von links, Zeile gleitet nach, Nummer in Messing */
+.ob-root.is-animiert .np-zeilen { counter-reset: ob-zeile; }
+.ob-root.is-animiert .np-zeilen .np-element {
+  position: relative;
+  counter-increment: ob-zeile;
+  border-top-color: transparent;
+  animation: ob-zeile 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.ob-root.is-animiert .np-zeilen .np-element:last-child { border-bottom-color: transparent; }
+.ob-root.is-animiert .np-zeilen .np-element::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gd-brass-light), rgba(251, 249, 244, 0.12) 40%);
+  transform-origin: left;
+  animation: ob-linie 0.9s cubic-bezier(0.6, 0, 0.2, 1) both;
+  animation-delay: inherit;
+}
+.ob-root.is-animiert .np-zeilen .np-element h3::before {
+  content: counter(ob-zeile, decimal-leading-zero);
+  display: inline-block;
+  min-width: 2.2em;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: var(--gd-brass-light);
+  vertical-align: 0.15em;
+}
+.ob-root.is-animiert .np-zeilen .np-element:hover h3 { color: var(--gd-brass-soft); }
+@keyframes ob-zeile { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes ob-linie { from { transform: scaleX(0); } }
+
+/* Schritte: Nummer leuchtet auf, Verbindungslinie wächst nach unten */
+.ob-root.is-animiert .np-schritte .np-element { position: relative; border-left-color: transparent; animation: ob-schritt 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ob-root.is-animiert .np-schritte .np-element:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -1px;
+  width: 1px;
+  background: linear-gradient(180deg, var(--gd-brass-light), rgba(251, 249, 244, 0.1));
+  transform-origin: top;
+  animation: ob-linie-v 0.9s cubic-bezier(0.6, 0, 0.2, 1) both;
+  animation-delay: inherit;
+}
+.ob-root.is-animiert .np-schritte .np-nr { animation: ob-nr-glow 1s ease both; animation-delay: inherit; }
+@keyframes ob-schritt { from { opacity: 0; transform: translateY(20px); } }
+@keyframes ob-linie-v { from { transform: scaleY(0); } }
+@keyframes ob-nr-glow { 0% { opacity: 0; transform: scale(0.5); } 60% { opacity: 1; transform: scale(1.15); text-shadow: 0 0 18px var(--gd-brass-light); } 100% { transform: none; } }
+
+/* Karten und Bild */
+.ob-root.is-animiert .np-karten .np-element { animation: ob-schritt 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ob-root.is-animiert .np-bild { animation: ob-motiv-rein 1s ease 0.3s both; }
+.ob-root.is-animiert .np-liste li { animation: ob-zeile 0.6s ease both; }
+.ob-root.is-animiert .np-liste li:nth-child(2) { animation-delay: 0.1s; }
+.ob-root.is-animiert .np-liste li:nth-child(3) { animation-delay: 0.2s; }
+.ob-root.is-animiert .np-liste li:nth-child(4) { animation-delay: 0.3s; }
+
+/* Do's und Don'ts: Spalten kommen von links bzw. rechts, Haken zeichnen sich, Kreuze zucken */
+.ob-root.is-animiert .ob-dd-spalte.is-do { animation: ob-zeile 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both; }
+.ob-root.is-animiert .ob-dd-spalte.is-dont { animation: ob-von-rechts 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both; }
+@keyframes ob-von-rechts { from { opacity: 0; transform: translateX(24px); } }
+.ob-root.is-animiert .ob-dd-kopf { position: relative; border-bottom-color: transparent; }
+.ob-root.is-animiert .ob-dd-kopf::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -2px 0;
+  height: 2px;
+  background: currentColor;
+  transform-origin: left;
+  animation: ob-linie 0.9s cubic-bezier(0.6, 0, 0.2, 1) 0.5s both;
+}
+.ob-root.is-animiert .ob-dd li { animation: ob-zeile 0.5s ease-out both; }
+.ob-root.is-animiert .ob-dd li::before { display: inline-block; animation: ob-zeichen-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; animation-delay: inherit; }
+.ob-root.is-animiert .ob-dd-spalte.is-dont li::before { animation-name: ob-zeichen-pop, ob-zucken; animation-duration: 0.5s, 0.4s; animation-delay: 0.9s, 1.6s; }
+@keyframes ob-zeichen-pop { from { transform: scale(0); opacity: 0; } }
+@keyframes ob-zucken { 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+
+/* Bestätigung und Abschluss */
+.ob-root.is-animiert .ob-check { animation: ob-text-rein 0.8s ease 0.6s both; }
+.ob-root.is-animiert .ob-check input:checked { animation: ob-zeichen-pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.ob-root.is-animiert .ob-btn { animation: ob-text-rein 0.8s ease 0.8s both; border-radius: 999px; }
+.ob-root.is-animiert .ob-ok { animation: ob-zeichen-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.ob-root.is-animiert .ob-check input { accent-color: var(--gd-brass-light); }
+.ob-folie.is-abschluss .ob-polar { height: 70%; }
+
+/* ─── Symbole ────────────────────────────────────────────────────────────── */
+.ob-s { position: relative; width: 100%; height: auto; overflow: visible; fill: none; stroke: var(--gd-stone-300); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.ob-s-strich { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ob-zeichnen 1s cubic-bezier(0.6, 0, 0.3, 1) both; }
+.ob-s .is-messing { stroke: var(--gd-brass-light); }
+.ob-s-punkt { fill: var(--gd-brass-light); stroke: none; animation: ob-einblenden 0.4s ease 1s both; }
+.ob-s g { transform-box: view-box; }
+.ob-s-zeiger { transform-origin: 24px 24px; animation: ob-drehen 8s linear 1.2s infinite; }
+.ob-s-pop { animation: ob-zeichnen 0.6s cubic-bezier(0.6, 0, 0.3, 1) both; }
+.ob-s-schwenk { transform-origin: 21px 21px; animation: ob-schwenk 4s ease-in-out 1.2s infinite; }
+@keyframes ob-schwenk { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(3px, -2px); } 50% { transform: translate(-2px, 2px); } 75% { transform: translate(2px, 3px); } }
+.ob-s-glanzlinie { stroke: var(--gd-bone); opacity: 0.6; }
+.ob-s-funke { fill: var(--gd-brass-soft); stroke: none; transform-box: fill-box; transform-origin: center; animation: ob-funkeln 2.4s ease-in-out 1.2s infinite both; }
+.ob-s-funke.is-spaet { animation-delay: 2.4s; }
+@keyframes ob-funkeln { 0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+.ob-s-schwingen { transform-origin: 24px 8px; animation: ob-schwingen 2.6s ease-in-out 1.2s infinite; }
+@keyframes ob-schwingen { 0%, 60%, 100% { transform: rotate(0); } 10% { transform: rotate(14deg); } 22% { transform: rotate(-11deg); } 34% { transform: rotate(7deg); } 46% { transform: rotate(-4deg); } }
+.ob-s-fahren { animation: ob-fahren 1.2s ease-in-out 1.2s infinite; }
+@keyframes ob-fahren { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.2px); } }
+.ob-s-drehen { transform-origin: 15px 24px; animation: ob-schluessel 3.6s ease-in-out 1.2s infinite; }
+@keyframes ob-schluessel { 0%, 55%, 100% { transform: rotate(0); } 70%, 85% { transform: rotate(-35deg); } }
+.ob-s-welle { stroke: var(--gd-sage); opacity: 0; animation: ob-welle-s 2s ease-out 1s infinite; }
+.ob-s-welle.is-2 { animation-delay: 1.4s; }
+@keyframes ob-welle-s { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+.ob-s-kachel { stroke: var(--gd-stone-300); fill: rgba(251, 249, 244, 0.03); transform-box: fill-box; transform-origin: center; animation: ob-zeichen-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both, ob-kachel 4s ease-in-out infinite; }
+.ob-s-kachel.is-messing { fill: rgba(201, 168, 106, 0.15); }
+@keyframes ob-kachel { 0%, 80%, 100% { fill: rgba(251, 249, 244, 0.03); } 88% { fill: rgba(201, 168, 106, 0.35); } }
+.ob-s-rotieren { transform-origin: 24px 24px; animation: ob-drehen 12s linear 1.2s infinite; }
+.ob-s-malen { transform-origin: 30px 18px; animation: ob-malen 2.8s ease-in-out 1.6s infinite; }
+@keyframes ob-malen { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(-3px, 2px) rotate(-6deg); } }
+.ob-s-farbe { stroke-width: 2.6; }
+.ob-s-heben { animation: ob-heben 3s ease-in-out 1.4s infinite; }
+@keyframes ob-heben { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.ob-s-klopfen { transform-origin: 39px 38px; animation: ob-klopfen 1.8s ease-in 1.4s infinite; }
+@keyframes ob-klopfen { 0%, 70%, 100% { transform: rotate(0); } 35% { transform: rotate(-22deg); } 60% { transform: rotate(3deg); } }
+.ob-s-tippen { fill: var(--gd-brass-light); stroke: none; opacity: 0; animation: ob-tippen 1.4s ease-in-out infinite; }
+@keyframes ob-tippen { 0%, 100% { opacity: 0.2; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+.ob-s-schweben { animation: ob-schweben 2.4s ease-in-out 1.2s infinite; }
+@keyframes ob-schweben { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.ob-s-flamme { fill: var(--gd-brass-soft); stroke: none; transform-box: fill-box; transform-origin: top; animation: ob-flamme 0.18s ease-in-out 1.2s infinite alternate both; }
+@keyframes ob-flamme { from { transform: scaleY(0.6); opacity: 0.6; } to { transform: scaleY(1.3); opacity: 1; } }
+
+/* Gestaffelt nach Titel und Linie (überschreibt die festen 70/50 ms der gemeinsamen Folien) */
+.ob-root.is-animiert .np-zeilen .np-element:nth-child(1), .ob-root.is-animiert .np-schritte .np-element:nth-child(1), .ob-root.is-animiert .np-karten .np-element:nth-child(1) { animation-delay: 0.35s !important; }
+.ob-root.is-animiert .ob-dd-spalte.is-do li:nth-child(1) { animation-delay: 0.55s !important; }
+.ob-root.is-animiert .ob-dd-spalte.is-dont li:nth-child(1) { animation-delay: 0.70s !important; }
+.ob-root.is-animiert .np-zeilen .np-element:nth-child(2), .ob-root.is-animiert .np-schritte .np-element:nth-child(2), .ob-root.is-animiert .np-karten .np-element:nth-child(2) { animation-delay: 0.47s !important; }
+.ob-root.is-animiert .ob-dd-spalte.is-do li:nth-child(2) { animation-delay: 0.64s !important; }
+.ob-root.is-animiert .ob-dd-spalte.is-dont li:nth-child(2) { animation-delay: 0.79s !important; }
+.ob-root.is-animiert .np-zeilen .np-element:nth-child(3), .ob-root.is-animiert .np-schritte .np-element:nth-child(3), .ob-root.is-animiert .np-karten .np-element:nth-child(3) { animation-delay: 0.59s !important; }
+.ob-root.is-animiert .ob-dd-spalte.is-do li:nth-child(3) { animation-delay: 0.73s !important; }
+.ob-root.is-animiert .ob-dd-spalte.is-dont li:nth-child(3) { animation-delay: 0.88s !important; }
+.ob-root.is-animiert .np-zeilen .np-element:nth-child(4), .ob-root.is-animiert .np-schritte .np-element:nth-child(4), .ob-root.is-animiert .np-karten .np-element:nth-child(4) { animation-delay: 0.71s !important; }
+.ob-root.is-animiert .ob-dd-spalte.is-do li:nth-child(4) { animation-delay: 0.82s !important; }
+.ob-root.is-animiert .ob-dd-spalte.is-dont li:nth-child(4) { animation-delay: 0.97s !important; }
+.ob-root.is-animiert .np-zeilen .np-element:nth-child(5), .ob-root.is-animiert .np-schritte .np-element:nth-child(5), .ob-root.is-animiert .np-karten .np-element:nth-child(5) { animation-delay: 0.83s !important; }
+.ob-root.is-animiert .ob-dd-spalte.is-do li:nth-child(5) { animation-delay: 0.91s !important; }
+.ob-root.is-animiert .ob-dd-spalte.is-dont li:nth-child(5) { animation-delay: 1.06s !important; }
+.ob-root.is-animiert .np-zeilen .np-element:nth-child(6), .ob-root.is-animiert .np-schritte .np-element:nth-child(6), .ob-root.is-animiert .np-karten .np-element:nth-child(6) { animation-delay: 0.95s !important; }
+.ob-root.is-animiert .ob-dd-spalte.is-do li:nth-child(6) { animation-delay: 1.00s !important; }
+.ob-root.is-animiert .ob-dd-spalte.is-dont li:nth-child(6) { animation-delay: 1.15s !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-willkommen *, .ob-root.is-animiert *, .ob-root.is-animiert *::before, .ob-root.is-animiert *::after, .ob-s * { animation: none !important; }
+  .ob-s-strich { stroke-dashoffset: 0; }
+  .ob-s-funke, .ob-s-welle, .ob-s-tippen, .ob-polar, .ob-s-punkt { opacity: 1; }
+}
+@media (max-width: 720px) {
+  .ob-folie-symbol { width: 56px; top: 14px; right: 14px; }
+  .ob-folie.is-titel .ob-folie-symbol, .ob-folie.is-abschluss .ob-folie-symbol { width: 110px; top: 10%; }
+}

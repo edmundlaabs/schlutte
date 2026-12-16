@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { appAccessOf } from "@/lib/auth/app-access";
+import { firstNameOf } from "@/lib/auth/provision";
 import { getCurrentUserContext } from "@/lib/auth/roles";
 import { ladeBestaetigungen } from "@/lib/data/onboarding";
 import { mussZumOnboarding, onboardingFuer, onboardingStatus, regelnBestaetigt } from "@/lib/onboarding";
@@ -36,6 +37,7 @@ export default async function WillkommenPage() {
       startIndex={startIndex}
       bereitsBestaetigt={bestaetigt}
       speicherSchluessel={`schlutte.onboarding.v1.${ctx.employee?.id ?? "ohne"}`}
+      vorname={firstNameOf(ctx.employee?.name || ctx.email?.split("@")[0] || "")}
     />
   );
 }

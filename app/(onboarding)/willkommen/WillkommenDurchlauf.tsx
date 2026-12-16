@@ -9,11 +9,13 @@ export function WillkommenDurchlauf({
   startIndex,
   bereitsBestaetigt,
   speicherSchluessel,
+  vorname,
 }: {
   kapitel: Kapitel[];
   startIndex: number;
   bereitsBestaetigt: boolean;
   speicherSchluessel: string;
+  vorname: string;
 }) {
   return (
     <OnboardingViewer
@@ -22,6 +24,7 @@ export function WillkommenDurchlauf({
       startIndex={startIndex}
       bereitsBestaetigt={bereitsBestaetigt}
       speicherSchluessel={speicherSchluessel}
+      begruessung={vorname || undefined}
       onBestaetigen={() => bestaetigeRegelnAction()}
       onAbschluss={() => schliesseOnboardingAbAction()}
     />
