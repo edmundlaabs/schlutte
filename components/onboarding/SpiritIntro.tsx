@@ -13,8 +13,10 @@ import {
 
 /**
  * Intro „Grabner Spirit“ (Canvas) nach ../Onboarding/grabner-spirit-prototyp.html:
- * Polarlicht in Salbei/Messing/Sand, Partikel lösen sich aus den Bändern und bilden den Schriftzug,
- * danach Eyebrow und die vier Werte; das Licht bleibt oben stehen. Ca. 8 s.
+ * Polarlicht in Salbei/Messing/Sand, tausende feine Lichtpunkte lösen sich mit kurzen Spuren aus den Bändern
+ * und bauen den Schriftzug auf; die Schrift wird erst danach aus der Unschärfe scharf. Danach Eyebrow und
+ * die vier Werte; das Licht bleibt oben stehen. Ca. 9 s. Weiter geht es über den Schieber „Beast Mode On“
+ * (OnboardingViewer).
  *
  * - Überspringen jederzeit, danach „Nochmal“.
  * - prefers-reduced-motion → fertiges Standbild.
@@ -64,7 +66,10 @@ export function SpiritIntro({
     const werteLi = Array.from(werteEl.querySelectorAll("li"));
     const textEls = [titelEl, eyebrowEl, ...werteLi];
 
-    type Partikel = { tx: number; ty: number; u: number; b: SpiritBand; delay: number; dur: number; cx: number; cy: number; tw: number };
+    type Partikel = {
+      tx: number; ty: number; u: number; b: SpiritBand; delay: number; dur: number;
+      cx: number; cy: number; tw: number; s: number; sw: number;
+    };
     let W = 0, H = 0, dpr = 1, AW = 240, AH = 240;
     let parts: Partikel[] = [];
     let t0 = 0;
@@ -122,7 +127,8 @@ export function SpiritIntro({
       o.textBaseline = "middle";
       o.fillText(titelEl!.textContent ?? "", W / 2, r.top - s.top + r.height / 2);
       const d = o.getImageData(0, 0, oc.width, oc.height).data;
-      const gap = W < 600 ? 3 : 4;
+      // Feines Raster: viele kleine Lichtpunkte statt weniger grober
+      const gap = W < 600 ? 2 : 3;
       const pts: [number, number][] = [];
       for (let y = 0; y < oc.height; y += gap)
         for (let x = 0; x < oc.width; x += gap) if (d[(y * oc.width + x) * 4 + 3] > 140) pts.push([x, y]);
@@ -131,17 +137,23 @@ export function SpiritIntro({
     }
 
     function build() {
-      parts = targets().map(([x, y]) => ({
-        tx: x,
-        ty: y,
-        u: Math.random(),
-        b: SPIRIT_BAENDER[(Math.random() * SPIRIT_BAENDER.length) | 0],
-        delay: 0.6 + Math.random() * 1.6 + (x / Math.max(1, W)) * 0.6,
-        dur: 1.6 + Math.random() * 1.0,
-        cx: (Math.random() - 0.5) * W * 0.35,
-        cy: -H * (0.05 + Math.random() * 0.2),
-        tw: Math.random() * 6.28,
-      }));
+      parts = targets().map(([x, y]) => {
+        const sx = x / Math.max(1, W);
+        return {
+          tx: x,
+          ty: y,
+          // Startpunkt im Polarlicht nahe der eigenen Spalte: die Schrift „tropft“ aus dem Licht
+          u: Math.max(0, Math.min(1, sx + (Math.random() - 0.5) * 0.5)),
+          b: SPIRIT_BAENDER[(Math.random() * SPIRIT_BAENDER.length) | 0],
+          delay: 0.3 + Math.random() * 1.8 + sx * 0.8,
+          dur: 1.8 + Math.random() * 1.3,
+          cx: (Math.random() - 0.5) * W * 0.22,
+          cy: -H * (0.02 + Math.random() * 0.12),
+          tw: Math.random() * 6.28,
+          s: 0.7 + Math.random() * 0.9,
+          sw: 4 + Math.random() * 10,
+        };
+      });
     }
 
     const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
@@ -149,21 +161,31 @@ export function SpiritIntro({
 
     function drawParts(t: number) {
       px!.setTransform(dpr, 0, 0, dpr, 0, 0);
-      px!.clearRect(0, 0, W, H);
+      // Kurze Lichtspuren: das vorige Bild nur teilweise löschen
+      px!.globalCompositeOperation = "destination-out";
+      px!.fillStyle = "rgba(0,0,0,0.32)";
+      px!.fillRect(0, 0, W, H);
       px!.globalCompositeOperation = "lighter";
-      const fade = Math.max(0, Math.min(1, (t - SPIRIT_ZEITEN.partikelAusblenden) / 1.2));
+      const fade = Math.max(0, Math.min(1, (t - SPIRIT_ZEITEN.partikelAusblenden) / 1.6));
+      if (fade >= 1) {
+        px!.clearRect(0, 0, W, H);
+        return;
+      }
       for (const p of parts) {
-        const raw = (t - 0.9 - p.delay) / p.dur;
+        const raw = (t - 0.6 - p.delay) / p.dur;
         if (raw <= 0) continue;
         const q = ease(Math.min(1, raw));
         const sx = p.u * W, sy = bandY(p.b, p.u, t) * H;
         const mx = (sx + p.tx) / 2 + p.cx * (1 - q), my = (sy + p.ty) / 2 + p.cy;
-        const ix = (1 - q) * (1 - q) * sx + 2 * (1 - q) * q * mx + q * q * p.tx;
+        // Seitliches Wehen wie ein Polarlichtfaden, das zum Ziel hin ausklingt
+        const wehen = Math.sin(t * 2.2 + p.tw) * p.sw * (1 - q) * q * 4;
+        const ix = (1 - q) * (1 - q) * sx + 2 * (1 - q) * q * mx + q * q * p.tx + wehen;
         const iy = (1 - q) * (1 - q) * sy + 2 * (1 - q) * q * my + q * q * p.ty;
-        const a = Math.min(1, raw * 3) * (1 - fade) * (0.55 + 0.45 * Math.sin(t * 3 + p.tw));
+        const a = Math.min(1, raw * 2.5) * (1 - fade) * (0.5 + 0.5 * Math.sin(t * 3 + p.tw));
         const [r, g, b] = p.b.c;
+        const gr = p.s * (1.7 - 0.8 * q);
         px!.fillStyle = `rgba(${(r + (br - r) * q) | 0},${(g + (bg - g) * q) | 0},${(b + (bb - b) * q) | 0},${a})`;
-        px!.fillRect(ix - 1, iy - 1, 2.2, 2.2);
+        px!.fillRect(ix - gr / 2, iy - gr / 2, gr, gr);
       }
     }
 

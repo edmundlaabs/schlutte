@@ -33,14 +33,14 @@ export function bandY(b: SpiritBand, u: number, t: number): number {
   return b.base + b.amp * Math.sin(u * b.f * Math.PI + t * b.s + b.ph) + 0.025 * Math.sin(u * 7.3 + t * 0.4 + b.ph * 2);
 }
 
-/** Zeitplan in Sekunden (Prototyp). */
-export const SPIRIT_ZEITEN = { titel: 4.6, eyebrow: 5.4, werteAb: 6, werteAbstand: 0.35, ende: 8.2, partikelAusblenden: 4.4 } as const;
+/** Zeitplan in Sekunden: Schrift wird erst scharf, wenn die Partikel aus dem Polarlicht angekommen sind. */
+export const SPIRIT_ZEITEN = { titel: 5.4, eyebrow: 6.6, werteAb: 7.1, werteAbstand: 0.35, ende: 9.4, partikelAusblenden: 5.9 } as const;
 
 /** Höchstzahl Partikel: stark genug für den Schriftzug, schwach genug fürs iPhone. */
 export function maxPartikel(breite: number, kerne: number | undefined): number {
   const schwach = (kerne ?? 8) <= 4;
-  if (breite < 600) return schwach ? 900 : 1600;
-  return schwach ? 1600 : 2600;
+  if (breite < 600) return schwach ? 1400 : 2600;
+  return schwach ? 2600 : 5200;
 }
 
 /** Gleichmäßig ausdünnen (jeder n-te Punkt), Reihenfolge bleibt. */

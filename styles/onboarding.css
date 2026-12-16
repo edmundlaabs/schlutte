@@ -166,7 +166,8 @@
   letter-spacing: -0.01em;
   color: var(--gd-bone);
   opacity: 0;
-  transition: opacity 1.2s ease;
+  filter: blur(10px);
+  transition: opacity 1.8s ease, filter 1.8s ease;
   text-shadow: 0 0 28px rgba(201, 168, 106, 0.35), 0 0 2px rgba(251, 249, 244, 0.6);
 }
 .sp-werte {
@@ -181,7 +182,7 @@
   color: var(--gd-stone-300);
 }
 .sp-werte li { opacity: 0; transform: translateY(10px); transition: opacity 0.9s ease, transform 0.9s ease; }
-.sp-stage .on { opacity: 1; transform: none; }
+.sp-stage .on { opacity: 1; transform: none; filter: none; }
 .sp-bar { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 8px; }
 .sp-btn {
   min-height: 44px;
@@ -200,6 +201,7 @@
 .sp-btn[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .sp-aurora, .sp-eyebrow, .sp-titel, .sp-werte li { transition: none; }
+  .sp-titel { filter: none; }
 }
 
 /* ─── Mobil ab 375 px ────────────────────────────────────────────────────── */
@@ -239,3 +241,329 @@
 
 /* ─── Neuerungen-Popup ───────────────────────────────────────────────────── */
 .ob-neu-liste { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.45; }
+
+/* ─── Dunkle Hülle für Intro und Philosophie ─────────────────────────────── */
+.ob-root.is-dunkel {
+  --bg: var(--gd-ink);
+  --bg-alt: var(--gd-charcoal);
+  --bg-raised: var(--gd-stone-900);
+  --fg: var(--gd-bone);
+  --fg-muted: var(--gd-stone-300);
+  --fg-subtle: var(--gd-stone-500);
+  --fg-inverse: var(--gd-ink);
+  --border: rgba(251, 249, 244, 0.1);
+  --border-strong: rgba(251, 249, 244, 0.28);
+  --accent: var(--gd-brass-light);
+  color-scheme: dark;
+  transition: background-color 0.6s ease;
+}
+
+/* ─── Schieber „Beast Mode On“ ───────────────────────────────────────────── */
+.ob-fuss-start { justify-content: center; }
+.ob-beast {
+  --ob-beast: 0;
+  --knopf: 52px;
+  position: relative;
+  width: min(100%, 380px);
+  height: calc(var(--knopf) + 8px);
+  border: 1px solid rgba(201, 168, 106, 0.45);
+  border-radius: 999px;
+  background: rgba(251, 249, 244, 0.04);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ob-beast-fuellung {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(calc(var(--ob-beast) * 0.86 + 0.14));
+  background: linear-gradient(90deg, rgba(143, 179, 138, 0.18), rgba(201, 168, 106, 0.55));
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.ob-beast-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-left: calc(var(--knopf) + 4px);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gd-bone);
+  opacity: calc(1 - var(--ob-beast) * 0.9);
+  /* Glanz läuft über die Schrift: lädt zum Schieben ein */
+  background: linear-gradient(100deg, rgba(251, 249, 244, 0.45) 40%, #fff 50%, rgba(251, 249, 244, 0.45) 60%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: ob-glanz 2.6s linear infinite;
+}
+.ob-beast.is-an .ob-beast-text { opacity: 1; padding-left: 0; padding-right: calc(var(--knopf) + 4px); animation: none; -webkit-text-fill-color: var(--gd-ink); }
+.ob-beast-knopf {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  display: grid;
+  place-items: center;
+  width: var(--knopf);
+  height: var(--knopf);
+  border: 0;
+  border-radius: 50%;
+  background: var(--gd-bone);
+  color: var(--gd-ink);
+  cursor: grab;
+  touch-action: none;
+  transform: translateX(calc(var(--ob-beast) * (min(100vw - 32px, 380px) - var(--knopf) - 8px)));
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 0.3s ease;
+  box-shadow: 0 0 0 0 rgba(201, 168, 106, 0.5), 0 4px 14px rgba(0, 0, 0, 0.4);
+  animation: ob-knopf-puls 2.2s ease-in-out infinite;
+}
+.ob-beast.is-ziehen .ob-beast-knopf,
+.ob-beast.is-ziehen .ob-beast-fuellung { transition: none; }
+.ob-beast.is-ziehen .ob-beast-knopf { cursor: grabbing; animation: none; }
+.ob-beast.is-an .ob-beast-knopf { animation: none; background: var(--gd-ink); color: var(--gd-brass-light); box-shadow: 0 0 24px rgba(201, 168, 106, 0.8); }
+.ob-beast-knopf:focus-visible { outline: 2px solid var(--gd-brass-light); outline-offset: 3px; }
+@keyframes ob-glanz { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@keyframes ob-knopf-puls {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(201, 168, 106, 0.45), 0 4px 14px rgba(0, 0, 0, 0.4); }
+  50% { box-shadow: 0 0 0 10px rgba(201, 168, 106, 0), 0 4px 14px rgba(0, 0, 0, 0.4); }
+}
+
+/* ─── Raketenstart: rumpeln, dann in die Tiefe ───────────────────────────── */
+@property --ob-amp { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.ob-root.is-start { pointer-events: none; perspective: 900px; }
+.ob-root.is-rumpeln .np-buehne,
+.ob-root.is-rumpeln .np-kopf,
+.ob-root.is-rumpeln .np-fuss {
+  animation: ob-amp 1.5s cubic-bezier(0.5, 0, 0.9, 0.6) forwards, ob-wackeln 70ms linear infinite;
+}
+.ob-root.is-rumpeln .np-kopf { animation-delay: 0.15s, 0s; }
+.ob-root.is-rumpeln .np-fuss { animation-delay: 0.08s, 0s; }
+@keyframes ob-amp { from { --ob-amp: 0px; } to { --ob-amp: 7px; } }
+@keyframes ob-wackeln {
+  0% { translate: 0 0; }
+  20% { translate: calc(var(--ob-amp) * -1) calc(var(--ob-amp) * 0.6); }
+  40% { translate: calc(var(--ob-amp) * 0.8) calc(var(--ob-amp) * -0.5); }
+  60% { translate: calc(var(--ob-amp) * -0.5) calc(var(--ob-amp) * -0.9); }
+  80% { translate: calc(var(--ob-amp) * 0.9) calc(var(--ob-amp) * 0.4); }
+  100% { translate: 0 0; }
+}
+/* Triebwerkslicht von unten, Polarlicht wird heller */
+.sp-stage::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 70%;
+  background: radial-gradient(60% 90% at 50% 100%, rgba(232, 213, 168, 0.75), rgba(201, 168, 106, 0.25) 40%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+}
+.ob-root.is-rumpeln .sp-stage::after { animation: ob-feuer 1.5s ease-in forwards; }
+.ob-root.is-rumpeln .sp-aurora { filter: blur(14px) saturate(1.5) brightness(1.7); transition: filter 1.5s ease-in, opacity 1.6s ease; }
+@keyframes ob-feuer { from { opacity: 0; transform: scaleY(0.4); } to { opacity: 1; transform: scaleY(1.1); } }
+/* Abheben: Schrift schießt in die Tiefe, die Bühne folgt, Rahmen wird schwarz */
+.ob-root.is-weg .sp-copy { animation: ob-ferne 1.1s cubic-bezier(0.55, 0, 0.8, 0.2) forwards; }
+.ob-root.is-weg .sp-stage { animation: ob-buehne-weg 1.1s cubic-bezier(0.6, 0, 0.85, 0.3) forwards; }
+.ob-root.is-weg .sp-stage::after { opacity: 1; animation: ob-feuer-aus 1.1s ease-in forwards; }
+.ob-root.is-weg .np-kopf,
+.ob-root.is-weg .np-fuss { transition: opacity 0.5s ease; opacity: 0; }
+@keyframes ob-ferne {
+  0% { transform: translateY(-50%) translateZ(0) scale(1); opacity: 1; filter: blur(0); }
+  25% { transform: translateY(-46%) translateZ(0) scale(1.06); opacity: 1; filter: blur(0); }
+  100% { transform: translateY(-120%) translateZ(-1600px) scale(0.05); opacity: 0; filter: blur(6px); }
+}
+@keyframes ob-buehne-weg {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.35) translateY(-30%); opacity: 0; filter: blur(8px); }
+}
+@keyframes ob-feuer-aus { from { opacity: 1; } to { opacity: 0; transform: scaleY(2); } }
+@media (prefers-reduced-motion: reduce) {
+  .ob-beast-text, .ob-beast-knopf { animation: none; }
+}
+
+/* ─── Philosophie: Zeitstrahl ────────────────────────────────────────────── */
+.np-buehne:has(> .ob-philo) { overflow-x: hidden; }
+.ob-philo {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(90% 70% at 80% 40%, rgba(110, 156, 142, 0.12), transparent 60%),
+    radial-gradient(120% 90% at 50% 110%, #1d1c19 0%, var(--gd-ink) 60%);
+  color: var(--gd-bone);
+  animation: ob-philo-rein 0.9s ease-out both;
+}
+@keyframes ob-philo-rein { from { opacity: 0; transform: scale(1.04); } }
+.ob-zeit { position: relative; padding: clamp(18px, 3vw, 32px) clamp(20px, 5vw, 64px) 0; max-width: 1200px; width: 100%; margin: 0 auto; }
+.ob-zeit ol { position: relative; display: grid; grid-template-columns: repeat(var(--ob-zeit-n), 1fr); margin: 0; padding: 0; list-style: none; }
+.ob-zeit-linie {
+  position: absolute;
+  top: calc(clamp(18px, 3vw, 32px) + 22px);
+  left: calc(clamp(20px, 5vw, 64px) + (100% - 2 * clamp(20px, 5vw, 64px)) / var(--ob-zeit-n) / 2);
+  right: calc(clamp(20px, 5vw, 64px) + (100% - 2 * clamp(20px, 5vw, 64px)) / var(--ob-zeit-n) / 2);
+  height: 1px;
+  background: rgba(251, 249, 244, 0.16);
+  transform-origin: left;
+  animation: ob-zeit-linie 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both;
+}
+.ob-zeit-fuellung {
+  position: absolute;
+  inset: -0.5px 0;
+  background: linear-gradient(90deg, var(--gd-sage), var(--gd-brass-light));
+  box-shadow: 0 0 12px rgba(201, 168, 106, 0.6);
+  transform-origin: left;
+  transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+}
+@keyframes ob-zeit-linie { from { transform: scaleX(0); } }
+.ob-zeit-punkt { display: flex; justify-content: center; animation: ob-zeit-punkt 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes ob-zeit-punkt { from { opacity: 0; transform: translateY(-8px) scale(0.6); } }
+.ob-zeit-punkt button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 14px 4px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--gd-stone-500);
+  font: inherit;
+  cursor: pointer;
+}
+.ob-zeit-punkt button:focus-visible { outline: 2px solid var(--gd-brass-light); outline-offset: 2px; }
+.ob-zeit-knoten {
+  position: relative;
+  width: 15px;
+  height: 15px;
+  border: 1px solid rgba(251, 249, 244, 0.35);
+  border-radius: 50%;
+  background: var(--gd-ink);
+  transition: background-color 0.4s ease 0.5s, border-color 0.4s ease 0.5s, transform 0.4s ease;
+}
+.ob-zeit-punkt.is-vorbei .ob-zeit-knoten { background: var(--gd-sage); border-color: var(--gd-sage); }
+.ob-zeit-punkt.is-aktiv .ob-zeit-knoten { background: var(--gd-brass-light); border-color: var(--gd-brass-light); transform: scale(1.25); }
+.ob-zeit-punkt.is-aktiv .ob-zeit-knoten::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1px solid var(--gd-brass-light);
+  animation: ob-ring 2s ease-out 0.8s infinite;
+}
+@keyframes ob-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2.8); opacity: 0; } }
+.ob-zeit-nr { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; }
+.ob-zeit-name { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; transition: color 0.4s ease; }
+.ob-zeit-punkt.is-vorbei button { color: var(--gd-stone-300); }
+.ob-zeit-punkt.is-aktiv button { color: var(--gd-bone); }
+.ob-zeit-punkt.is-aktiv .ob-zeit-nr { color: var(--gd-brass-light); }
+.ob-zeit-punkt button:hover .ob-zeit-name { color: var(--gd-bone); }
+
+/* ─── Philosophie: Folie ─────────────────────────────────────────────────── */
+.ob-philo-folie {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 48px) clamp(20px, 5vw, 64px) clamp(24px, 4vw, 48px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-areas: "text motiv";
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+}
+.ob-philo-text { grid-area: text; position: relative; display: flex; flex-direction: column; gap: clamp(14px, 2vw, 22px); }
+.ob-philo-text > * { animation: ob-text-rein 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ob-philo-text > .np-eyebrow { animation-delay: 0.15s; }
+.ob-philo-titel { animation-delay: 0.3s; }
+.ob-philo-lead { animation-delay: 0.5s; }
+@keyframes ob-text-rein { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } }
+.ob-philo-nr {
+  position: absolute;
+  top: -0.42em;
+  left: -0.06em;
+  z-index: -1;
+  font-family: var(--font-mono);
+  font-size: clamp(110px, 16vw, 220px);
+  font-weight: 300;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(201, 168, 106, 0.22);
+  animation: ob-nr-rein 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both !important;
+}
+@keyframes ob-nr-rein { from { opacity: 0; transform: translateX(-24px); } }
+.ob-philo-titel {
+  margin: 0;
+  font-size: clamp(32px, 4.6vw, 60px);
+  font-weight: 300;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+  color: var(--gd-bone);
+}
+.ob-philo-lead { margin: 0; max-width: 60ch; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.6; color: var(--gd-stone-300); }
+.ob-philo-motiv { grid-area: motiv; display: grid; place-items: center; animation: ob-motiv-rein 1s ease-out both; }
+@keyframes ob-motiv-rein { from { opacity: 0; transform: scale(0.94); } }
+
+/* ─── Motive (SVG) ───────────────────────────────────────────────────────── */
+.ob-m { width: 100%; max-width: 440px; height: auto; overflow: visible; fill: none; stroke: var(--gd-stone-300); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.ob-m-strich { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ob-zeichnen 1.2s cubic-bezier(0.6, 0, 0.3, 1) both; }
+.ob-m-strich.is-messing { stroke: var(--gd-brass-light); }
+@keyframes ob-zeichnen { to { stroke-dashoffset: 0; } }
+
+/* 1 Interior */
+.ob-m-licht { stroke: none; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ob-licht-an 1.2s ease-out 1.7s forwards, ob-atmen 4s ease-in-out 2.9s infinite; }
+@keyframes ob-licht-an { to { opacity: 0.55; } }
+@keyframes ob-atmen { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 0.8; transform: scale(1.08); } }
+.ob-m-lampe { fill: var(--gd-brass-soft); stroke: none; opacity: 0; animation: ob-einblenden 0.4s ease 1.4s forwards; }
+.ob-m-massstab line { stroke: var(--gd-brass-light); stroke-width: 1; opacity: 0; animation: ob-einblenden 0.3s ease forwards; }
+.ob-m-massstab > line:first-child { animation-delay: 1.5s; }
+@keyframes ob-einblenden { to { opacity: 1; } }
+
+/* 2 Innovation */
+.ob-m-signal { stroke: var(--gd-sage); stroke-width: 2.6; stroke-dasharray: 0.08 1; stroke-dashoffset: 0.08; opacity: 0; filter: drop-shadow(0 0 4px var(--gd-sage)); animation: ob-signal 3.6s cubic-bezier(0.5, 0, 0.5, 1) infinite; }
+@keyframes ob-signal { 0% { stroke-dashoffset: 0.08; opacity: 0; } 8% { opacity: 1; } 70% { stroke-dashoffset: -0.92; opacity: 1; } 75%, 100% { stroke-dashoffset: -0.92; opacity: 0; } }
+.ob-m-knoten { fill: var(--gd-ink); stroke: var(--gd-stone-300); opacity: 0; animation: ob-einblenden 0.4s ease forwards; }
+.ob-m-chip { opacity: 0; transform-box: fill-box; transform-origin: center; animation: ob-chip 0.9s cubic-bezier(0.2, 1.3, 0.4, 1) 1.1s forwards; }
+.ob-m-chip rect { stroke: var(--gd-brass-light); fill: rgba(201, 168, 106, 0.06); }
+.ob-m-chip-innen { animation: ob-chip-glow 2.4s ease-in-out 2s infinite; }
+.ob-m-chip text { fill: var(--gd-brass-soft); stroke: none; font-family: var(--font-mono); font-size: 24px; letter-spacing: 0.04em; }
+@keyframes ob-chip { from { opacity: 0; transform: scale(0.6) rotate(-8deg); } to { opacity: 1; transform: none; } }
+@keyframes ob-chip-glow { 0%, 100% { fill: rgba(201, 168, 106, 0.06); } 50% { fill: rgba(201, 168, 106, 0.22); } }
+
+/* 3 Team */
+.ob-m-kreis { transform-box: view-box; transform-origin: 200px 200px; animation: ob-drehen 40s linear 2.6s infinite; }
+@keyframes ob-drehen { to { transform: rotate(360deg); } }
+.ob-m-person { animation: ob-zusammen 1.5s cubic-bezier(0.3, 0, 0.1, 1) both; }
+.ob-m-person circle { fill: var(--gd-ink); stroke: var(--gd-bone); }
+.ob-m-person .ob-m-kopf { fill: var(--gd-brass-light); stroke: none; }
+@keyframes ob-zusammen { from { transform: translate(var(--dx), var(--dy)) scale(0.5); opacity: 0; } 30% { opacity: 1; } }
+.ob-m-strich.is-band { stroke: var(--gd-sage); }
+.ob-m-strich.is-speiche { stroke: rgba(201, 168, 106, 0.45); stroke-dasharray: 1; }
+.ob-m-mitte { fill: rgba(201, 168, 106, 0.12); stroke: var(--gd-brass-light); opacity: 0; transform-box: fill-box; transform-origin: center; animation: ob-chip 0.8s cubic-bezier(0.2, 1.3, 0.4, 1) 2.5s forwards, ob-herz 2.4s ease-in-out 3.3s infinite; }
+@keyframes ob-herz { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.15); } 30% { transform: scale(1); } }
+
+/* 4 Generationen */
+.ob-m-ring { stroke: var(--gd-sage); stroke-dasharray: 1; stroke-dashoffset: 1; animation: ob-zeichnen 1.4s cubic-bezier(0.6, 0, 0.3, 1) both; }
+.ob-m-ring.is-messing { stroke: var(--gd-brass-light); }
+.ob-m-kern { fill: var(--gd-brass-soft); stroke: none; filter: drop-shadow(0 0 8px var(--gd-brass-light)); animation: ob-herz 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.ob-m-generation { fill: var(--gd-bone); stroke: none; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ob-chip 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) forwards; }
+.ob-m-welle { stroke: var(--gd-brass-light); stroke-width: 1; opacity: 0; transform-box: fill-box; transform-origin: center; animation: ob-welle 4.8s ease-out infinite; }
+@keyframes ob-welle { 0% { transform: scale(0.05); opacity: 0.8; } 100% { transform: scale(1.15); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-philo, .ob-philo *, .ob-philo *::after { animation: none !important; transition: none !important; }
+  .ob-m-strich, .ob-m-ring { stroke-dashoffset: 0; }
+  .ob-m-licht { opacity: 0.55; }
+  .ob-m-lampe, .ob-m-massstab line, .ob-m-knoten, .ob-m-chip, .ob-m-mitte, .ob-m-generation { opacity: 1; }
+}
+
+@media (max-width: 720px) {
+  .ob-philo-folie { grid-template-columns: 1fr; grid-template-areas: "motiv" "text"; align-content: start; gap: 20px; }
+  .ob-philo-motiv .ob-m { max-width: 230px; }
+  .ob-philo-nr { font-size: 96px; }
+  .ob-zeit-name { font-size: 10.5px; letter-spacing: 0.04em; }
+}
+@media (max-width: 480px) {
+  .ob-zeit-punkt:not(.is-aktiv) .ob-zeit-name { visibility: hidden; }
+}

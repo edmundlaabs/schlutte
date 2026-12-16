@@ -22,7 +22,7 @@ Folienarten: `spirit` (Intro), `titel` (Eyebrow, Titel, Lead), `zeilen` (Titel +
 - Werte: Spezialisten für Interior · Innovation · Team und Miteinander · Generationen
 - (Wortlaut 1:1 aus `grabner-spirit-prototyp.html`)
 
-### 1.2 Philosophie (4 × `titel`)
+### 1.2 Philosophie (4 × `philosophie`: dunkel, Zeitstrahl über die vier Punkte, je ein animiertes Motiv)
 
 **Folie 1** – Eyebrow „Philosophie · 1 von 4“ – Titel **Spezialisten für Interior**
 > Unser Anspruch: der Maßstab in Süddeutschland zu sein – bei Innovationen der neuesten Ausführungstechniken, bei der Mitarbeiterentwicklung, indem wir die Entfaltungsvielfalt maßgeblich inhouse anbieten, und bei innovativen Entwicklungskonzepten, die wir entwickeln und standardisieren.
