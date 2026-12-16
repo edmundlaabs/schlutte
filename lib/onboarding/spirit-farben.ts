@@ -1,6 +1,7 @@
 /**
  * Farben des Intros „Grabner Spirit“ als RGB für das Canvas (Werte = Tokens in styles/tokens.css).
- * Polarlicht in Salbei, Messing und Sand über dunklem Grund – 1:1 aus ../Onboarding/grabner-spirit-prototyp.html.
+ * Polarlicht in Salbei, Messing und Sand über dunklem Grund (Prototyp ../Onboarding/grabner-spirit-prototyp.html),
+ * daraus sinken Nebelschwaden, aus denen der Schriftzug entsteht.
  */
 
 export type Rgb = readonly [number, number, number];
@@ -14,7 +15,7 @@ export const SPIRIT_FARBEN = {
   messing: [201, 168, 106],
   /** --gd-brass-soft #E8D5A8 */
   sand: [232, 213, 168],
-  /** --gd-bone #FBF9F4 – Zielfarbe der Partikel im Schriftzug */
+  /** --gd-bone #FBF9F4 – Grundton des Nebels */
   bone: [251, 249, 244],
 } as const satisfies Record<string, Rgb>;
 
@@ -33,19 +34,47 @@ export function bandY(b: SpiritBand, u: number, t: number): number {
   return b.base + b.amp * Math.sin(u * b.f * Math.PI + t * b.s + b.ph) + 0.025 * Math.sin(u * 7.3 + t * 0.4 + b.ph * 2);
 }
 
-/** Zeitplan in Sekunden: Schrift wird erst scharf, wenn die Partikel aus dem Polarlicht angekommen sind. */
-export const SPIRIT_ZEITEN = { titel: 5.4, eyebrow: 6.6, werteAb: 7.1, werteAbstand: 0.35, ende: 9.4, partikelAusblenden: 5.9 } as const;
+/**
+ * Zeitplan in Sekunden: Nebelschwaden sinken aus dem Polarlicht, verdichten sich um den Schriftzug
+ * (nebelAb → nebelDicht), die Schrift wird aus dem wirbelnden Nebel scharf (titelAb → titel), danach lichtet sich der Nebel.
+ */
+export const SPIRIT_ZEITEN = {
+  nebelAb: 0.3,
+  nebelDicht: 3.6,
+  titelAb: 2.2,
+  titel: 6.0,
+  eyebrow: 6.6,
+  werteAb: 7.1,
+  werteAbstand: 0.35,
+  nebelLichten: 5.8,
+  ende: 9.4,
+} as const;
 
-/** Höchstzahl Partikel: stark genug für den Schriftzug, schwach genug fürs iPhone. */
-export function maxPartikel(breite: number, kerne: number | undefined): number {
+/** Anzahl Nebelschwaden: dicht genug für den Schriftzug, sparsam fürs iPhone. */
+export function anzahlSchwaden(breite: number, kerne: number | undefined): number {
   const schwach = (kerne ?? 8) <= 4;
-  if (breite < 600) return schwach ? 1400 : 2600;
-  return schwach ? 2600 : 5200;
+  if (breite < 600) return schwach ? 22 : 32;
+  return schwach ? 34 : 52;
 }
 
-/** Gleichmäßig ausdünnen (jeder n-te Punkt), Reihenfolge bleibt. */
-export function duenneAus<T>(punkte: readonly T[], max: number): T[] {
-  if (punkte.length <= max) return [...punkte];
-  const schritt = punkte.length / max;
-  return Array.from({ length: max }, (_, i) => punkte[Math.floor(i * schritt)]);
+const glatt = (p: number) => (p <= 0 ? 0 : p >= 1 ? 1 : p * p * (3 - 2 * p));
+
+/**
+ * Wie die Schrift aus dem Nebel kommt (für den SVG-Filter am Titel): Verzerrung durch Rauschen (px), Unschärfe (px)
+ * und Deckkraft zur Zeit t. Vor titelAb unsichtbar und stark verwirbelt, ab `titel` gestochen scharf.
+ */
+export function nebelVerlauf(t: number): { verzerrung: number; unschaerfe: number; deckkraft: number } {
+  const p = glatt((t - SPIRIT_ZEITEN.titelAb) / (SPIRIT_ZEITEN.titel - SPIRIT_ZEITEN.titelAb));
+  return {
+    verzerrung: 170 * (1 - p) ** 1.1,
+    unschaerfe: 11 * (1 - p) ** 1.8,
+    deckkraft: Math.min(1, p * 2.6),
+  };
+}
+
+/** Dichte des Nebels (0–1) zur Zeit t: zieht auf, steht dicht um die Schrift, lichtet sich auf einen leisen Rest. */
+export function nebelDichte(t: number): number {
+  const auf = glatt((t - SPIRIT_ZEITEN.nebelAb) / (SPIRIT_ZEITEN.nebelDicht - SPIRIT_ZEITEN.nebelAb));
+  const ab = glatt((t - SPIRIT_ZEITEN.nebelLichten) / 2.4);
+  return auf * (1 - 0.8 * ab);
 }

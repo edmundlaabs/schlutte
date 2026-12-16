@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { SPIRIT_FARBEN, duenneAus, maxPartikel } from "./spirit-farben.ts";
+import { SPIRIT_FARBEN, SPIRIT_ZEITEN, anzahlSchwaden, nebelDichte, nebelVerlauf } from "./spirit-farben.ts";
 
 const hex = (rgb: readonly number[]) => "#" + rgb.map((n) => n.toString(16).padStart(2, "0").toUpperCase()).join("");
 
@@ -16,13 +16,25 @@ test("Intro-Farben entsprechen den Tokens in tokens.css", () => {
   assert.equal(hex(SPIRIT_FARBEN.bone), token("--gd-bone"));
 });
 
-test("Partikel werden je Gerät begrenzt und gleichmäßig ausgedünnt", () => {
-  assert.ok(maxPartikel(375, 4) < maxPartikel(375, 8));
-  assert.ok(maxPartikel(375, 8) < maxPartikel(1280, 8));
-  const pts = Array.from({ length: 5000 }, (_, i) => i);
-  const d = duenneAus(pts, 1000);
-  assert.equal(d.length, 1000);
-  assert.equal(d[0], 0);
-  assert.ok(d.every((v, i) => i === 0 || v > d[i - 1]));
-  assert.equal(duenneAus([1, 2, 3], 10).length, 3);
+test("Nebelschwaden werden je Gerät begrenzt", () => {
+  assert.ok(anzahlSchwaden(375, 4) < anzahlSchwaden(375, 8));
+  assert.ok(anzahlSchwaden(375, 8) < anzahlSchwaden(1280, 8));
+  assert.ok(anzahlSchwaden(1280, 8) <= 60);
+});
+
+test("Schrift kommt aus dem Nebel: erst unsichtbar und verwirbelt, am Ende scharf", () => {
+  const vorher = nebelVerlauf(0);
+  assert.equal(vorher.deckkraft, 0);
+  assert.ok(vorher.verzerrung > 100 && vorher.unschaerfe > 10);
+  const mitte = nebelVerlauf((SPIRIT_ZEITEN.titelAb + SPIRIT_ZEITEN.titel) / 2);
+  assert.ok(mitte.deckkraft > 0 && mitte.verzerrung < vorher.verzerrung && mitte.verzerrung > 0);
+  const fertig = nebelVerlauf(SPIRIT_ZEITEN.titel);
+  assert.deepEqual(fertig, { verzerrung: 0, unschaerfe: 0, deckkraft: 1 });
+});
+
+test("Nebel zieht auf und lichtet sich auf einen leisen Rest", () => {
+  assert.equal(nebelDichte(0), 0);
+  assert.equal(nebelDichte(SPIRIT_ZEITEN.nebelDicht), 1);
+  const rest = nebelDichte(SPIRIT_ZEITEN.ende + 5);
+  assert.ok(rest > 0.1 && rest < 0.3);
 });
