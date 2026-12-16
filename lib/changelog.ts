@@ -31,6 +31,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.25.2",
+    date: "16.12.2026",
+    changes: [
+      "Onboarding, Intro: „Grabner Spirit“ kommt schneller – der Schriftzug ist nach gut 4 s scharf statt nach knapp 9 s, das Intro dauert ca. 7 s.",
+    ],
+    // Onboarding ist noch nicht für alle freigeschaltet – keine Mail.
+    mail: [],
+  },
+  {
     version: "1.25.1",
     date: "16.12.2026",
     changes: [
