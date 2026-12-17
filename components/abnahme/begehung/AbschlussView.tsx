@@ -3,7 +3,8 @@
 import { mitFortschritt } from "@/lib/fortschritt";
 import { useEffect, useState } from "react";
 import { ladeLokalPdf } from "@/lib/abnahme/pdf/lade";
-import { findeUnterschrift, fortschritt, kannAbschliessen, mangelArt, relevantePositionen } from "@/lib/abnahme/logic";
+import { findeUnterschrift, fortschritt, kannAbschliessen, mangelArt, relevantePositionen, setzeUnterschriftZeit } from "@/lib/abnahme/logic";
+import { alsDatumZeitEingabe, ausDatumZeitEingabe } from "@/lib/abnahme/datum-eingabe";
 import { ladeMitarbeiterLokal } from "@/lib/abnahme/offline/store";
 import type { LokalesDokument } from "@/lib/abnahme/offline/db";
 import { TEILNEHMER_ROLLEN, type ProtokollDoc, type Teilnehmer } from "@/lib/abnahme/types";
@@ -54,10 +55,18 @@ export function AbschlussView({
   const kunde = findeUnterschrift(doc, "schluss_kunde", null);
   const ma = findeUnterschrift(doc, "schluss_mitarbeiter", null);
   const [geoeffnetAm] = useState(() => Date.now());
-  const jetzt = new Date(doc.abgeschlossenAt ?? geoeffnetAm);
+  // Datum der Abnahme: von Hand angepasst (abnahmeAm, wird beim Abschluss übernommen), sonst Zeitpunkt des Abschlusses.
+  const jetzt = new Date(doc.abgeschlossenAt ?? doc.abnahmeAm ?? geoeffnetAm);
+  const maxEingabe = alsDatumZeitEingabe(new Date(geoeffnetAm + 24 * 3600 * 1000));
   // Kunde / Abnehmer: aus der Kommission übernommen (doc.kunde), bleibt editierbar.
   const abnehmerName = (doc.abnehmerName ?? "").trim() || doc.kunde;
-  const letzterKunde = kunde?.name ?? [...doc.unterschriften].reverse().find((u) => u.rolle === "Kunde" && u.bezug.startsWith("schluss"))?.name ?? abnehmerName;
+  // 1.26.3: Vorschlag für die Kunden-Unterschrift ist der Name aus den Kopfdaten (Kunde / Abnehmer), nicht ein früherer Unterzeichner.
+  const letzterKunde = abnehmerName.trim() || kunde?.name || [...doc.unterschriften].reverse().find((u) => u.rolle === "Kunde" && u.bezug.startsWith("schluss"))?.name || "";
+  /** Zeitpunkt einer vorhandenen Unterschrift anpassen (nur gültige Eingaben). */
+  const sigZeit = (bezug: "schluss_kunde" | "schluss_mitarbeiter", wert: string) => {
+    const iso = ausDatumZeitEingabe(wert);
+    if (iso) onAendere((d) => setzeUnterschriftZeit(d, bezug, null, iso));
+  };
 
   function teilnehmerHinzu(name: string, rolle: string, email: string) {
     const n = name.trim();
@@ -133,10 +142,27 @@ export function AbschlussView({
             <span className="aus-label">Ort <span className="aus-req">*</span></span>
             <EntprelltInput className="aus-input" disabled={gesperrt} wert={doc.ort} onWert={(v) => onAendere((d) => ({ ...d, ort: v }))} />
           </label>
-          <div className="aus-field">
-            <span className="aus-label">Datum / Uhrzeit</span>
-            <div className="abn-readonly">{jetzt.toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })}</div>
-          </div>
+          {gesperrt ? (
+            <div className="aus-field">
+              <span className="aus-label">Datum / Uhrzeit</span>
+              <div className="abn-readonly">{jetzt.toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })}</div>
+            </div>
+          ) : (
+            <label className="aus-field">
+              <span className="aus-label">Datum / Uhrzeit der Abnahme</span>
+              <input
+                className="aus-input"
+                type="datetime-local"
+                max={maxEingabe}
+                value={alsDatumZeitEingabe(jetzt)}
+                onChange={(e) => {
+                  const iso = ausDatumZeitEingabe(e.target.value);
+                  onAendere((d) => ({ ...d, abnahmeAm: iso }));
+                }}
+              />
+              <span className="aus-muted abn-hinweis-klein">{doc.abnahmeAm ? "Angepasst – gilt für PDF, Mail und Listen." : "Ohne Änderung gilt der Zeitpunkt des Abschlusses."}</span>
+            </label>
+          )}
           <div className="aus-field">
             <span className="aus-label">Durchführender Mitarbeiter</span>
             <select
@@ -288,12 +314,20 @@ export function AbschlussView({
         <h3 className="aus-card-title">Unterschriften</h3>
         <div className="abn-sig-zeile">
           <strong>Kunde / Abnehmer</strong>
-          {kunde ? <span className="abn-sig-ok"><BlobImg id={kunde.id} alt="Unterschrift Kunde" className="abn-sig-img" /> {kunde.name}</span> : <span className="aus-muted">fehlt</span>}
+          {kunde ? <span className="abn-sig-ok"><BlobImg id={kunde.id} alt="Unterschrift Kunde" className="abn-sig-img" /> {kunde.name}</span> : <span className="aus-muted">fehlt{letzterKunde ? ` · ${letzterKunde}` : ""}</span>}
+          {kunde && !gesperrt && (
+            <input className="aus-input abn-sig-zeit" type="datetime-local" aria-label="Datum der Unterschrift Kunde / Abnehmer" max={maxEingabe}
+              value={alsDatumZeitEingabe(kunde.zeitpunkt)} onChange={(e) => sigZeit("schluss_kunde", e.target.value)} />
+          )}
           {!gesperrt && <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onSign("schluss_kunde", "Unterschrift Kunde / Abnehmer", "Kunde", letzterKunde)}>{kunde ? "Neu" : "Unterschreiben"}</button>}
         </div>
         <div className="abn-sig-zeile">
           <strong>Mitarbeiter</strong>
-          {ma ? <span className="abn-sig-ok"><BlobImg id={ma.id} alt="Unterschrift Mitarbeiter" className="abn-sig-img" /> {ma.name}</span> : <span className="aus-muted">fehlt</span>}
+          {ma ? <span className="abn-sig-ok"><BlobImg id={ma.id} alt="Unterschrift Mitarbeiter" className="abn-sig-img" /> {ma.name}</span> : <span className="aus-muted">fehlt{doc.mitarbeiterName ? ` · ${doc.mitarbeiterName}` : ""}</span>}
+          {ma && !gesperrt && (
+            <input className="aus-input abn-sig-zeit" type="datetime-local" aria-label="Datum der Unterschrift Mitarbeiter" max={maxEingabe}
+              value={alsDatumZeitEingabe(ma.zeitpunkt)} onChange={(e) => sigZeit("schluss_mitarbeiter", e.target.value)} />
+          )}
           {!gesperrt && <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onSign("schluss_mitarbeiter", `Unterschrift Mitarbeiter`, "Mitarbeiter", doc.mitarbeiterName)}>{ma ? "Neu" : "Unterschreiben"}</button>}
         </div>
       </div>

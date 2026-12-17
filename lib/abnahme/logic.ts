@@ -225,6 +225,13 @@ export function findeUnterschrift(doc: ProtokollDoc, bezug: Bezug, bezugId: stri
   return doc.unterschriften.find((u) => u.bezug === bezug && (u.bezugId ?? null) === (bezugId ?? null));
 }
 
+/** Ändert nur den Zeitpunkt einer vorhandenen Unterschrift (1.26.3: Datum anpassen); ohne Unterschrift unverändert. */
+export function setzeUnterschriftZeit(doc: ProtokollDoc, bezug: Bezug, bezugId: string | null, zeitpunkt: string): ProtokollDoc {
+  const u = findeUnterschrift(doc, bezug, bezugId);
+  if (!u) return doc;
+  return { ...doc, unterschriften: doc.unterschriften.map((x) => (x.id === u.id ? { ...x, zeitpunkt } : x)) };
+}
+
 /** Ersetzt die Unterschrift gleichen Bezugs; liefert die ID der ersetzten (zum Löschen des Bildes). */
 export function setzeUnterschrift(
   doc: ProtokollDoc,

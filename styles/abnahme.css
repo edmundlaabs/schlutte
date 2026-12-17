@@ -895,3 +895,15 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
 /* Import 1.16.0: erkanntes Format */
 .abn-erkannt { margin-top: 12px; }
 .abn-erkannt p { margin: 4px 0; }
+
+/* 1.26.3: Datum der Unterschrift anpassen (neben dem Unterschriftsbild) */
+.abn-sig-zeile .abn-sig-zeit { width: auto; max-width: 240px; min-height: var(--abn-touch, 44px); }
+.abn-regie-sig-datum { display: inline-flex; align-items: center; gap: 8px; }
+.abn-regie-sig-datum .aus-input { width: auto; min-height: var(--abn-touch, 44px); }
+/* 1.26.3: Datum „behoben“ wählen/ändern */
+.abn-beh-datum { width: auto; max-width: 200px; min-height: var(--abn-touch, 44px); }
+.abn-beh-behoben-am { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+@media print {
+  .abn-nicht-druck { display: none !important; }
+  .abn-beh-behoben-am .abn-nur-druck { display: inline; font-weight: 400; margin: 0; }
+}

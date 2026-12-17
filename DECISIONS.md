@@ -529,6 +529,18 @@ Gemeldet von Tobi (Android-Tablet): In der Begehung ging nur „Foto aufnehmen�
 - **`capture` erzwingt auf Android die Kamera.** Foto-Eingaben immer mit zusätzlicher Ordnerauswahl (zweites Feld ohne `capture`); nie ein Feld für beides. Foto-Eingaben deshalb immer auch auf Android (Chrome) prüfen, nicht nur auf dem iPad.
 - **Screenshots ohne Playwright-Paket:** Der Chromium aus `~/Library/Caches/ms-playwright` lässt sich über CDP mit Node-Bordmitteln (`fetch` + `WebSocket`) steuern. `--screenshot` mit `--virtual-time-budget` blieb leer, weil IndexedDB unter virtueller Zeit nicht auflöst.
 
+## 2026-12-17 – Abnahme: Name aus den Kopfdaten bei der Unterschrift, Datum anpassbar (1.26.3)
+
+- **Name:** Vorschlag beim Unterschreiben = Name aus den Kopfdaten (Protokoll: „Kunde / Abnehmer“, Rückfall „Kunde“; Regie: Auftraggeber `name`), nicht mehr ein früherer Unterzeichner. PDF (Protokoll und Regie) druckt den Namen unter der Linie auch ohne Unterschrift (Protokoll: „Name · fehlt“).
+- **Abnahme-Datum ohne neue Spalte:** Viele Stellen lesen `abgeschlossen_at` als „das Datum“ (Listen, Mail, Dateinamen, Archiv, /p/). Statt einer neuen Spalte liegt das angepasste Datum bis zum Abschluss nur im Gerätedokument (`abnahmeAm`, nicht synchronisiert, im Abgleich vom Gerät übernommen) und wird beim Abschließen zu `abgeschlossenAt`. So stimmt es überall ohne Migration. Nach dem Abschluss bleibt das Protokoll gesperrt (Datum dann nur über Nachtrag).
+- **Unterschriften:** `setzeUnterschriftZeit` ändert nur `zeitpunkt` (Spalte gibt es, Sync wie bisher). Regie: `anerkanntAt` bis zum Abschluss im Gerätedokument (Server speichert Entwürfe weiter mit `anerkannt_at = null`), beim Abschluss übernommen.
+- **„Behoben am“:** Server-Aktionen prüfen das Datum (`datumPlausibel`: ab 2020, höchstens ein Tag in der Zukunft); nachträgliche Änderung nur bei behobenen Punkten. Date-Felder speichern 12:00 Ortszeit bzw. behalten die alte Uhrzeit, damit der Tag in keiner Zeitzone kippt (`lib/abnahme/datum-eingabe.ts`).
+
+### Lessons 1.26.3
+
+- **„Datum“ hat in der Abnahme eine Quelle:** Vor einer neuen Datumsspalte prüfen, wer `abgeschlossen_at` liest – den bestehenden Zeitstempel zu setzen ist oft die kleinere und vollständigere Änderung.
+- **Beim Prüfen im Browser keine IndexedDB „ins Blaue“ öffnen:** `indexedDB.open(name)` legt eine leere Datenbank an, wenn der Name falsch ist (die App nutzt `schlutte-abnahme`). Erst `indexedDB.databases()` lesen.
+
 ### Lessons 1.23.0
 
 - **Keine docx-Werkzeuge auf dem Rechner** (pandoc, mammoth fehlen): Word-Text mit einem kleinen Python-Skript (zipfile + XML, nur Standardbibliothek) auslesen, nicht nachinstallieren.
