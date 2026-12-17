@@ -25,7 +25,7 @@ import { SyncBadge, useAutoSync } from "./SyncBadge";
 import { AbschlussView } from "./AbschlussView";
 import { WunschListe } from "./WunschListe";
 import { PositionDialog } from "./PositionDialog";
-import { KameraOverlay } from "./KameraOverlay";
+import { OrdnerSymbol, ORDNER_LABEL, useFotoEingabe } from "./useFotoEingabe";
 
 /** `mangelId`: bestimmten Mangel bearbeiten bzw. (neue ID) einen weiteren Mangel am selben Punkt anlegen. */
 type MangelCtx = { ref: ItemRef; titel: string; art: MangelArt; mangelId?: string };
@@ -176,16 +176,19 @@ export function Protokollansicht({ id }: { id: string }) {
   async function objektFotosHinzu(positionId: string, dateien: File[], pruefpunktId: string | null = null) {
     if (!doc) return;
     setHinweis("");
-    try {
-      for (const datei of dateien) {
+    // Je Datei einzeln (Kamera wie Ordner): ein Foto, das sich nicht öffnen lässt, hält die übrigen nicht auf.
+    const fehler: string[] = [];
+    for (const datei of dateien) {
+      try {
         const k = await verarbeiteFoto(datei);
         const fid = crypto.randomUUID();
         await speichereFotoBlobs(doc.id, fid, k);
         aendere((d) => fuegeObjektFotoHinzu(d, positionId, { id: fid, breite: k.breite, hoehe: k.hoehe }, pruefpunktId));
+      } catch (e) {
+        fehler.push(e instanceof Error ? e.message : "Das Foto konnte nicht gespeichert werden.");
       }
-    } catch (e) {
-      setHinweis(e instanceof Error ? e.message : "Das Foto konnte nicht gespeichert werden.");
     }
+    if (fehler.length) setHinweis(fehler.join(" "));
   }
   function objektFotoWeg(fotoId: string) {
     void loescheBlob(fotoId);
@@ -899,34 +902,25 @@ function RaumSeite({
   );
 }
 
+/**
+ * Kamera-Knopf (52 px, klein 48 px) mit angesetztem Ordner-Knopf (44 px breit): Kamera bleibt ein Tipp, „Aus Ordner wählen“
+ * öffnet Galerie/Dateien (ohne `capture`, sonst erzwingt Android die Kamera). Beide Wege liefern dieselben Dateien.
+ */
 function FotoKnopf({ farbe, onDateien, klein, label = "Foto aufnehmen" }: { farbe: "ok" | "pflicht" | "neutral"; onDateien: (d: File[]) => void; klein?: boolean; label?: string }) {
-  const [kamera, setKamera] = useState(false);
-  const fallback = useRef<HTMLInputElement>(null);
+  const f = useFotoEingabe(onDateien);
+  // „Foto aufnehmen“ → „Foto aus Ordner wählen“, „Foto zu „X“ aufnehmen“ → „Foto zu „X“ aus Ordner wählen“.
+  const ordnerLabel = /aufnehmen$/.test(label) ? label.replace(/aufnehmen$/, "aus Ordner wählen") : `${label}: ${ORDNER_LABEL}`;
   return (
-    <span className={`abn-cam is-${farbe}${klein ? " is-klein" : ""}`}>
-      <button type="button" className="abn-cam-knopf" aria-label={label} title={label} onClick={() => setKamera(true)}>
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></svg>
+    <span className={`abn-cam-gruppe${klein ? " is-klein" : ""}`}>
+      <span className={`abn-cam is-${farbe}${klein ? " is-klein" : ""}`}>
+        <button type="button" className="abn-cam-knopf" aria-label={label} title={label} onClick={f.kamera}>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></svg>
+        </button>
+      </span>
+      <button type="button" className="abn-ordner-knopf" aria-label={ordnerLabel} title={ordnerLabel} onClick={f.ordner}>
+        <OrdnerSymbol groesse={klein ? 18 : 20} />
       </button>
-      <input
-        ref={fallback}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        multiple
-        hidden
-        onChange={(e) => {
-          const dateien = Array.from(e.target.files ?? []);
-          e.target.value = "";
-          if (dateien.length) onDateien(dateien);
-        }}
-      />
-      {kamera && (
-        <KameraOverlay
-          onFertig={(d) => { setKamera(false); onDateien(d); }}
-          onAbbrechen={() => setKamera(false)}
-          onFallback={() => { setKamera(false); fallback.current?.click(); }}
-        />
-      )}
+      {f.eingaben}
     </span>
   );
 }

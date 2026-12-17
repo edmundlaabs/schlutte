@@ -10,6 +10,8 @@ import {
 } from "@/lib/abnahme/behebung";
 import { speicherZustand } from "@/lib/abnahme/speicher-zustand";
 import { erzeugeFotoVarianten, type FotoVarianten } from "@/lib/abnahme/offline/images";
+import { fotoFehlerAnzeige } from "@/lib/abnahme/foto-eingabe";
+import { OrdnerSymbol, ORDNER_LABEL, useFotoEingabe } from "./begehung/useFotoEingabe";
 import { createClient } from "@/lib/supabase/client";
 import { EntprelltInput } from "./EntprelltFeld";
 import { BehebungGalerie } from "./BehebungGalerie";
@@ -97,28 +99,35 @@ function BehobenDialog({ zeile, mitarbeiter, meId, online, onAbbrechen, onFertig
     return () => document.removeEventListener("keydown", onKey);
   }, [onAbbrechen]);
 
-  async function hinzufuegen(liste: FileList | null) {
-    if (!liste?.length) return;
+  /** Kamera und Ordner: dieselbe Verarbeitung, je Datei einzeln (ein unlesbares Foto hält die übrigen nicht auf). */
+  async function hinzufuegen(dateien: File[]) {
+    if (!dateien.length) return;
     setLaeuft(true);
     setFehler("");
-    const dateien = Array.from(liste);
     const v = starteVorgang(dateien.length === 1 ? "Foto wird vorbereitet" : `${dateien.length} Fotos werden vorbereitet`, { dauerMs: 1500 * dateien.length });
+    const neu: NeuesFoto[] = [];
+    const fehlerListe: string[] = [];
     try {
-      const neu: NeuesFoto[] = [];
       for (const [i, f] of dateien.entries()) {
         v.anteil(i, dateien.length, `Foto ${i + 1} von ${dateien.length}`);
-        const varianten = await erzeugeFotoVarianten(f);
-        neu.push({ id: crypto.randomUUID(), varianten, url: URL.createObjectURL(varianten.thumb) });
+        try {
+          const varianten = await erzeugeFotoVarianten(f);
+          neu.push({ id: crypto.randomUUID(), varianten, url: URL.createObjectURL(varianten.thumb) });
+        } catch (e) {
+          fehlerListe.push(fotoFehlerAnzeige(e));
+        }
       }
-      setFotos((a) => [...a, ...neu]);
-      v.fertig();
-    } catch (e) {
-      v.fehler();
-      setFehler(e instanceof Error ? e.message : "Foto konnte nicht gelesen werden.");
+      if (neu.length) setFotos((a) => [...a, ...neu]);
+      if (fehlerListe.length) {
+        v.fehler();
+        setFehler(fehlerListe.join(" "));
+      } else v.fertig();
     } finally {
       setLaeuft(false);
     }
   }
+  // Kamera wie bisher direkt über das System (keine eigene Kameraansicht), dazu „Aus Ordner wählen“.
+  const eingabe = useFotoEingabe((d) => void hinzufuegen(d), { overlay: false });
 
   function entfernen(id: string) {
     setFotos((a) => a.filter((f) => {
@@ -137,11 +146,16 @@ function BehobenDialog({ zeile, mitarbeiter, meId, online, onAbbrechen, onFertig
 
         <div className="aus-field">
           <span className="aus-label">Nachher-Foto (Pflicht, mehrere möglich)</span>
-          <label className="aus-btn aus-btn-secondary abn-beh-kamera">
-            {laeuft ? "Foto wird vorbereitet …" : fotos.length ? "Weiteres Foto aufnehmen" : "Foto aufnehmen"}
-            <input type="file" accept="image/*" capture="environment" multiple hidden disabled={laeuft}
-              onChange={(e) => { void hinzufuegen(e.target.files); e.target.value = ""; }} />
-          </label>
+          <div className="abn-beh-foto-wege">
+            <button type="button" className="aus-btn aus-btn-secondary abn-beh-kamera" disabled={laeuft} onClick={eingabe.kamera}>
+              {laeuft ? "Foto wird vorbereitet …" : fotos.length ? "Weiteres Foto aufnehmen" : "Foto aufnehmen"}
+            </button>
+            <button type="button" className="aus-btn aus-btn-secondary abn-beh-ordner" disabled={laeuft} onClick={eingabe.ordner}>
+              <OrdnerSymbol groesse={18} />
+              {ORDNER_LABEL}
+            </button>
+            {eingabe.eingaben}
+          </div>
           {fotos.length > 0 && (
             <ul className="abn-beh-neu">
               {fotos.map((f, i) => (

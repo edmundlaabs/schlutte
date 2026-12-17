@@ -515,6 +515,20 @@ Auftrag: digitale Visitenkarten je Brand (höllental, Grabner Design, grabner pr
 - **Zwischenstand** im Gerät (`localStorage`, Schlüssel je Mitarbeiter), nur Komfort; maßgeblich sind die Bestätigungen in der Datenbank. Nach bestätigten Regeln startet `/willkommen` direkt bei der Schlutte-Einführung.
 - Anleitung zum Pflegen: `docs/ONBOARDING.md`.
 
+## 2026-12-17 – Abnahme: Fotos auch aus Galerie/Ordner (1.26.1)
+
+Gemeldet von Tobi (Android-Tablet): In der Begehung ging nur „Foto aufnehmen“, keine Galerie. Ursache: alle Foto-Felder der Abnahme hatten `capture="environment"` – Android/Chrome öffnet damit sofort die Kamera, ohne Auswahl.
+
+- **Ein Baustein für alle Foto-Stellen:** `components/abnahme/begehung/useFotoEingabe.tsx` (Kamera-Ansicht, Kamera-Fallback mit `capture`, „Aus Ordner wählen“ ohne `capture`) mit den Attributen aus `lib/abnahme/foto-eingabe.ts`. Genutzt von `MangelDialog`, `FotoKnopf` (Protokollansicht), `FotoAuswahl` (Nachträge) und `BehebungListe` (dort ohne eigene Kameraansicht, wie bisher). Die Verarbeitung (1600 px, Vorschau, Original, IndexedDB, Sync bzw. Upload in der Behebung) bleibt beim Aufrufer und ist für beide Wege dieselbe.
+- **FotoKnopf:** schmaler Ordner-Knopf (44 px) direkt an der Kamera (52/48 px) statt Auswahl „Kamera / Ordner“ beim Tippen – die Kamera bleibt der häufige Weg mit einem Tipp.
+- **Nicht lesbare Fotos:** `erzeugeFotoVarianten` versucht nach `createImageBitmap` noch `<img>`; scheitert beides, kommt `FotoLesenFehler` mit verständlichem Text (HEIC, zu groß, kein Foto). Mehrfachauswahl wird je Datei verarbeitet: ein kaputtes Foto hält die anderen nicht auf.
+- Test `lib/abnahme/foto-eingabe.test.ts`: Ordner-Feld ohne `capture`, Kamera-Fallback mit `capture="environment"`, keine Abnahme-Komponente setzt `capture` selbst.
+
+### Lessons 1.26.1
+
+- **`capture` erzwingt auf Android die Kamera.** Foto-Eingaben immer mit zusätzlicher Ordnerauswahl (zweites Feld ohne `capture`); nie ein Feld für beides. Foto-Eingaben deshalb immer auch auf Android (Chrome) prüfen, nicht nur auf dem iPad.
+- **Screenshots ohne Playwright-Paket:** Der Chromium aus `~/Library/Caches/ms-playwright` lässt sich über CDP mit Node-Bordmitteln (`fetch` + `WebSocket`) steuern. `--screenshot` mit `--virtual-time-budget` blieb leer, weil IndexedDB unter virtueller Zeit nicht auflöst.
+
 ### Lessons 1.23.0
 
 - **Keine docx-Werkzeuge auf dem Rechner** (pandoc, mammoth fehlen): Word-Text mit einem kleinen Python-Skript (zipfile + XML, nur Standardbibliothek) auslesen, nicht nachinstallieren.
