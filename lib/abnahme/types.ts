@@ -172,6 +172,11 @@ export type ProtokollDoc = {
   kundenwuensche?: Kundenwunsch[];
   /** Seit 1.13.0, nur auf dem Gerät: höchste NT-Nummer des Zählschlüssels beim letzten Laden/Sync (vorläufige Nummern offline). */
   ntHoechste?: number;
+  /**
+   * Seit 1.26.3, nur auf dem Gerät: von Hand angepasstes Datum der Abnahme (Abschluss-Seite). Wird beim Abschließen zu
+   * `abgeschlossenAt`, damit Listen, PDF, Mail und Dateinamen überall dasselbe Datum zeigen. Leer = Zeitpunkt des Abschlusses.
+   */
+  abnahmeAm?: string | null;
   /** Name des Kunden / Abnehmers (Abschluss); leer = Kunde aus dem Kopf. */
   abnehmerName?: string;
   pflegeanleitung?: boolean;

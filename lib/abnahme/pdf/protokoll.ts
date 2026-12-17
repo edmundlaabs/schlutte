@@ -69,7 +69,7 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     if (b) await meldePdf(opt, 5 + (80 * Math.min(bildCache.size, bilderGesamt)) / bilderGesamt, `Bild ${Math.min(bildCache.size, bilderGesamt)} von ${opt.bilder.size} eingefügt`);
     return img;
   }
-  const datumDok = doc.abgeschlossenAt ?? doc.beginnAt;
+  const datumDok = doc.abgeschlossenAt ?? doc.abnahmeAm ?? doc.beginnAt;
   const onlineLink = doc.publicToken ? publicUrl(doc.publicToken, opt.basisUrl) : null;
   const qrBild = onlineLink && opt.qrPng ? await pdf.embedPng(opt.qrPng).catch(() => null) : null;
   /** Klickbarer Link (Annotation) über dem Rechteck (x, y unten links, Breite, Höhe). */
@@ -211,7 +211,8 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     }
     return 13;
   }
-  async function unterschrift(u: Unterschrift | undefined, x: number, w: number, titel: string) {
+  /** `name`: steht unter der Linie auch ohne Unterschrift (1.26.3, Name aus den Kopfdaten). */
+  async function unterschrift(u: Unterschrift | undefined, x: number, w: number, titel: string, name = "") {
     s.platz(64);
     const img = u ? await bild(u.id) : null;
     if (img) {
@@ -220,7 +221,7 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     }
     s.page.drawLine({ start: { x, y: s.y - 42 }, end: { x: x + w, y: s.y - 42 }, thickness: 0.75, color: ink });
     s.page.drawText(titel.toUpperCase(), { x, y: s.y - 52, font: f.medium, size: 6.8, color: ink });
-    const unten = u ? `${u.name} · ${formatDatumZeit(u.zeitpunkt, doc.sprache)}` : L.nein;
+    const unten = u ? `${u.name} · ${formatDatumZeit(u.zeitpunkt, doc.sprache)}` : name.trim() ? `${name.trim()} · ${L.nein}` : L.nein;
     s.page.drawText(kuerzen(unten, f.regular, 8, w), { x, y: s.y - 62, font: f.regular, size: 8, color: u ? muted : red });
   }
   /** Fotos zu einem Mangel in kompakten Dreierreihen (im Raumteil unter dem Mangel). */
@@ -540,14 +541,14 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     }
     text(RX, L.ort_datum, f.regular, 8.5, muted);
     s.nachUnten(12);
-    zeilen(`${doc.ort}, ${formatDatumZeit(doc.abgeschlossenAt, doc.sprache)}`, f.regular, 9.5, ink, RX, RW);
+    zeilen(`${doc.ort}, ${formatDatumZeit(doc.abgeschlossenAt ?? doc.abnahmeAm ?? null, doc.sprache)}`, f.regular, 9.5, ink, RX, RW);
     s.nachUnten(12);
     const w = (RW - 20) / 2;
     s.platz(72);
     const y0 = s.y;
-    await unterschrift(findeUnterschrift(doc, "schluss_kunde", null), RX, w, L.kundeRolle);
+    await unterschrift(findeUnterschrift(doc, "schluss_kunde", null), RX, w, L.kundeRolle, (doc.abnehmerName ?? "").trim() || doc.kunde);
     s.y = y0;
-    await unterschrift(findeUnterschrift(doc, "schluss_mitarbeiter", null), RX + w + 20, w, L.mitarbeiterRolle);
+    await unterschrift(findeUnterschrift(doc, "schluss_mitarbeiter", null), RX + w + 20, w, L.mitarbeiterRolle, doc.mitarbeiterName);
     s.nachUnten(70);
   });
 

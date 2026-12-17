@@ -1,6 +1,7 @@
 "use server";
 
 import { behebenFehlt, istBehebungFotoPfad } from "@/lib/abnahme/behebung";
+import { datumPlausibel } from "@/lib/abnahme/datum-eingabe";
 import { revalidatePath } from "next/cache";
 import { requireAppAccess } from "@/lib/auth/app-access";
 import { createCommission } from "@/lib/data/commissions";
@@ -493,11 +494,21 @@ export async function pdfNeuErsetztAction(
 export async function aendereBehebungAction(
   protokollId: string,
   punktKey: string,
-  patch: { verantwortlich?: "intern" | "extern" | null; firma?: string; behoben?: boolean }
+  patch: { verantwortlich?: "intern" | "extern" | null; firma?: string; behoben?: boolean; behobenAt?: string }
 ): Promise<AbnahmeResult> {
   try {
     const ctx = await requireAppAccess("abnahme");
     const supabase = await createClient();
+    if (patch.behobenAt !== undefined) {
+      // 1.26.3: Datum „behoben“ nachträglich anpassen – nur bei Punkten, die schon behoben sind.
+      if (!datumPlausibel(patch.behobenAt)) return { ok: false, error: "Bitte ein gültiges Datum wählen (nicht in der Zukunft)." };
+      const r = await supabase.from("abnahme_behebung").update({ behoben_at: patch.behobenAt })
+        .eq("protokoll_id", protokollId).eq("punkt_key", punktKey).not("behoben_at", "is", null).select("id");
+      if (r.error) return { ok: false, error: r.error.message };
+      if (!r.data?.length) return { ok: false, error: "Der Punkt ist nicht (mehr) als behoben markiert." };
+      revalidatePath(`/abnahme/protokoll/${protokollId}/behebung`);
+      return { ok: true, data: undefined };
+    }
     const upd: Record<string, unknown> = {};
     if (patch.verantwortlich !== undefined) {
       const v = patch.verantwortlich === "intern" || patch.verantwortlich === "extern" ? patch.verantwortlich : null;
@@ -541,12 +552,14 @@ export type NachherFotoEingabe = { id: string; path: string; pathThumb: string |
 export async function behebeMitFotosAction(
   protokollId: string,
   punktKey: string,
-  eingabe: { behobenVon: string; fotos: NachherFotoEingabe[] }
+  eingabe: { behobenVon: string; fotos: NachherFotoEingabe[]; behobenAt?: string }
 ): Promise<AbnahmeResult> {
   try {
     const ctx = await requireAppAccess("abnahme");
     const grund = behebenFehlt(eingabe);
     if (grund) return { ok: false, error: grund };
+    // 1.26.3: Datum „behoben“ wählbar (Standard heute); nicht in der Zukunft.
+    if (eingabe.behobenAt !== undefined && !datumPlausibel(eingabe.behobenAt)) return { ok: false, error: "Bitte ein gültiges Datum wählen (nicht in der Zukunft)." };
     for (const f of eingabe.fotos) {
       if (!/^[0-9a-f-]{36}$/i.test(f.id) || !f.path || ![f.path, f.pathThumb, f.pathOriginal].every((x) => istBehebungFotoPfad(protokollId, f.id, x))) {
         return { ok: false, error: "Ungültiger Speicherort eines Fotos." };
@@ -565,7 +578,7 @@ export async function behebeMitFotosAction(
       { onConflict: "id", ignoreDuplicates: true }
     );
     if (ins.error) return { ok: false, error: /abnahme_behebung_fotos/.test(ins.error.message) ? "Nachher-Fotos können noch nicht gespeichert werden (Datenbank-Update 1.12.0 fehlt)." : ins.error.message };
-    const r = await supabase.from("abnahme_behebung").update({ behoben_at: new Date().toISOString(), behoben_von: eingabe.behobenVon }).eq("id", behebungId);
+    const r = await supabase.from("abnahme_behebung").update({ behoben_at: eingabe.behobenAt ?? new Date().toISOString(), behoben_von: eingabe.behobenVon }).eq("id", behebungId);
     if (r.error) return { ok: false, error: r.error.message };
     revalidatePath(`/abnahme/protokoll/${protokollId}/behebung`);
     revalidatePath("/abnahme");

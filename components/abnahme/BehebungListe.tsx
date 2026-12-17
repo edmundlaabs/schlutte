@@ -11,6 +11,7 @@ import {
 import { speicherZustand } from "@/lib/abnahme/speicher-zustand";
 import { erzeugeFotoVarianten, type FotoVarianten } from "@/lib/abnahme/offline/images";
 import { fotoFehlerAnzeige } from "@/lib/abnahme/foto-eingabe";
+import { alsDatumEingabe, ausDatumEingabe, datumPlausibel } from "@/lib/abnahme/datum-eingabe";
 import { OrdnerSymbol, ORDNER_LABEL, useFotoEingabe } from "./begehung/useFotoEingabe";
 import { createClient } from "@/lib/supabase/client";
 import { EntprelltInput } from "./EntprelltFeld";
@@ -86,9 +87,11 @@ function Galerie({ titel, fotos, beschriftung }: { titel: string; fotos: Ansicht
 /** Dialog „behoben“: Nachher-Foto(s) und „Behoben von“ sind Pflicht; nur online. */
 function BehobenDialog({ zeile, mitarbeiter, meId, online, onAbbrechen, onFertig }: {
   zeile: BehebungZeile; mitarbeiter: Mitarbeiter[]; meId: string | null; online: boolean;
-  onAbbrechen: () => void; onFertig: (behobenVon: string, fotos: NeuesFoto[]) => void;
+  onAbbrechen: () => void; onFertig: (behobenVon: string, fotos: NeuesFoto[], behobenAt: string) => void;
 }) {
   const [fotos, setFotos] = useState<NeuesFoto[]>([]);
+  const [heute] = useState(() => alsDatumEingabe(new Date()));
+  const [am, setAm] = useState(heute);
   const [von, setVon] = useState(meId && mitarbeiter.some((m) => m.id === meId) ? meId : "");
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState("");
@@ -136,7 +139,8 @@ function BehobenDialog({ zeile, mitarbeiter, meId, online, onAbbrechen, onFertig
     }));
   }
 
-  const grund = behebenFehlt({ behobenVon: von, fotos });
+  const amIso = ausDatumEingabe(am);
+  const grund = behebenFehlt({ behobenVon: von, fotos }) ?? (amIso && datumPlausibel(amIso) ? null : "Bitte ein gültiges Datum wählen (nicht in der Zukunft).");
   return (
     <div className="abn-modal" role="dialog" aria-modal="true" aria-labelledby="abn-beh-dialog-titel" onMouseDown={(e) => e.target === e.currentTarget && onAbbrechen()}>
       <div className="abn-modal-card">
@@ -169,6 +173,11 @@ function BehobenDialog({ zeile, mitarbeiter, meId, online, onAbbrechen, onFertig
         </div>
 
         <label className="aus-field">
+          <span className="aus-label">Behoben am</span>
+          <input className="aus-input abn-beh-datum" type="date" max={heute} value={am} onChange={(e) => setAm(e.target.value)} />
+        </label>
+
+        <label className="aus-field">
           <span className="aus-label">Behoben von (Pflicht)</span>
           <select className="aus-select" value={von} onChange={(e) => setVon(e.target.value)}>
             <option value="">Bitte wählen</option>
@@ -180,7 +189,7 @@ function BehobenDialog({ zeile, mitarbeiter, meId, online, onAbbrechen, onFertig
         <div className="aus-actions abn-modal-actions">
           <button type="button" className="aus-btn aus-btn-secondary" onClick={onAbbrechen}>Abbrechen</button>
           <button type="button" className="aus-btn aus-btn-primary" disabled={Boolean(grund) || laeuft || !online} title={grund ?? undefined}
-            onClick={() => onFertig(von, fotos)}>
+            onClick={() => amIso && onFertig(von, fotos, amIso)}>
             Behoben speichern
           </button>
         </div>
@@ -240,10 +249,10 @@ export function BehebungListe({ protokollId, kopf, zeilen: start, mitarbeiter, m
       async () => alsErgebnis(await aendereBehebungAction(protokollId, p.punktKey, patch)));
   }
 
-  function behoben(p: BehebungZeile, behobenVon: string, fotos: NeuesFoto[]) {
+  function behoben(p: BehebungZeile, behobenVon: string, fotos: NeuesFoto[], behobenAt: string) {
     setDialog(null);
     setze(p.punktKey, {
-      behobenAt: new Date().toISOString(), behobenVon, behobenVonName: mitarbeiter.find((m) => m.id === behobenVon)?.name ?? "",
+      behobenAt, behobenVon, behobenVonName: mitarbeiter.find((m) => m.id === behobenVon)?.name ?? "",
       nachher: fotos.map((f) => ({ id: f.id, vorschau: f.url, original: f.url, breite: f.varianten.pdf.breite, hoehe: f.varianten.pdf.hoehe })),
     });
     void einreihen(`${p.punktKey}|behoben`, `${p.titel}: behoben`, async () => {
@@ -255,7 +264,7 @@ export function BehebungListe({ protokollId, kopf, zeilen: start, mitarbeiter, m
           eingaben.push({ id: f.id, ...(await ladeHoch(protokollId, f)) });
         }
         v.melde(90, "Wird gespeichert");
-        const r = alsErgebnis(await behebeMitFotosAction(protokollId, p.punktKey, { behobenVon, fotos: eingaben }));
+        const r = alsErgebnis(await behebeMitFotosAction(protokollId, p.punktKey, { behobenVon, fotos: eingaben, behobenAt }));
         if (r.ok) v.fertig();
         else v.fehler();
         return r;
@@ -264,6 +273,15 @@ export function BehebungListe({ protokollId, kopf, zeilen: start, mitarbeiter, m
         throw e;
       }
     });
+  }
+
+  /** Datum „behoben“ nachträglich ändern (Uhrzeit bleibt, nur der Tag wechselt). */
+  function behobenAm(p: BehebungZeile, wert: string) {
+    const iso = ausDatumEingabe(wert, p.behobenAt);
+    if (!iso || !datumPlausibel(iso)) return;
+    setze(p.punktKey, { behobenAt: iso });
+    void einreihen(`${p.punktKey}|behobenAm`, `${p.titel}: Datum behoben`,
+      async () => alsErgebnis(await aendereBehebungAction(protokollId, p.punktKey, { behobenAt: iso })));
   }
 
   function zuruecknehmen(p: BehebungZeile) {
@@ -376,7 +394,14 @@ export function BehebungListe({ protokollId, kopf, zeilen: start, mitarbeiter, m
               <dt>Bemerkung</dt><dd className="abn-beh-umbruch">{p.bemerkung || "–"}</dd>
               <dt>Frist</dt><dd>{p.frist || "–"}</dd>
               <dt>Verantwortlich</dt><dd>{p.verantwortlich === "extern" ? `extern${p.firma ? ` · ${p.firma}` : ""}` : p.verantwortlich === "intern" ? "intern (wir)" : "nicht zugeordnet"}</dd>
-              {p.behobenAt && <><dt>Behoben</dt><dd>{datum(p.behobenAt)}{p.behobenVonName && ` von ${p.behobenVonName}`}</dd></>}
+              {p.behobenAt && (
+                <><dt>Behoben</dt><dd className="abn-beh-behoben-am">
+                  <input className="aus-input abn-beh-datum abn-nicht-druck" type="date" aria-label={`Datum behoben: ${p.titel}`} max={alsDatumEingabe(new Date())}
+                    value={alsDatumEingabe(p.behobenAt)} onChange={(e) => behobenAm(p, e.target.value)} />
+                  <span className="abn-nur-druck">{datum(p.behobenAt)}</span>
+                  {p.behobenVonName && ` von ${p.behobenVonName}`}
+                </dd></>
+              )}
             </dl>
             {p.vorher.length + p.nachher.length === 0 ? <p className="aus-muted">Keine Fotos zu diesem Punkt.</p> : (
               <div className="abn-beh-galerien">
@@ -452,7 +477,7 @@ export function BehebungListe({ protokollId, kopf, zeilen: start, mitarbeiter, m
 
       {dialog && (
         <BehobenDialog zeile={dialog} mitarbeiter={mitarbeiter} meId={meId} online={online}
-          onAbbrechen={() => setDialog(null)} onFertig={(von, fotos) => behoben(dialog, von, fotos)} />
+          onAbbrechen={() => setDialog(null)} onFertig={(von, fotos, am) => behoben(dialog, von, fotos, am)} />
       )}
 
       <div className="abn-speicher-wrap">

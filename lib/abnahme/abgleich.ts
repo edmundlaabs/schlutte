@@ -245,6 +245,8 @@ export function fuehreZusammen(basis: ProtokollDoc | null | undefined, lokal: Pr
     abnahmeArt: kopfVon("abnahmeArt").abnahmeArt, kopieInfo: kopfVon("kopieInfo").kopieInfo,
     // Abschlussdaten und das lokal erzeugte PDF gehören zum Tablet-Stand.
     status: lokal.status, abgeschlossenAt: lokal.abgeschlossenAt, pdfPath: lokal.pdfPath ?? server.pdfPath,
+    // Angepasstes Abnahme-Datum liegt nur auf dem Gerät (wird beim Abschluss zu abgeschlossenAt).
+    abnahmeAm: lokal.abnahmeAm,
   };
 
   // Räume

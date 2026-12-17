@@ -23,7 +23,8 @@ export async function schliesseProtokollAb(
   const geschlossen: ProtokollDoc = {
     ...doc,
     status: "abgeschlossen",
-    abgeschlossenAt: jetzt,
+    // 1.26.3: ein von Hand gesetztes Abnahme-Datum wird der Abschluss-Zeitstempel (überall dasselbe Datum).
+    abgeschlossenAt: doc.abnahmeAm ?? jetzt,
     // Art wird beim Abschluss festgeschrieben (Vorauswahl Teilabnahme bei offenen Punkten).
     abnahmeArt: abnahmeArtVon(doc),
     publicToken: doc.publicToken ?? erzeugePublicToken(),

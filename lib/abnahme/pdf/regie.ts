@@ -165,7 +165,9 @@ export async function erzeugeRegiePdf(doc: RegieDoc, opt: PdfOptionen): Promise<
     s.page.drawImage(sig, { x: sx, y: s.y - 10 - sig.height * sc + 8, width: sig.width * sc, height: sig.height * sc });
   }
   s.page.drawLine({ start: { x: sx, y: s.y - 58 }, end: { x: sx + 220, y: s.y - 58 }, thickness: 0.5, color: muted });
-  s.page.drawText(`${L.unterschriftKunde}${doc.unterschriftName ? `: ${doc.unterschriftName}` : ""}`, { x: sx, y: s.y - 69, font: f.regular, size: 8, color: muted });
+  // 1.26.3: Name unter der Linie auch ohne Unterschrift (Auftraggeber aus den Kopfdaten).
+  const sigName = doc.unterschriftName.trim() || doc.name.trim();
+  s.page.drawText(kuerzen(`${L.unterschriftKunde}${sigName ? `: ${sigName}` : ""}`, f.regular, 8, 220), { x: sx, y: s.y - 69, font: f.regular, size: 8, color: muted });
   s.page.drawText(`${L.ausgefuehrtVon}: ${doc.mitarbeiterName}`, { x: M + 520, y: s.y - 10, font: f.regular, size: 9.5, color: ink });
   s.nachUnten(76);
 

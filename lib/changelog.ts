@@ -40,6 +40,25 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.26.3",
+    date: "17.12.2026",
+    news: [
+      "Abnahme: Beim Unterschreiben steht der Name aus den Kopfdaten schon im Feld – auch im PDF unter der Unterschriftslinie.",
+      "Abnahme: Datum anpassbar – Datum der Abnahme, Zeitpunkt der Unterschriften, „behoben am“ in der Mängelliste und „anerkannt, den“ im Regiebericht.",
+    ],
+    changes: [
+      "Abnahmeprotokoll: Vorschlag für die Kunden-Unterschrift ist „Kunde / Abnehmer“ aus den Kopfdaten (nicht mehr ein früherer Unterzeichner). Ohne Unterschrift zeigen Abschluss-Seite und PDF den Namen trotzdem („Sascha Muster · fehlt“), ebenso beim Mitarbeiter.",
+      "Regiebericht: Vorschlag ist der Auftraggeber-Name aus dem Kopf, auch wenn vorher jemand anderes unterschrieben hat; im PDF steht er unter der Linie auch ohne Unterschrift.",
+      "Abschluss: „Datum / Uhrzeit der Abnahme“ ist bis zum Abschluss änderbar und wird beim Abschließen zum Abschluss-Zeitpunkt (gilt für PDF, Mail, Listen, Dateinamen). Zeitpunkt der beiden Unterschriften lässt sich neben dem Bild ändern.",
+      "Mängelliste: „Behoben am“ im Dialog wählbar (Standard heute, nicht in der Zukunft) und bei behobenen Punkten in der aufgeklappten Zeile änderbar.",
+      "Regiebericht: „anerkannt, den“ ist bis zum Abschluss ein Datumsfeld.",
+    ],
+    mail: [
+      { bereich: "Abnahme", text: "Beim Unterschreiben steht der Name aus den Kopfdaten schon im Feld und im PDF unter der Linie – das spart Tipparbeit und der Kunde ist immer richtig benannt." },
+      { bereich: "Abnahme", text: "Das Datum lässt sich jetzt anpassen: Datum der Abnahme, Unterschriften, „behoben am“ und „anerkannt, den“ – praktisch, wenn ein Protokoll erst später erfasst wird." },
+    ],
+  },
+  {
     version: "1.26.2",
     date: "17.12.2026",
     news: [],

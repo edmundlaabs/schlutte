@@ -16,6 +16,7 @@ import { PdfVorschau } from "../PdfVorschau";
 import type { RegieDoc, RegieZeile } from "@/lib/abnahme/types";
 import { SignaturePad } from "../SignaturePad";
 import { BlobImg } from "./BlobImg";
+import { alsDatumEingabe, ausDatumEingabe } from "@/lib/abnahme/datum-eingabe";
 import { SyncBadge, useAutoSync } from "./SyncBadge";
 
 const heute = () => {
@@ -70,7 +71,8 @@ export function RegieEditor({ id }: { id: string }) {
     setBusy(true);
     setFehler("");
     try {
-      const geschlossen: RegieDoc = { ...d, status: "abgeschlossen", anerkanntAt: new Date().toISOString() };
+      // 1.26.3: ein von Hand gesetztes „anerkannt am“ bleibt, sonst heute.
+      const geschlossen: RegieDoc = { ...d, status: "abgeschlossen", anerkanntAt: d.anerkanntAt ?? new Date().toISOString() };
       await mitFortschritt("Regiebericht wird abgeschlossen", async (v) => {
         v.schritt("PDF-Generator wird geladen");
         const { speichereRegiePdfLokal } = await ladeLokalPdf();
@@ -219,10 +221,19 @@ export function RegieEditor({ id }: { id: string }) {
 
       <section className="aus-card">
         <h2 className="aus-h2">Abschluss</h2>
-        <p>anerkannt, den {new Date(d.anerkanntAt ?? geoeffnetAm).toLocaleDateString("de-DE")}</p>
+        {gesperrt ? (
+          <p>anerkannt, den {new Date(d.anerkanntAt ?? geoeffnetAm).toLocaleDateString("de-DE")}</p>
+        ) : (
+          <label className="abn-regie-sig-datum">
+            <span>anerkannt, den</span>
+            <input className="aus-input" type="date" aria-label="Datum anerkannt" max={alsDatumEingabe(geoeffnetAm + 24 * 3600 * 1000)}
+              value={alsDatumEingabe(d.anerkanntAt ?? geoeffnetAm)}
+              onChange={(e) => setze({ anerkanntAt: ausDatumEingabe(e.target.value, d.anerkanntAt) })} />
+          </label>
+        )}
         <div className="abn-sig-zeile">
           <strong>Unterschrift Kunde</strong>
-          {d.unterschriftName ? <span className="abn-sig-ok"><BlobImg id={regieSignaturBlobId(d.id)} alt="Unterschrift Kunde" className="abn-sig-img" /> {d.unterschriftName}</span> : <span className="aus-muted">fehlt</span>}
+          {d.unterschriftName ? <span className="abn-sig-ok"><BlobImg id={regieSignaturBlobId(d.id)} alt="Unterschrift Kunde" className="abn-sig-img" /> {d.unterschriftName}</span> : <span className="aus-muted">fehlt{d.name.trim() ? ` · ${d.name.trim()}` : ""}</span>}
           {!gesperrt && <button type="button" className="aus-btn aus-btn-secondary" onClick={() => setSig(true)}>{d.unterschriftName ? "Neu" : "Unterschreiben"}</button>}
         </div>
         {!gesperrt && (
@@ -255,7 +266,7 @@ export function RegieEditor({ id }: { id: string }) {
         <MaengelAuswahlDialog kommissionNr={d.kommissionNr} regieId={d.id} lokalVerknuepft={verknuepfteBehebungen(d)} onCancel={() => setMaengelDialog(false)}
           onUebernehmen={(m) => { setMaengelDialog(false); if (m.length) aendere((x) => haengeMaengelAn(x, m, heute())); }} />
       )}
-      {sig && <SignaturePad titel="Unterschrift Kunde (anerkannt)" rolle="Kunde" vorschlagName={d.unterschriftName || d.name || ""} onCancel={() => setSig(false)} onSave={unterschriftSpeichern} />}
+      {sig && <SignaturePad titel="Unterschrift Kunde (anerkannt)" rolle="Kunde" vorschlagName={d.name.trim() || d.unterschriftName || ""} onCancel={() => setSig(false)} onSave={unterschriftSpeichern} />}
       {vorschauPdf && <PdfVorschau daten={vorschauPdf} dateiname={dateiname} onDownload={() => teileOderLadeHerunter(vorschauPdf, dateiname)} onClose={() => setVorschauPdf(null)} />}
     </div>
   );
