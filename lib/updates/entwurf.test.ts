@@ -4,7 +4,7 @@ import type { ChangelogEntry } from "../changelog.ts";
 import { CHANGELOG } from "../changelog.ts";
 import { mailPunkteVon, punkteAlsText, punkteAusText, punkteFuer, standardAuswahl, standardBetreff, versionenFuerAuswahl } from "./entwurf.ts";
 
-const e = (version: string, date: string, extra: Partial<ChangelogEntry> = {}): ChangelogEntry => ({ version, date, changes: ["technisch: Sync, Migration"], ...extra });
+const e = (version: string, date: string, extra: Partial<ChangelogEntry> = {}): ChangelogEntry => ({ version, date, changes: ["technisch: Sync, Migration"], news: [], ...extra });
 
 const LOG: ChangelogEntry[] = [
   e("1.13.0", "03.12.2026", { mail: ["Nachträge haben eine Nummer. So ist klar, welcher gemeint ist.", "Fotos am Prüfpunkt. So passt das Foto zum Mangel."] }),

@@ -10,7 +10,16 @@ export type MailPunkt = { bereich: string; text: string };
 export type ChangelogEntry = {
   version: string;
   date: string; // "TT.MM.JJJJ"
+  /** Technische Notizen (Entwickler, CEO/Admin). Mitarbeiter sehen sie nicht – dafür gibt es `news`. */
   changes: string[];
+  /**
+   * Pflicht: Was Mitarbeiter in NEWS (Kopfzeile) und auf „Was ist neu“ lesen. Nur, was für die tägliche Arbeit zählt:
+   * neue Funktionen, geänderte Abläufe, spürbare Verbesserungen. Kein Feintuning (Animationen, Sekunden, Farben, Abstände,
+   * Knopfgrößen), keine Technik (Migration, Server, Cache …), nichts, was nur CEO/Admin betrifft oder noch nicht für alle
+   * freigeschaltet ist. Je Punkt ein kurzer Satz, max. 3 Punkte, „Bereich: …“ davor, wenn es eine App betrifft.
+   * `[]` = Version erscheint nicht in NEWS (und setzt dort keinen roten Punkt).
+   */
+  news: string[];
   /**
    * Optional: Punkte für die Update-Mail an alle Mitarbeiter (/admin/updates). Je Punkt ein Satz, was neu ist, plus warum
    * (Nutzen für die Arbeit), ohne Technikbegriffe (Sync, Migration, Server, Cache, Version …). Max. 3–5 Punkte, Wichtiges zuerst.
@@ -31,8 +40,19 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.26.2",
+    date: "17.12.2026",
+    news: [],
+    changes: [
+      "NEWS und „Was ist neu“ zeigen nur noch Mitarbeiter-relevante Punkte (neues Feld news, rückwirkend für alle Versionen); Versionen ohne news erscheinen dort nicht und setzen keinen roten Punkt. CEO/Admin sehen auf „Was ist neu“ zusätzlich alle Versionen und die technischen Details aufklappbar.",
+    ],
+    // Nur Darstellung der News; kein neuer Inhalt für Mitarbeiter.
+    mail: [],
+  },
+  {
     version: "1.26.1",
     date: "17.12.2026",
+    news: ["Abnahme: Fotos lassen sich jetzt auch aus der Galerie oder einem Ordner hinzufügen – bei Mängeln, Positionen und Behebungen."],
     changes: [
       "Abnahme: Fotos lassen sich jetzt auch aus der Galerie oder einem Ordner hinzufügen – im Mangel-Dialog („Aus Ordner wählen“ neben „Foto aufnehmen“), an jeder Position und jedem Prüfpunkt (Ordner-Knopf direkt neben der Kamera) und bei „Als behoben markieren“. Mehrere Fotos auf einmal möglich; sie werden genauso verkleinert, offline gespeichert und hochgeladen wie Kamerafotos.",
       "Abnahme: Lässt sich ein Foto nicht öffnen (z. B. HEIC auf Android, sehr großes Original), erscheint ein klarer Hinweis mit Dateinamen; die übrigen gewählten Fotos werden trotzdem übernommen.",
@@ -44,6 +64,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.26.0",
     date: "16.12.2026",
+    news: [],
     changes: [
       "Onboarding: auf der Willkommensseite (Herzlich Willkommen, Name) wählst du Deutsch oder English. Auf Englisch sind alle Folien übersetzt – Intro, Philosophie, Grundregeln, Qualität, alle Bereiche, Bestätigung und die Schlutte-Einführung – samt Knöpfen und Hinweisen. Die Wahl merkt sich das Gerät, auch für „Mein Konto → Onboarding & Regeln“.",
     ],
@@ -53,6 +74,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.25.2",
     date: "16.12.2026",
+    news: [],
     changes: [
       "Onboarding, Intro: „Grabner Spirit“ kommt schneller – der Schriftzug ist nach gut 4 s scharf statt nach knapp 9 s, das Intro dauert ca. 7 s.",
     ],
@@ -62,6 +84,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.25.1",
     date: "16.12.2026",
+    news: [],
     changes: [
       "Onboarding, Folien ab Grundregeln: statt kleiner Symbole in der Ecke ein großes, feines Linienmotiv passend zum Thema hinter dem Inhalt (Uhr, Kalender, Lochwand, Konstruktionszeichnung, Zahnräder, Palette, Transporter, Lupe über Furnier …), zeichnet sich langsam und bewegt sich nur leise.",
       "Onboarding, Intro: der Schieber „Beast Mode On“ bleibt genau unter dem Finger und startet ab 98 % sofort, ohne Loslassen.",
@@ -72,6 +95,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.25.0",
     date: "16.12.2026",
+    news: [],
     changes: [
       "Verwaltung, Mitarbeiter: unter „Onboarding“ die Themen ab Kapitel 2 je Mitarbeiter festlegen – „Automatisch nach Bereichen und Apps“ (wie bisher, mit Vorschau) oder „Selbst auswählen“ (Häkchen je Thema: Auftragsabwicklung, Konstruktion, Einkauf, Vertrieb, Maschinen, CNC, Bankraum, Oberfläche, Verpackung, Palette, Montage, KFZ-Flotte und die App-Folien). Kapitel 1 bleibt für alle gleich.",
       "Onboarding, Intro: der Nebel zieht langsamer auf und ist nur noch der Aufbau – danach löst er sich ganz auf, das Polarlicht bleibt; Schriftzug und Werte sind frei lesbar (Intro ca. 12 s).",
@@ -84,6 +108,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.24.1",
     date: "16.12.2026",
+    news: [],
     changes: [
       "Onboarding, Intro „Grabner Spirit“: der Schriftzug entsteht jetzt aus Nebelschwaden statt aus Lichtpunkten – Schwaden sinken aus dem Polarlicht, verdichten sich um den Schriftzug, die Schrift wird aus dem wirbelnden Nebel scharf, danach lichtet sich der Nebel.",
     ],
@@ -93,6 +118,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.24.0",
     date: "16.12.2026",
+    news: [],
     changes: [
       "Onboarding: vor dem Intro der Willkommensbildschirm „Herzlich Willkommen, <Vorname>“ mit dem Knopf „Zu deinem Onboarding“ (auch im Konto bei „Alles am Stück“).",
       "Onboarding: alle Folien von den Grundregeln bis „Die Schlutte“ dunkel und animiert – je Folie ein zum Thema passendes Symbol (Uhr, Kalender, Lupe, Zahnrad, Rakete …), Zeilen mit Messing-Linie und Nummer, Schritte nacheinander, Do's und Don'ts von links und rechts, Abschluss mit Polarlicht.",
@@ -103,6 +129,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.23.1",
     date: "16.12.2026",
+    news: [],
     changes: [
       "Onboarding, Intro „Grabner Spirit“: Schriftzug baut sich feiner aus tausenden Lichtpunkten des Polarlichts auf und wird erst danach scharf.",
       "Onboarding, Intro: statt „Weiter“ der Schieber „Beast Mode On“ – danach rumpelt alles wie vor einem Raketenstart und fliegt in die Tiefe.",
@@ -114,6 +141,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.23.0",
     date: "15.12.2026",
+    news: [],
     changes: [
       "Onboarding: Pflicht-Durchlauf (Intro „Grabner Spirit“, Firma und Philosophie, Grundregeln, Regeln der eigenen Bereiche, Bestätigung, Einführung in die Schlutte) für Mitarbeiter mit Häkchen „Onboarding freigeschaltet“; bis zum Abschluss ist die Schlutte für sie gesperrt. Ohne Häkchen ändert sich nichts. CEO/Admin sehen es immer, ohne Pflicht.",
       "Onboarding: Konto „Onboarding & Regeln“ (auch im Avatar-Menü) – alle Kapitel jederzeit wieder ansehen, eigene Bestätigungen mit Datum, Neuerungen der Regeln.",
@@ -126,6 +154,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.22.1",
     date: "15.12.2026",
+    news: [],
     changes: ["Visitenkarten: alte Spalte für eigene Wallpaper-Hintergründe entfernt (seit 1.22.0 über die Hintergrund-Bibliothek)."],
     // Reine Technik; für Mitarbeiter ändert sich nichts.
     mail: [],
@@ -133,6 +162,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.22.0",
     date: "15.12.2026",
+    news: [
+      "Visitenkarte: Das Wallpaper mit deinem QR-Code gibt es im neuen Lack-Design – getrennt für iPhone und Android, damit nichts abgeschnitten wird.",
+    ],
     changes: [
       "Visitenkarten: QR-Wallpaper im Entwurf B2.3 „Lack vollflächig“ – Lacktextur randlos, Logo, Position, Name, freistehender QR-Code und Kurzadresse (ohne URL), Schrift höllental PP Neue Montreal Book.",
       "Visitenkarten: Finish je höllental-Karte (Dust, Sand, Earth, Chocolate, Plant, Ocean, Shadow; Standard Shadow) als Farbfelder mit Namen; Schrift-, QR- und Logofarbe fest aus finishes.json.",
@@ -146,6 +178,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.21.2",
     date: "15.12.2026",
+    news: [],
     changes: [
       "Verwaltung, Zugänge: Zeilen nach Gruppen „CEO und Admin“ und „Mitarbeiter“, je Gruppe alphabetisch; Rolle und Zahl der freigeschalteten Apps unter dem Namen; App-Spalten alphabetisch.",
       "Verwaltung, Zugänge: Kopfzeile und Namensspalte bleiben beim Scrollen stehen; deutliche Felder für freigeschaltet, kein Zugang und „immer“ (CEO/Admin), mit Legende.",
@@ -156,6 +189,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.21.1",
     date: "15.12.2026",
+    news: [],
     changes: [
       "Visitenkarten: grabner projects mit Ort Basel (Schweiz) auf Kontaktseite, vCard und Wallpaper; Straße und PLZ folgen.",
       "Visitenkarten: NFC-Karte als eigene Phase wieder eingeblendet – NFC-Adresse kopieren, Reiter „NFC-Karte“ in der Vorschau, NFC-Zahlen in der Statistik.",
@@ -167,6 +201,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.21.0",
     date: "14.12.2026",
+    news: [
+      "Visitenkarte: Wer eine digitale Visitenkarte hat, findet oben neben NEWS den Knopf „Visitenkarte“ – mit großem QR-Code, den dein Gegenüber einfach scannt.",
+      "Visitenkarte: Unter „Wallpaper laden“ gibt es ein Sperrbildschirm-Bild mit deinem QR-Code.",
+      "Auf schmalen Handys liegt „Feedback“ im Menü hinter deinem Kürzel oben rechts.",
+    ],
     // Karten pflegen nur CEO/Admin; Mitarbeiter mit eigener Karte sehen den Button „Visitenkarte“ im Kopfbereich.
     mail: [
       { bereich: "Visitenkarte", text: "Wer eine eigene digitale Visitenkarte hat, findet oben neben „News“ den Button „Visitenkarte“: Er zeigt einen großen QR-Code – das Gegenüber scannt ihn mit der Handykamera und speichert deinen Kontakt mit einem Tipp." },
@@ -188,6 +227,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.20.0",
     date: "14.12.2026",
+    news: [
+      "Auftragsoberfläche: Je Kommission gibt es ein Archiv aller Oberflächen-Labels mit Vorschau und Druckhistorie.",
+      "Auftragsoberfläche: Mit „Kopieren“ wird ein Label zur Vorlage für ein neues.",
+      "Auftragsoberfläche: Mehrere Labels auswählen und zusammen drucken; „Nur speichern“ legt ein Label ohne Druck ab.",
+    ],
     mail: [
       { bereich: "Auftragsoberfläche", text: "Zu jeder Kommission gibt es jetzt ein Archiv aller erstellten Oberflächen-Labels mit Vorschau, Datum und Druckhistorie – so findet man frühere Muster sofort wieder." },
       { bereich: "Auftragsoberfläche", text: "Ein Label lässt sich mit „Kopieren“ als Vorlage für ein neues nehmen: Inhalt ist schon ausgefüllt, nur noch anpassen – das Original bleibt unverändert." },
@@ -204,6 +248,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.18.0",
     date: "07.12.2026",
+    news: [
+      "Abnahme: Der Regiebericht ist zurück – im Menü, in der Begehung und in der Ablage.",
+      "Abnahme: Mängel lassen sich direkt in einen Regiebericht übernehmen, die Beschreibung steht dann schon drin.",
+      "Abnahme: Behobene Mängel sind in der Mängelliste grün markiert statt durchgestrichen.",
+    ],
     mail: [
       { bereich: "Abnahme", text: "Der Regiebericht ist wieder da: im Menü, in der Begehung unter „Neuer Regiebericht“ und in der Ablage – so lassen sich Zusatzarbeiten wieder direkt auf der Baustelle erfassen und vom Kunden unterschreiben." },
       { bereich: "Abnahme", text: "Mängel lassen sich in den Regiebericht übernehmen: in der Mängelliste Punkte mit „für Regiebericht“ auswählen oder im Regiebericht „Aus Mängelliste übernehmen“ tippen – die Beschreibung steht dann schon drin, nur noch Stunden eintragen." },
@@ -221,6 +270,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.17.0",
     date: "07.12.2026",
+    news: [
+      "Abnahme: Ein vorbereitetes Protokoll lässt sich einem Kollegen zuweisen – er bekommt eine Mail mit Link, auf Wunsch mit kurzer Notiz.",
+    ],
     mail: [
       { bereich: "Abnahme", text: "Ein vorbereitetes Abnahmeprotokoll lässt sich jetzt auf der Protokollseite einem Kollegen zuweisen – er bekommt eine Mail mit Link und kann direkt mit der Prüfung oder Begehung starten." },
       { bereich: "Abnahme", text: "Beim Zuweisen kann eine kurze Notiz mitgeschickt werden, z. B. was noch zu prüfen ist; so ist klar, worauf es ankommt." },
@@ -236,6 +288,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.16.0",
     date: "07.12.2026",
+    news: [
+      "Abnahme: Auftragsbestätigungen aus Profacto lassen sich direkt einlesen – Räume und Positionen werden übernommen.",
+      "Abnahme: Positionen lassen sich als „Kulanz“ kennzeichnen; der Kunde sieht das im Protokoll.",
+    ],
     mail: [
       { bereich: "Abnahme", text: "Auftragsbestätigungen aus Profacto lassen sich jetzt direkt einlesen – Räume, Positionen und Kulanz werden automatisch übernommen, das spart das Abtippen." },
       { bereich: "Abnahme", text: "Positionen lassen sich als „Kulanz“ kennzeichnen, im Büro und auf der Baustelle; Protokoll und Online-Link zeigen dem Kunden, was auf Kulanz ausgeführt wurde." },
@@ -250,6 +306,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.15.2",
     date: "07.12.2026",
+    news: [
+      "Die Schlutte ist jetzt unter intern.grabner.design erreichbar; alte Links funktionieren weiter.",
+    ],
     mail: [],
     changes: [
       "Domain: Standard-Basis für Online-Links, QR-Codes und Mail-Links ist jetzt https://intern.grabner.design (vorher https://schlutte.vercel.app); maßgeblich bleibt NEXT_PUBLIC_PUBLIC_BASE_URL in Vercel",
@@ -259,6 +318,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.15.1",
     date: "04.12.2026",
+    news: [
+      "Abnahme: Der Kamera-Auslöser reagiert sofort – mehrere Fotos gehen schnell hintereinander.",
+    ],
     mail: [
       { bereich: "Abnahme", text: "Beim Fotografieren in der Abnahme reagiert der Auslöser jetzt sofort, du kannst also mehrere Fotos schnell hintereinander machen, ohne zu warten." },
     ],
@@ -271,6 +333,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.15.0",
     date: "04.12.2026",
+    news: [
+      "Bestellliste: „Bestellung bei Noah aufgeben“ schickt die Liste per Mail an Noah; sie steht danach unter „Wird bestellt“.",
+      "Bestellliste: Sobald Noah bestellt oder storniert, bekommst du eine Mail mit deinen Artikeln.",
+    ],
     mail: [
       { bereich: "Bestellliste", text: "Mit „Bestellung bei Noah aufgeben“ geht die ganze Liste per Mail an Noah und steht danach rechts unter „Wird bestellt“, so sieht jeder, was gerade unterwegs ist." },
       { bereich: "Bestellliste", text: "Sobald Noah bestellt oder storniert, bekommst du eine Mail mit deinen Artikeln und seiner Bemerkung, du musst also nicht mehr nachfragen." },
@@ -284,6 +350,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.14.3",
     date: "04.12.2026",
+    news: [
+      "Abnahme: Unter Begehung stehen die Protokolle auf deinem Gerät als Kacheln mit großer Kommissionsnummer.",
+    ],
     mail: [
       { bereich: "Abnahme", text: "Unter Begehung erscheinen die Protokolle auf deinem Gerät jetzt als Kacheln mit großer Kommissionsnummer, so findest du das richtige Protokoll auf dem Tablet schneller." },
       { bereich: "Abnahme", text: "Alle Knöpfe in der Abnahme sind jetzt gleich groß und damit auf der Baustelle leichter zu treffen." },
@@ -297,6 +366,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.14.2",
     date: "03.12.2026",
+    news: [
+      "Abnahme: Beim Ändern von Raumname und Etage springt der Cursor nicht mehr ins falsche Feld.",
+    ],
     mail: [
       { bereich: "Abnahme", text: "Beim Ändern von Raumname und Etage in der Übersicht bleibt der Cursor jetzt in der Etage, statt beim ersten Buchstaben ins Raumfeld zu springen; der Raum ordnet sich erst nach „Fertig“ in seine Etage ein." },
       "Die Schlutte zeigt im Browser-Tab jetzt das Grabner-Zeichen, so findet man sie zwischen vielen Tabs schneller.",
@@ -309,6 +381,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.14.1",
     date: "03.12.2026",
+    news: [],
     mail: [],
     changes: [
       "Update-Mails gegliedert: Die Punkte stehen nach Bereich unter Überschriften (z. B. „Abnahme“, „Allgemein“ zuletzt). Im Textfeld steht eine Überschrift als „# Abnahme“ und bleibt frei bearbeitbar; sie erscheint genau so in der Mail und im Verlauf",
@@ -319,6 +392,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.14.0",
     date: "03.12.2026",
+    news: [],
     mail: [],
     changes: [
       "Admin: neue Seite „Update-Mails“ – CEO/Admin verschicken die Neuigkeiten der letzten Versionen als kurze Mail an alle Mitarbeiter (Vorschau, Testmail, Bestätigung mit Empfängerliste, Verlauf, „Erneut senden an Fehlgeschlagene“). Kein automatischer Versand",
@@ -328,6 +402,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.13.0",
     date: "03.12.2026",
+    news: [
+      "Abnahme: Kundenwünsche heißen jetzt Nachträge und bekommen eine feste Nummer (NT1, NT2 …).",
+      "Abnahme: Zu jedem Nachtrag lassen sich mehrere Fotos machen; der Kunde sieht sie im Protokoll, Stunden und interne Notizen nicht.",
+    ],
     mail: [
       { bereich: "Abnahme", text: "Kundenwünsche heißen jetzt Nachträge und bekommen eine feste Nummer (NT1, NT2 …). So reden Büro und Baustelle immer über denselben Nachtrag." },
       { bereich: "Abnahme", text: "Zu jedem Nachtrag lassen sich mehrere Fotos machen. Das Büro sieht dann genau, was der Kunde zusätzlich möchte." },
@@ -350,6 +428,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.12.1",
     date: "03.12.2026",
+    news: [
+      "Dauert etwas länger, etwa Fotos hochladen oder ein PDF erstellen, zeigt unten eine Anzeige, wie weit es ist.",
+    ],
     mail: [
       { bereich: "Allgemein", text: "Wenn etwas länger dauert, etwa Fotos hochladen oder ein PDF erstellen, zeigt unten eine Anzeige, wie weit es ist. So ist klar, dass noch gearbeitet wird und nichts hängt." },
     ],
@@ -363,6 +444,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.12.0",
     date: "03.12.2026",
+    news: [
+      "Abnahme: Fotos direkt am Prüfpunkt machen, mehrere Mängel je Prüfpunkt eintragen und Positionen kopieren.",
+      "Abnahme: „Behoben“ in der Mängelliste geht nur mit Foto danach und dem Namen, wer es behoben hat.",
+      "Abnahme: Beim Abschluss werden Teilnehmer und „Grabnerordner übergeben“ eingetragen; sind Punkte offen, wird es eine Teilabnahme.",
+    ],
     mail: [
       { bereich: "Abnahme", text: "Fotos lassen sich jetzt direkt am Prüfpunkt machen. So ist klar, welches Foto zu welchem Mangel gehört." },
       { bereich: "Abnahme", text: "Mängelliste: „Behoben“ geht nur noch mit einem Foto danach und dem Namen, wer es behoben hat. So ist die Behebung später belegt." },
@@ -382,6 +468,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.11.6",
     date: "03.12.2026",
+    news: [
+      "Oben rechts gibt es einen Kalender mit Kalenderwochen und Feiertagen für Deutschland und die Schweiz.",
+      "Abnahme: Der Regiebericht ist vorerst ausgeblendet; bestehende bleiben in der Ablage.",
+    ],
     mail: [
       { bereich: "Allgemein", text: "Oben rechts gibt es jetzt einen Kalender mit Kalenderwochen und Feiertagen für Deutschland und die Schweiz. Praktisch, um Montagetermine zu planen." },
       { bereich: "Abnahme", text: "Der Regiebericht ist vorerst ausgeblendet. Bestehende Regieberichte bleiben in der Ablage." },
@@ -395,6 +485,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.11.5",
     date: "02.12.2026",
+    news: [
+      "Abnahme: Im PDF steht jeder Mangel nur noch einmal mit seinen Fotos – kürzer und übersichtlicher.",
+      "Abnahme: PDFs öffnen in einer eigenen Ansicht mit Schließen-Knopf, so kommst du auf dem iPad immer zurück.",
+      "Abnahme: Selbst angelegte Positionen heißen einheitlich N1, N2, N3 …",
+    ],
     mail: [
       { bereich: "Abnahme", text: "Abnahme-PDF: Jeder Mangel steht nur noch einmal mit seinen Fotos drin. Das Protokoll wird dadurch kürzer und übersichtlicher." },
       { bereich: "Abnahme", text: "PDFs öffnen in einer eigenen Ansicht mit Schließen-Knopf. Auf dem iPad kommt man so immer zurück in die Schlutte." },
@@ -410,6 +505,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.11.4",
     date: "02.12.2026",
+    news: [
+      "Unter NEWS gibt es eine kurze Präsentation zu allen Neuerungen der Abnahme.",
+    ],
     mail: [
       { bereich: "Allgemein", text: "Unter NEWS oben rechts gibt es eine kurze Präsentation zu allen Neuerungen der Abnahme. Gut zum Nachschauen vor der nächsten Abnahme." },
     ],
@@ -429,6 +527,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.11.3",
     date: "03.12.2026",
+    news: [
+      "Abnahme: Die Kamera bleibt für mehrere Fotos offen, bis du „Fertig“ tippst.",
+      "Abnahme: Das Mangel-Fenster bleibt über der iPad-Tastatur sichtbar.",
+      "Abnahme: Räume sind nach Etage geordnet; Menge und Einheit fallen bei den Positionen weg.",
+    ],
     mail: [
       { bereich: "Abnahme", text: "Beim Fotografieren gibt es „Abbrechen“ und „Fertig“, mehrere Fotos gehen nacheinander. Die Kamera muss nicht für jedes Foto neu geöffnet werden." },
       { bereich: "Abnahme", text: "Das Mangel-Fenster bleibt über der iPad-Tastatur sichtbar. Beim Schreiben ist immer zu sehen, was man tippt." },
@@ -445,6 +548,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.11.2",
     date: "03.12.2026",
+    news: [
+      "Abnahme: Der Knopf auf der Protokollseite heißt jetzt „Begehung starten / anpassen“.",
+    ],
     mail: [
       { bereich: "Abnahme", text: "Der Knopf auf der Protokollseite heißt jetzt „Begehung starten / anpassen“. So ist klar, wo es zur Begehung geht." },
     ],
@@ -455,6 +561,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.11.1",
     date: "03.12.2026",
+    news: [
+      "Abnahme: In der Begehung steht jede Position in einer Zeile mit Kamera und Status-Knöpfen.",
+      "Abnahme: „Rest i. O.“ und „Nächster offener Punkt“ führen unten durch den Raum.",
+    ],
     mail: [
       { bereich: "Abnahme", text: "Begehung: Je Position eine Zeile mit Kamera und Status-Knöpfen. Fünf Positionen passen auf den Bildschirm, ohne zu scrollen." },
       { bereich: "Abnahme", text: "Begehung: Unten führen „Rest i. O.“ und „Nächster offener Punkt“ durch den Raum. So bleibt kein Punkt liegen." },
@@ -468,6 +578,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.11.0",
     date: "03.12.2026",
+    news: [],
     mail: [],
     changes: [
       "Abnahme/Ablage: Gesamtpaket je Kommission als ZIP herunterladen (alle PDFs, Fotos und Originalbilder, nach Abnahme geordnet). Wer wann heruntergeladen hat, steht unter der Kommission",
@@ -477,6 +588,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.10.4",
     date: "03.12.2026",
+    news: [
+      "Abnahme: In der Ablage öffnet „abgeschlossen“ das Protokoll und die Zahl offener Mängel die Mängelliste.",
+      "Abnahme: Prüfpunkte per Tipp aus häufigen Vorschlägen wählen.",
+      "Abnahme: Mängel sind automatisch „intern“; für andere Gewerke (Elektriker, Maler …) auf „extern“ stellen.",
+    ],
     changes: [
       "Abnahme/Ablage: Status und „offene Mängel“ sind jetzt Knöpfe – „abgeschlossen“ öffnet das Abnahmeprotokoll, die Mängel öffnen die Mängelliste",
       "Abnahme: „Vorlagen“ entfernt (Menü, Seiten, Editor). Ein manuelles Protokoll wird nur mit Kunde und Kommission angelegt; Räume, Positionen und Prüfpunkte entstehen danach in der Begehung",
@@ -487,6 +603,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.10.3",
     date: "03.12.2026",
+    news: [
+      "Abnahme: „Weiter zum nächsten offenen Punkt“ führt durch alle Räume; die Status-Knöpfe sind größer.",
+      "Abnahme: Vor den Unterschriften stehen alle Mängel und offenen Punkte auf einen Blick.",
+    ],
     changes: [
       "Abnahme/Begehung: schlankere Positionskarten (⋯-Menü statt Werkzeugzeile, „+ Prüfpunkt“ inline, dezenteres ×), Raumseite mit Fortschrittsbalken, eingeklapptem Material und „Alle i. O.“ mit Rückgängig (6 s), Raumkarten mit Balken und Menü",
       "Abnahme/Begehung: Hauptknopf „Weiter zum nächsten offenen Punkt“ (sonst „Zum Abschluss“), Raumname kurz eingeblendet, größere Statusknöpfe (56 px, 4 Spalten bzw. 2×2) und Touch-Ziele (52 px)",
@@ -498,6 +618,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.10.2",
     date: "03.12.2026",
+    news: [
+      "Abnahme: Ablage und Protokollseite zeigen alle Dateien einer Kommission auf einen Blick.",
+    ],
     changes: [
       "Abnahme: Dateiübersicht je Kommission in der Ablage und auf der Protokollseite (zugeklappt, mit Anzahl und Gesamtgröße): aktuelle Fassung je Abnahme, ältere Fassungen gesammelt, Mail-Fassung, Profacto-Original, Regieberichte, Nachtragslisten, Fotos als Summe; Ansehen/Download und Hinweis bei Dateien über 50 MB. Nur Anzeige, kein Löschen. Einmalig die rein lesende Migration 20261203_abnahme_dateigroessen.sql ausführen",
     ],
@@ -505,6 +628,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.10.1",
     date: "03.12.2026",
+    news: [
+      "Abnahme: Bricht die Übertragung ab, gehen bereits hochgeladene Fotos und Unterschriften nicht mehr verloren.",
+    ],
     changes: [
       "Abnahme (Sync-Fehler behoben): Bei einem abgebrochenen Sync (z. B. PDF zu groß, Netzabbruch) gingen die Speicherpfade bereits hochgeladener Fotos und Unterschriften verloren, sie fehlten dann auf dem Server. Der Sync trägt fehlende Pfade jetzt beim nächsten Durchlauf nach",
       "Abnahme: verständliche Meldung „PDF zu groß für den Server – Büro informieren“ statt allgemeinem Sync-Fehler; Hinweis im Sync-Status, wenn Fotos/Unterschriften ohne Speicherpfad sind",
@@ -513,6 +639,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.10.0",
     date: "03.12.2026",
+    news: [
+      "Abnahme: Nach dem Abschluss lassen sich Nachträge mit Mitarbeitern und Stunden erfassen und als PDF ablegen.",
+    ],
     changes: [
       "Abnahme: „Nachträge öffnen“ bei der Mängelliste nach Abschluss – Nachträge (Kundenwünsche) der Abnahme mit einem oder mehreren Mitarbeitern und je Mitarbeiter Arbeitsstunden, Erledigt-Haken und Summen (nur intern, zur Abrechnung)",
       "Abnahme: Nachtragsliste als PDF, bei der Kommission abgelegt und dort wieder anwählbar; die Kommissionsseite zeigt jetzt auch die Abnahme-Dokumente",
@@ -522,16 +651,23 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.9.3",
     date: "03.12.2026",
+    news: [
+      "Die Schlutte lädt spürbar schneller.",
+    ],
     changes: ["Performance: Server-Funktionen laufen jetzt in Stockholm (arn1) direkt bei der Datenbank statt in den USA; Ladeanzeige bei der Navigation in der Abnahme"],
   },
   {
     version: "1.9.2",
     date: "03.12.2026",
+    news: [],
     changes: ["Abnahme: PDF-Viewer hat oben rechts einen festen Schließen-Knopf (X), auch wenn die Leiste auf dem iPad umbricht"],
   },
   {
     version: "1.9.1",
     date: "02.12.2026",
+    news: [
+      "Abnahme: „Aktualisieren“ in der linken Leiste holt die neuesten Protokolle, ohne deine Eingaben zu verlieren.",
+    ],
     changes: [
       "Abnahme: Knopf „Aktualisieren“ in der linken Navigation lädt nur die Protokolle und Regieberichte neu (Filter, Suche und Scrollposition bleiben; ungespeicherte Eingaben werden nie überschrieben). Läuft auch automatisch beim Zurückkehren in die App, höchstens einmal pro Minute",
       "Abnahme: Bei Darstellungsfehlern erscheint statt einer weißen Seite die Fehlermeldung mit der Option, den Offline-Cache zu leeren",
@@ -540,6 +676,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.9.0",
     date: "02.12.2026",
+    news: [
+      "Abnahme: Eingaben auf dem iPad laufen stabiler.",
+      "Abnahme: Mängel lassen sich löschen; Zusatzwünsche des Kunden erfasst du als „Nachtrag kundenseitig“.",
+      "Abnahme: Nach dem Abschluss gibt es eine Mängelliste mit Verantwortlichen, daraus bei Bedarf eine „2. Abnahme“.",
+    ],
     changes: [
       "Abnahme (iPad): stabilere Eingabe – Felder werden nicht mehr bei jedem Tastendruck neu gerendert, Speichern entprellt, Autokorrektur aus / Großschreibung an, Dialoge folgen dem sichtbaren Bereich (dvh/visualViewport)",
       "Abnahme-Begehung: Zähler „offen“ ist anklickbar und öffnet die Liste offener Punkte, die direkt abgehakt werden können",
@@ -553,6 +694,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.8.0",
     date: "30.11.2026",
+    news: [
+      "Abnahme: Neuer Status „fehlt“ für fehlende Teile.",
+      "Abnahme: PDFs lassen sich direkt in der App ansehen, auch ohne Internet.",
+      "Abnahme: Die Übersicht ist nach Etagen gegliedert; am Schluss gibt es nur noch zwei Unterschriften.",
+    ],
     changes: [
       "Abnahme-Begehung: Nach „Position hinzufügen“ springt die Ansicht nicht mehr in einen anderen Raum (Wisch-Erkennung korrigiert, Räume werden über ihre ID angesprungen)",
       "Abnahme-Begehung: Übersicht und Raum-Navigation sind nach Etagen gegliedert, mit Fortschritt je Etage",
@@ -565,6 +711,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.7.0",
     date: "27.11.2026",
+    news: [
+      "Abnahme: Jedes abgeschlossene Protokoll hat einen Online-Link für den Kunden mit allen Fotos in voller Auflösung – als QR-Code auf dem PDF.",
+    ],
     changes: [
       "Abnahme: Online-Protokoll für Kunden. Jedes abgeschlossene Protokoll hat einen eigenen Link (/p/…) mit allen Mängeln, Räumen, Fotos und Unterschriften, ohne Anmeldung; Fotos lassen sich im Vollbild zoomen und durchblättern",
       "Abnahme-PDF: QR-Code und Link zum Online-Protokoll auf Seite 1, Hinweis „Fotos in voller Auflösung“ bei den Mängeln (entsteht auch offline)",
@@ -576,6 +725,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.6.2",
     date: "27.11.2026",
+    news: [
+      "Abnahme: Positionen in der Begehung bearbeiten, löschen und umsortieren.",
+    ],
     changes: [
       "Abnahme-Begehung: Positionen lassen sich bearbeiten (Nr., Titel, Menge, Einheit, Beschreibung), löschen (auch aus dem Import) und im Raum nach oben/unten sortieren",
     ],
@@ -583,6 +735,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.6.1",
     date: "26.11.2026",
+    news: [],
     changes: [
       "Behoben: „Öffnen“ in der Begehungs-Liste (und „Zur Liste“ im Protokoll) reagierte nicht, weil die Seite die Adresse nur beim Zurück-Knopf neu las",
     ],
@@ -590,6 +743,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.6.0",
     date: "26.11.2026",
+    news: [
+      "Abnahme: Protokolle und Regieberichte lassen sich auch am PC bearbeiten, Kunde, Projekt und Ort auch nachträglich.",
+    ],
     changes: [
       "Ablage: Protokolle und Regieberichte direkt in der Liste löschen (abgeschlossene nur CEO/Admin)",
       "Protokoll- und Regiebericht-Seite: „Bearbeiten“ lädt den Stand auf dieses Gerät und öffnet die Bearbeitung (Räume, Positionen, Prüfung bzw. Zeilen und Zeiten) – auch am PC, ohne Auschecken",
@@ -599,6 +755,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.5.1",
     date: "26.11.2026",
+    news: [
+      "Abnahme: Räume direkt in der Übersicht anlegen, umbenennen und löschen.",
+    ],
     changes: [
       "Begehung: Räume lassen sich direkt in der Übersicht hinzufügen, umbenennen (Name, Etage) und löschen",
     ],
@@ -606,6 +765,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.5.0",
     date: "26.11.2026",
+    news: [
+      "Abnahme: Status-Knöpfe mit Symbolen – Haken für i. O., Hammer für Mangel, X für nicht prüfbar.",
+      "Abnahme: Auch bei „i. O.“ ein Foto vom Objekt machen; es kommt mit ins PDF.",
+    ],
     changes: [
       "Begehung: Statusknöpfe mit Symbolen (Haken = i. O., Hammer = Mangel, X = nicht prüfbar); „Prüfpunkt entfernen“ ist jetzt dezent",
       "Begehung: Räume umbenennen, Etage ändern und löschen („Raum bearbeiten“ im Raum)",
@@ -616,6 +779,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.4.0",
     date: "26.11.2026",
+    news: [
+      "Abnahme: Auch an Regieberichten können mehrere Geräte gleichzeitig arbeiten.",
+    ],
     changes: [
       "Abnahme: Kein Auschecken mehr – auch beim Regiebericht dürfen mehrere Geräte parallel arbeiten; beim Sync gleicht „Abgleichen“ abweichende Stände ab, beide Stände werden archiviert",
       "Regieberichte löschen (auf der Regiebericht-Seite, inkl. Zeilen, Unterschrift, PDF und Versandprotokoll); abgeschlossene nur CEO/Admin",
@@ -624,6 +790,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.3.0",
     date: "26.11.2026",
+    news: [
+      "Abnahme: Kein Auschecken mehr – mehrere Geräte und das Büro arbeiten am selben Protokoll; Unterschiede gleichst du beim Übertragen ab.",
+    ],
     changes: [
       "Abnahme: Kein Auschecken mehr bei Protokollen – mehrere Geräte und das Büro dürfen dasselbe Protokoll bearbeiten",
       "Beim Sync wird der Server-Stand geprüft. Weicht er ab, öffnet „Abgleichen“ eine Liste aller Unterschiede; je Eintrag wählst du Stand dieses Geräts oder Server (hinzufügen, ersetzen, löschen). Beide Stände werden im Protokoll archiviert",
@@ -633,6 +802,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.2.0",
     date: "25.11.2026",
+    news: [
+      "Abnahme: Neue Protokolle aus dem Profacto-PDF oder komplett von Hand anlegen, für Kleinaufträge auch ohne Kommission.",
+      "Abnahme: „Alles synchronisieren“ holt alle offenen Protokolle aufs Gerät.",
+    ],
     changes: [
       "Abnahme: „Neues Protokoll“ mit zwei Wegen – aus Profacto-PDF oder komplett manuell (Kunde und Kommission wählen, Räume, Positionen und Prüfpunkte selbst eingeben)",
       "Kunde und Kommission per Suche wählen, neu anlegen (wird erst beim Speichern angelegt) oder „ohne Kommission“ für Kleinaufträge; Kommission lässt sich nachträglich zuordnen, solange das Protokoll nicht abgeschlossen ist",
@@ -645,6 +818,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.1.2",
     date: "20.11.2026",
+    news: [
+      "Abnahme: Offene Protokolle lassen sich löschen; die Seitenleiste lässt sich ein- und ausblenden.",
+    ],
     changes: [
       "Abnahme: Protokolle löschen (mit Original-PDF, Fotos, Unterschriften und Nachträgen); abgeschlossene Protokolle nur CEO/Admin",
       "Abnahme-Import: „Import verwerfen“, eigene Prüfpunkte je Position, Link zu den Prüfpunkt-Vorlagen",
@@ -655,6 +831,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.1.1",
     date: "20.11.2026",
+    news: [
+      "Abnahme: Neues Design für Ablage, Mangel-Erfassung und das Protokoll-PDF.",
+    ],
     changes: [
       "Abnahme im Grabner-Design-System: Seitenleiste mit g-Signet und nummerierter Navigation (auf dem Tablet schmal), neue Ablage mit Meta-Kopf, Filterzeile und nummerierten Einträgen",
       "Mangel erfassen: Fotos als Raster mit „Foto aufnehmen“-Kachel und Entfernen-Knopf, Status-Schalter als Segmentgruppe",
@@ -665,6 +844,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.1.0",
     date: "20.11.2026",
+    news: [
+      "Neue App „Abnahme“: Abnahmeprotokoll auf dem Tablet, auch ohne Internet, mit Mängelfotos, Unterschriften und PDF.",
+      "Regiebericht digital: Arbeiten und Stunden erfassen, der Kunde unterschreibt auf dem Tablet.",
+    ],
     changes: [
       "Neues Modul „Abnahme“ (Werkstatt und Lager): Profacto-Positionsliste importieren, Abnahmeprotokoll nach Räumen, Begehung auf dem Tablet auch ohne Internet (Freigaben, Mängel mit Fotos, Unterschriften), PDF in Deutsch oder Englisch",
       "Ablage mit Suche und Filtern, Download, Versand per E-Mail (Versandprotokoll) und Nachträge zu offenen Mängeln",
@@ -675,6 +858,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.0.0",
     date: "18.11.2026",
+    news: [
+      "Die Schlutte ist unsere gemeinsame Firmen-App: ein Login für Werkstatt, Urlaub, Auslagen, Gerda und mehr.",
+      "Neue Startseite mit „Zu erledigen“, Terminen und Geburtstagen.",
+      "Fehler oder Wünsche meldest du jederzeit über „Feedback“.",
+    ],
     popupTitle: "Willkommen in der Schlutte 1.0",
     popupIntro: "Die Schlutte ist jetzt unsere gemeinsame Firmen-App – alles an einem Ort, mit einem Login.",
     highlights: [
@@ -701,6 +889,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.5.0",
     date: "18.11.2026",
+    news: [
+      "Neue App „Urlaub“: Urlaub, Überstundenabbau und Sonderurlaub beantragen, auch halbe Tage – mit Resturlaub und Kalender.",
+    ],
     changes: [
       "Neues Modul „Urlaub“: Urlaub, Überstundenabbau und Sonderurlaub beantragen, Resturlaub und Kalender mit Feiertagen, Betriebsferien und Urlaubssperren; halbe Tage möglich",
       "Für CEO und Admin: Eingang mit Genehmigen/Ablehnen (Begründung), Teamkalender mit Konfliktanzeige, Urlaubskonten, Einstellungen und Protokoll",
@@ -710,6 +901,10 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.4.0",
     date: "17.11.2026",
+    news: [
+      "Schlutte aufs Handy: „Als App“ im Menü oben rechts zeigt die Anleitung für dein Gerät.",
+      "Auf dem Handy passt jetzt alles aufs Display.",
+    ],
     changes: [
       "Schlutte aufs Handy: „Als App“ im Avatar-Menü zeigt je nach Gerät (iPhone Safari, iPhone mit anderem Browser, Android, Computer) die passende Anleitung; auf dem Handy erinnert ein Hinweis einmalig daran",
       "Neue Einrichtungsseite /app ohne Anmeldung und druckbarer Aushang mit QR-Code (Admin → Mitarbeiter)",
@@ -721,6 +916,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.3.0",
     date: "17.11.2026",
+    news: [
+      "Neue Startseite und einheitliche Navigation in allen Apps, auf dem Handy als Leiste unten.",
+    ],
     changes: [
       "Einheitlicher Rahmen für alle Seiten: Logo, App-Wechsler, Breadcrumb, Feedback und Avatar-Menü oben, darunter die Tabs der jeweiligen App; mobil als Tab-Leiste unten",
       "Die Startseite liegt jetzt auf „/“ und zeigt die Apps in drei Gruppen, dazu „Zu erledigen“ sowie Termine und Geburtstage",
@@ -732,6 +930,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.2.0",
     date: "17.11.2026",
+    news: [
+      "Neue Druckvorlage „Auftragsoberfläche (Muster)“: A5-Labels für geölt, gebeizt und lackiert, 2 pro A4-Blatt.",
+    ],
     changes: [
       "Neue Druckvorlage „Auftragsoberfläche (Muster)“ (A5-Label: geölt, gebeizt, lackiert)",
       "Anzahl Labels frei wählbar, Druck immer auf A4 quer mit zwei A5-Labels pro Blatt (ungerade Anzahl: letztes Blatt nur links)",
@@ -742,6 +943,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "0.1.0",
     date: "26.05.2026",
+    news: [
+      "Kommissionen sowie Palettenlabels (intern und Versand) erstellen, bearbeiten und drucken.",
+    ],
     changes: [
       "Supabase Login und Row Level Security aktiv",
       "Kommissionen können erstellt, bearbeitet und durchsucht werden",
@@ -754,3 +958,6 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
   },
 ];
+
+/** Versionen mit Mitarbeiter-News (neueste zuerst) – Grundlage für NEWS in der Kopfzeile und „Was ist neu“. */
+export const NEWS_EINTRAEGE: ChangelogEntry[] = CHANGELOG.filter((e) => e.news.length > 0);

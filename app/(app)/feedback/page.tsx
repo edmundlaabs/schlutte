@@ -1,8 +1,14 @@
-import { CHANGELOG } from "@/lib/changelog";
+import { CHANGELOG, NEWS_EINTRAEGE } from "@/lib/changelog";
+import { getCurrentUserContext } from "@/lib/auth/roles";
+import { hasAdminRights } from "@/lib/auth/app-role";
 import { APP_VERSION } from "@/lib/version";
 import { FeedbackForm } from "./FeedbackForm";
 
-export default function FeedbackPage() {
+export default async function FeedbackPage() {
+  // Mitarbeiter sehen nur Versionen mit News; CEO/Admin alle, mit den technischen Notizen zum Aufklappen.
+  const ctx = await getCurrentUserContext();
+  const admin = hasAdminRights(ctx?.role);
+  const eintraege = admin ? CHANGELOG : NEWS_EINTRAEGE;
   return (
     <div
       style={{
@@ -69,7 +75,7 @@ export default function FeedbackPage() {
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          {CHANGELOG.map((entry) => (
+          {eintraege.map((entry) => (
             <div
               key={entry.version}
               style={{
@@ -130,7 +136,7 @@ export default function FeedbackPage() {
                   gap: 4,
                 }}
               >
-                {entry.changes.map((change, i) => (
+                {entry.news.map((punkt, i) => (
                   <li
                     key={i}
                     style={{
@@ -140,10 +146,41 @@ export default function FeedbackPage() {
                       lineHeight: 1.5,
                     }}
                   >
-                    {change}
+                    {punkt}
                   </li>
                 ))}
               </ul>
+              {admin && entry.news.length === 0 && (
+                <p style={{ margin: 0, fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--fg-subtle)" }}>
+                  Keine Mitarbeiter-News – erscheint nicht in NEWS.
+                </p>
+              )}
+              {admin && entry.changes.length > 0 && (
+                <details style={{ marginTop: 8 }}>
+                  <summary
+                    style={{
+                      cursor: "pointer",
+                      fontFamily: "var(--font-mono)",
+                      fontSize: 11,
+                      letterSpacing: "0.08em",
+                      textTransform: "uppercase",
+                      color: "var(--fg-subtle)",
+                    }}
+                  >
+                    Technische Details (nur CEO/Admin)
+                  </summary>
+                  <ul style={{ margin: "8px 0 0", paddingLeft: 18, display: "flex", flexDirection: "column", gap: 4 }}>
+                    {entry.changes.map((change, i) => (
+                      <li
+                        key={i}
+                        style={{ fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--fg-muted)", lineHeight: 1.5 }}
+                      >
+                        {change}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </div>
           ))}
         </div>
