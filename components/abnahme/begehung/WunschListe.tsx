@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { aendereWunsch, entferneWunschFoto, fuegeWunschFotosHinzu, fuegeWunschHinzu, kundenwuenscheVon, loescheWunsch, naechsteNtNr, ntLabel, wunschFotosVon } from "@/lib/abnahme/kundenwunsch";
 import { loescheBlob, originalId, thumbId } from "@/lib/abnahme/offline/db";
 import { speichereFotoBlobs, verarbeiteFoto } from "@/lib/abnahme/offline/fotos";
+import { fotoFehlerAnzeige } from "@/lib/abnahme/foto-eingabe";
 import type { KundenwunschFoto, ProtokollDoc } from "@/lib/abnahme/types";
 import { BlobImg } from "./BlobImg";
-import { KameraOverlay } from "./KameraOverlay";
+import { ORDNER_LABEL, useFotoEingabe } from "./useFotoEingabe";
 import { EntprelltInput, EntprelltTextarea } from "../EntprelltFeld";
 
 /**
@@ -31,15 +32,21 @@ export function WunschListe({
   const [fehler, setFehler] = useState("");
 
   /** Fotos komprimiert lokal ablegen (1600 px, Vorschau, Original – wie in der Begehung); der Sync lädt sie hoch. */
-  async function fotosAblegen(dateien: File[]): Promise<KundenwunschFoto[]> {
-    const out: KundenwunschFoto[] = [];
+  /** Je Datei einzeln: ein Foto, das sich nicht öffnen lässt, hält die übrigen nicht auf (Meldung je Datei). */
+  async function fotosAblegen(dateien: File[]): Promise<{ fotos: KundenwunschFoto[]; fehler: string[] }> {
+    const fotos: KundenwunschFoto[] = [];
+    const fehler: string[] = [];
     for (const datei of dateien) {
-      const k = await verarbeiteFoto(datei);
-      const id = crypto.randomUUID();
-      await speichereFotoBlobs(doc.id, id, k);
-      out.push({ id, path: null, breite: k.breite, hoehe: k.hoehe, aufgenommenAt: new Date().toISOString() });
+      try {
+        const k = await verarbeiteFoto(datei);
+        const id = crypto.randomUUID();
+        await speichereFotoBlobs(doc.id, id, k);
+        fotos.push({ id, path: null, breite: k.breite, hoehe: k.hoehe, aufgenommenAt: new Date().toISOString() });
+      } catch (e) {
+        fehler.push(fotoFehlerAnzeige(e));
+      }
     }
-    return out;
+    return { fotos, fehler };
   }
   const fotoWeg = (id: string | null) => {
     if (!id) return;
@@ -53,9 +60,9 @@ export function WunschListe({
     setBusy(ziel);
     setFehler("");
     try {
-      fertig(await fotosAblegen(dateien));
-    } catch {
-      setFehler("Ein Foto konnte nicht verarbeitet werden.");
+      const r = await fotosAblegen(dateien);
+      if (r.fotos.length) fertig(r.fotos);
+      if (r.fehler.length) setFehler(r.fehler.join(" "));
     } finally {
       setBusy(null);
     }
@@ -201,31 +208,16 @@ export function WunschListe({
   );
 }
 
-/** Kamera (eigene Kameraansicht, mehrere Aufnahmen) und Dateiauswahl (mehrere Dateien). Auf oberster Ebene definiert (kein Remount). */
+/** Kamera (eigene Kameraansicht, mehrere Aufnahmen) und „Aus Ordner wählen“ (mehrere Dateien). Auf oberster Ebene definiert (kein Remount). */
 function FotoAuswahl({ busy, optional, onDateien }: { busy: boolean; optional?: boolean; onDateien: (d: File[]) => void }) {
-  const [kamera, setKamera] = useState(false);
-  const kameraFallback = useRef<HTMLInputElement>(null);
-  const datei = useRef<HTMLInputElement>(null);
-  const aus = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const d = Array.from(e.target.files ?? []);
-    e.target.value = "";
-    if (d.length) onDateien(d);
-  };
+  const f = useFotoEingabe(onDateien);
   return (
     <>
-      <button type="button" className="aus-btn aus-btn-secondary aus-btn-sm" disabled={busy} onClick={() => setKamera(true)}>
+      <button type="button" className="aus-btn aus-btn-secondary aus-btn-sm" disabled={busy} onClick={f.kamera}>
         {busy ? "wird verarbeitet …" : `Foto aufnehmen${optional ? " (optional)" : ""}`}
       </button>
-      <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm" disabled={busy} onClick={() => datei.current?.click()}>Datei wählen</button>
-      <input ref={kameraFallback} type="file" accept="image/*" capture="environment" multiple hidden onChange={aus} />
-      <input ref={datei} type="file" accept="image/*" multiple hidden onChange={aus} />
-      {kamera && (
-        <KameraOverlay
-          onFertig={(d) => { setKamera(false); onDateien(d); }}
-          onAbbrechen={() => setKamera(false)}
-          onFallback={() => { setKamera(false); kameraFallback.current?.click(); }}
-        />
-      )}
+      <button type="button" className="aus-btn aus-btn-quiet aus-btn-sm" disabled={busy} onClick={f.ordner}>{ORDNER_LABEL}</button>
+      {f.eingaben}
     </>
   );
 }
