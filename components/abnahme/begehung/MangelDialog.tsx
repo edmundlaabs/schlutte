@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { BlobImg } from "./BlobImg";
-import { KameraOverlay } from "./KameraOverlay";
+import { OrdnerSymbol, ORDNER_LABEL, useFotoEingabe } from "./useFotoEingabe";
+import { fotoFehlerAnzeige } from "@/lib/abnahme/foto-eingabe";
 import type { MangelArt } from "@/lib/abnahme/logic";
 import type { Foto, Mangel, Verantwortlich } from "@/lib/abnahme/types";
 
 export type NeuesFoto = { id: string; blob: Blob; breite: number; hoehe: number; url: string; thumb?: Blob; original?: Blob };
 
-/** Mangel erfassen/bearbeiten: Bemerkung (Pflicht), Fotos (Kamera, lokal komprimiert), Frist (optional). */
+/** Mangel erfassen/bearbeiten: Bemerkung (Pflicht), Fotos (Kamera oder aus Ordner, lokal komprimiert), Frist (optional). */
 export function MangelDialog({
   titel,
   art = "mangel",
@@ -36,8 +37,6 @@ export function MangelDialog({
   const [entfernt, setEntfernt] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState("");
-  const input = useRef<HTMLInputElement>(null);
-  const [kamera, setKamera] = useState(false);
   // Sichtbarer Bereich (ohne Bildschirmtastatur): Der Dialog füllt genau diesen Bereich aus, die Eingabefelder wachsen mit.
   const [vv, setVv] = useState<{ h: number; top: number } | null>(null);
   useEffect(() => {
@@ -53,29 +52,29 @@ export function MangelDialog({
     };
   }, []);
   const tastatur = vv !== null && vv.h < window.innerHeight * 0.8;
-  const kameraFallback = useCallback(() => {
-    setKamera(false);
-    input.current?.click();
-  }, []);
-
-  async function dateien(list: FileList | File[] | null) {
-    if (!list?.length) return;
+  /** Kamera und Ordner laufen durch dieselbe Verarbeitung; je Datei einzeln, ein unlesbares Foto hält die übrigen nicht auf. */
+  async function dateien(list: File[]) {
+    if (!list.length) return;
     setBusy(true);
     setFehler("");
+    const add: NeuesFoto[] = [];
+    const fehlerListe: string[] = [];
     try {
-      const add: NeuesFoto[] = [];
-      for (const f of Array.from(list)) {
-        const k = await komprimiere(f);
-        add.push({ id: crypto.randomUUID(), ...k, url: URL.createObjectURL(k.blob) });
+      for (const f of list) {
+        try {
+          const k = await komprimiere(f);
+          add.push({ id: crypto.randomUUID(), ...k, url: URL.createObjectURL(k.blob) });
+        } catch (e) {
+          fehlerListe.push(fotoFehlerAnzeige(e));
+        }
       }
-      setNeue((n) => [...n, ...add]);
-    } catch {
-      setFehler("Das Foto konnte nicht verarbeitet werden.");
+      if (add.length) setNeue((n) => [...n, ...add]);
+      if (fehlerListe.length) setFehler(fehlerListe.join(" "));
     } finally {
       setBusy(false);
-      if (input.current) input.current.value = "";
     }
   }
+  const eingabe = useFotoEingabe((d) => void dateien(d));
 
   const sichtbareAlte = fotos.filter((f) => !entfernt.includes(f.id));
   const anzahl = sichtbareAlte.length + neue.length;
@@ -88,7 +87,7 @@ export function MangelDialog({
       aria-label={fehlt ? "Fehlt" : "Mangel"}
       style={vv ? { height: vv.h, top: vv.top, bottom: "auto" } : undefined}
     >
-      {kamera && <KameraOverlay onFertig={(f) => { setKamera(false); void dateien(f); }} onAbbrechen={() => setKamera(false)} onFallback={kameraFallback} />}
+      {eingabe.eingaben}
       <div className="abn-modal-card abn-mangel-card">
         <div className="abn-mangel-kopf">
           <h2 className="abn-mangel-titel">{fehlt ? "Fehlt" : "Mangel"} · {titel}</h2>
@@ -118,15 +117,18 @@ export function MangelDialog({
                 <button type="button" className="abn-foto-weg" aria-label={`Neues Foto ${i + 1} entfernen`} onClick={() => setNeue((n) => n.filter((x) => x.id !== f.id))}>×</button>
               </figure>
             ))}
-            <button type="button" className="abn-foto-neu" disabled={busy} onClick={() => setKamera(true)}>
+            <button type="button" className="abn-foto-neu" disabled={busy} onClick={eingabe.kamera}>
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                 <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
                 <circle cx="12" cy="13" r="3.5" />
               </svg>
               {busy ? "wird verarbeitet …" : "Foto aufnehmen"}
             </button>
+            <button type="button" className="abn-foto-neu is-ordner" disabled={busy} onClick={eingabe.ordner}>
+              <OrdnerSymbol groesse={26} strich={1.5} />
+              {ORDNER_LABEL}
+            </button>
           </div>
-          <input ref={input} type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => dateien(e.target.files)} />
         </div>
 
         <label className="aus-field abn-frist">

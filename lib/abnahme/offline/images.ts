@@ -1,3 +1,5 @@
+import { FotoLesenFehler } from "../foto-eingabe.ts";
+
 /** Verkleinert ein Foto lokal auf höchstens maxPx (lange Kante) und liefert JPEG. EXIF-Ausrichtung wird übernommen. */
 export async function komprimiereFoto(file: Blob, maxPx = 1600, qualitaet = 0.8): Promise<{ blob: Blob; breite: number; hoehe: number }> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
@@ -79,6 +81,31 @@ export async function canvasJpeg(bitmap: ImageBitmap, breite: number, hoehe: num
 }
 
 /**
+ * Öffnet ein Foto zum Verkleinern (1.26.1, auch für Galerie/Ordner). Erst `createImageBitmap`; scheitert das (manche
+ * Galerie-Formate, Safari bei HEIC), ein zweiter Versuch über `<img>`. Lässt sich das Bild gar nicht öffnen (z. B. HEIC
+ * in Chrome auf Android, zu großes Original), kommt eine verständliche Meldung statt einer stillen Ablehnung.
+ */
+async function oeffneFoto(file: Blob): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = url;
+      await img.decode();
+      return await createImageBitmap(img);
+    } catch {
+      const name = typeof File !== "undefined" && file instanceof File ? file.name : "";
+      throw new FotoLesenFehler({ name, type: file.type, size: file.size });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+}
+
+/**
  * Erzeugt aus einer Aufnahme drei Varianten (original, pdf, thumb). Das Bild wird einmal dekodiert (EXIF-Ausrichtung
  * wird übernommen). Ein JPEG-Original bleibt byte-identisch (EXIF bleibt erhalten); HEIC/andere werden als JPEG in
  * voller Auflösung abgelegt.
@@ -86,7 +113,7 @@ export async function canvasJpeg(bitmap: ImageBitmap, breite: number, hoehe: num
 export async function erzeugeFotoVarianten(file: Blob): Promise<FotoVarianten> {
   const fertig = vorbereitet.get(file);
   if (fertig) return fertig;
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const bitmap = await oeffneFoto(file);
   try {
     const g = variantenGroessen(bitmap.width, bitmap.height);
     const pdfB = g.pdf.breite;

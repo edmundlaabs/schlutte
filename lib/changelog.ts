@@ -40,7 +40,7 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "1.26.1",
+    version: "1.26.2",
     date: "17.12.2026",
     news: [],
     changes: [
@@ -48,6 +48,18 @@ export const CHANGELOG: ChangelogEntry[] = [
     ],
     // Nur Darstellung der News; kein neuer Inhalt für Mitarbeiter.
     mail: [],
+  },
+  {
+    version: "1.26.1",
+    date: "17.12.2026",
+    news: ["Abnahme: Fotos lassen sich jetzt auch aus der Galerie oder einem Ordner hinzufügen – bei Mängeln, Positionen und Behebungen."],
+    changes: [
+      "Abnahme: Fotos lassen sich jetzt auch aus der Galerie oder einem Ordner hinzufügen – im Mangel-Dialog („Aus Ordner wählen“ neben „Foto aufnehmen“), an jeder Position und jedem Prüfpunkt (Ordner-Knopf direkt neben der Kamera) und bei „Als behoben markieren“. Mehrere Fotos auf einmal möglich; sie werden genauso verkleinert, offline gespeichert und hochgeladen wie Kamerafotos.",
+      "Abnahme: Lässt sich ein Foto nicht öffnen (z. B. HEIC auf Android, sehr großes Original), erscheint ein klarer Hinweis mit Dateinamen; die übrigen gewählten Fotos werden trotzdem übernommen.",
+    ],
+    mail: [
+      { bereich: "Abnahme", text: "Fotos lassen sich jetzt auch aus der Galerie oder einem Ordner hinzufügen – bei Mängeln, Positionen und Behebungen." },
+    ],
   },
   {
     version: "1.26.0",
