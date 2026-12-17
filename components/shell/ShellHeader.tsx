@@ -12,7 +12,7 @@ import { APP_BADGE, sumCounts } from "@/lib/inbox/counts";
 import { InstallAppButton } from "@/components/shell/InstallAppButton";
 import { appForPath, type AppIconName } from "@/lib/apps";
 import { createClient } from "@/lib/supabase/client";
-import { CHANGELOG } from "@/lib/changelog";
+import { NEWS_EINTRAEGE } from "@/lib/changelog";
 import { InstallInfo } from "@/components/install/InstallInfo";
 import { PraesentationViewer } from "@/components/news/PraesentationViewer";
 import { KalenderPanel } from "@/components/shell/KalenderPanel";
@@ -22,7 +22,8 @@ import { findePraesentation, type Praesentation } from "@/lib/news/praesentation
 import "@/styles/install-info.css";
 
 const NEWS_SEEN_KEY = "schlutte-news-seen";
-const NEWS_LATEST = CHANGELOG[0]?.version ?? "";
+// Nur Versionen mit Mitarbeiter-News zählen: reine Technik-/Admin-Updates setzen keinen roten Punkt.
+const NEWS_LATEST = NEWS_EINTRAEGE[0]?.version ?? "";
 
 export type ShellApp = { key: string; title: string; href: string; live: boolean; icon: AppIconName };
 export type ShellAppGroup = { key: string; title: string; apps: ShellApp[] };
@@ -241,18 +242,14 @@ export function ShellHeader({
           {open === "news" && (
             <div className="shell-menu shell-menu-news" role="dialog" aria-label="News und Neuigkeiten">
               <span className="shell-menu-eyebrow">Neuigkeiten</span>
-              {CHANGELOG.slice(0, 4).map((entry) => (
+              {NEWS_EINTRAEGE.slice(0, 4).map((entry) => (
                 <article key={entry.version} className="shell-news-entry">
                   <header>
                     <strong>Version {entry.version}</strong>
                     <span>{entry.date}</span>
                   </header>
                   <ul>
-                    {entry.highlights
-                      ? entry.highlights.map((h) => (
-                          <li key={h.title}><strong>{h.title}</strong> {h.text}</li>
-                        ))
-                      : entry.changes.map((line) => <li key={line}>{line}</li>)}
+                    {entry.news.map((line) => <li key={line}>{line}</li>)}
                   </ul>
                   {(() => {
                     const p = findePraesentation(entry.praesentation);
