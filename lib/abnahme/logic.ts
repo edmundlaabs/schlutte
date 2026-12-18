@@ -225,6 +225,15 @@ export function findeUnterschrift(doc: ProtokollDoc, bezug: Bezug, bezugId: stri
   return doc.unterschriften.find((u) => u.bezug === bezug && (u.bezugId ?? null) === (bezugId ?? null));
 }
 
+/**
+ * 1.27.2: Datum, das unter einer Unterschrift gezeigt wird (PDF, Online-Link). Es gilt nur ein Datum je Protokoll: das
+ * Abschlussdatum bzw. das von Hand eingetragene Abnahme-Datum. Der echte Unterschriftszeitpunkt bleibt gespeichert und
+ * dient nur noch als Rückfall (Entwurf ohne Datum).
+ */
+export function unterschriftDatum(doc: Pick<ProtokollDoc, "abgeschlossenAt" | "abnahmeAm">, u: Pick<Unterschrift, "zeitpunkt">): string {
+  return doc.abgeschlossenAt ?? doc.abnahmeAm ?? u.zeitpunkt;
+}
+
 /** Ändert nur den Zeitpunkt einer vorhandenen Unterschrift (1.26.3: Datum anpassen); ohne Unterschrift unverändert. */
 export function setzeUnterschriftZeit(doc: ProtokollDoc, bezug: Bezug, bezugId: string | null, zeitpunkt: string): ProtokollDoc {
   const u = findeUnterschrift(doc, bezug, bezugId);

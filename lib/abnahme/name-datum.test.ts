@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { leeresProtokoll } from "./edit.ts";
-import { findeUnterschrift, setzeUnterschrift, setzeUnterschriftZeit } from "./logic.ts";
+import { findeUnterschrift, setzeUnterschrift, setzeUnterschriftZeit, unterschriftDatum } from "./logic.ts";
+import { baueModell } from "./public-view.ts";
 import { fuehreZusammen } from "./abgleich.ts";
 
 const quelle = (pfad: string) => readFileSync(new URL(`../../${pfad}`, import.meta.url), "utf8");
@@ -38,4 +39,23 @@ test("Name aus den Kopfdaten: Vorschlag beim Unterschreiben und Text unter der L
   assert.match(pdf, /"schluss_kunde", null\), RX, w, L\.kundeRolle, \(doc\.abnehmerName \?\? ""\)\.trim\(\) \|\| doc\.kunde\)/);
   assert.match(pdf, /name\.trim\(\) \? `\$\{name\.trim\(\)\} · \$\{L\.nein\}`/);
   assert.match(quelle("components/abnahme/begehung/AbschlussView.tsx"), /const letzterKunde = abnehmerName\.trim\(\) \|\|/);
+});
+
+test("1.27.2: unter den Unterschriften steht nur das eine Protokoll-Datum", () => {
+  const u = { zeitpunkt: "2026-12-11T16:14:00.000Z" };
+  // abgeschlossen: Abschlussdatum gewinnt (auch nach „PDF neu erzeugen“ mit geändertem Datum)
+  assert.equal(unterschriftDatum({ abgeschlossenAt: "2026-12-09T16:14:00.000Z", abnahmeAm: null }, u), "2026-12-09T16:14:00.000Z");
+  // Entwurf mit eingetragenem Abnahme-Datum
+  assert.equal(unterschriftDatum({ abgeschlossenAt: null, abnahmeAm: "2026-12-05T09:00:00.000Z" }, u), "2026-12-05T09:00:00.000Z");
+  // ohne Datum: Rückfall auf den Unterschriftszeitpunkt
+  assert.equal(unterschriftDatum({ abgeschlossenAt: null, abnahmeAm: null }, u), u.zeitpunkt);
+
+  const d0 = { ...leeresProtokoll({ id: "p1", mitarbeiterId: null, mitarbeiterName: "Tobi" }), status: "abgeschlossen" as const, abgeschlossenAt: "2026-12-09T16:14:00.000Z" };
+  const { doc: d1 } = setzeUnterschrift(d0, { id: "u1", bezug: "schluss_kunde", bezugId: null, name: "Sascha", rolle: "Kunde", zeitpunkt: "2026-12-11T16:14:00.000Z" });
+  assert.deepEqual(baueModell(d1, {}, false).schluss.map((s) => s.zeitpunkt), ["2026-12-09T16:14:00.000Z"]);
+  // gespeicherter Zeitpunkt bleibt unangetastet
+  assert.equal(findeUnterschrift(d1, "schluss_kunde", null)!.zeitpunkt, "2026-12-11T16:14:00.000Z");
+
+  assert.match(quelle("lib/abnahme/pdf/protokoll.ts"), /formatDatumZeit\(unterschriftDatum\(doc, u\), doc\.sprache\)/);
+  assert.doesNotMatch(quelle("components/abnahme/begehung/AbschlussView.tsx"), /abn-sig-zeit/);
 });

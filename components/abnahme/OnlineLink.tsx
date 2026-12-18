@@ -20,7 +20,7 @@ type Historie = { id: string; grund: string; ersetzt_at: string; von: string | n
  * neuen Link erzeugen, PDF neu erzeugen (interne und Mail-Fassung, im Browser mit dem aktuellen Generator; seit 1.12.0
  * ersetzt das den früheren Knopf „PDF mit Foto-Link neu erzeugen“). Ältere Fassungen bleiben abrufbar.
  * 1.27.1: Datumsfeld neben dem Knopf – das gewählte Datum kommt aufs PDF und wird Abschlussdatum (Listen, Online-Link,
- * Dateiname), die Uhrzeit bleibt.
+ * Dateiname), die Uhrzeit bleibt. 1.27.2: gilt auch für das Datum unter den Unterschriften.
  */
 export function OnlineLink({
   id, token, aktiv, erstelltAt, widerrufenAt, istAdmin, abgeschlossen, hatPdf, historie, datum,
@@ -85,7 +85,7 @@ export function OnlineLink({
     if (pdfDatum && pdfDatum !== alsDatumEingabe(datum) && !neuesDatum) { setFehler("Bitte ein gültiges Datum wählen."); return; }
     const ohneLink = !token ? "\n\nDieses Protokoll hat noch keinen Online-Link – er wird dabei angelegt und der QR-Code ins PDF übernommen." : "";
     const datumText = neuesDatum
-      ? `\n\nDatum auf dem PDF: ${formatDatum(neuesDatum, "de")} (bisher ${formatDatum(datum, "de") || "—"}). Es gilt danach auch für Listen, Online-Link und Dateiname. Datum der Unterschriften bleibt.`
+      ? `\n\nDatum auf dem PDF: ${formatDatum(neuesDatum, "de")} (bisher ${formatDatum(datum, "de") || "—"}). Es ist danach das einzige Datum auf dem PDF (auch bei den Unterschriften) und gilt für Listen, Online-Link und Dateiname.`
       : "";
     if (!confirm(`PDF neu erzeugen?\n\nInterne Fassung und Mail-Fassung werden aus dem gespeicherten Protokoll mit dem aktuellen Layout neu erstellt, mit QR-Code zum Online-Link. Inhalt und Unterschriften bleiben unverändert. Die bisherigen PDFs bleiben unter „Ältere Fassungen“ erhalten. Es wird nichts versendet.${datumText}${ohneLink}`)) return;
     setBusy("pdf"); setFehler(""); setInfo("");

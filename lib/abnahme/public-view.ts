@@ -1,5 +1,5 @@
 import type { Mangel, Position, ProtokollDoc, PruefStatus, Raum, Unterschrift } from "./types.ts";
-import { fortschritt, findeUnterschrift, kulanzNummern, mangelArt, objektFotosVon, positionStatus, relevantePositionen, type MangelArt } from "./logic.ts";
+import { fortschritt, findeUnterschrift, kulanzNummern, mangelArt, objektFotosVon, positionStatus, relevantePositionen, unterschriftDatum, type MangelArt } from "./logic.ts";
 import { pfadOriginal, pfadVorschau } from "./foto-pfade.ts";
 import { abnahmeArtVon, protokollTitel, rolleEn, zeigeGrabnerordner } from "./abschluss-daten.ts";
 import { nachtraegeFuerKunde } from "./nachtraege-kunde.ts";
@@ -65,7 +65,7 @@ export function baueModell(doc: ProtokollDoc, signed: Record<string, string>, ha
   const posTitel = (p: Position | undefined) => (p ? `${p.nr} ${p.titel}`.trim() : "");
 
   const sig = (u: Unterschrift | undefined, titel: string): PublicSignatur[] =>
-    u ? [{ name: u.name, rolle: u.rolle, zeitpunkt: u.zeitpunkt, bild: url(u.bildPath), titel }] : [];
+    u ? [{ name: u.name, rolle: u.rolle, zeitpunkt: unterschriftDatum(doc, u), bild: url(u.bildPath), titel }] : [];
 
   const maengel: PublicMangel[] = maengelSortiert.map((m) => {
     const p = doc.positionen.find((x) => x.id === m.positionId);

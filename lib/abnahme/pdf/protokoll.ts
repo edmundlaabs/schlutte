@@ -1,7 +1,7 @@
 import { PDFDocument, PDFString, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import { formatDatum, formatDatumZeit, kulanzZeile, t } from "../i18n.ts";
 import { hatKommission, kommissionAnzeige } from "../kommission.ts";
-import { fortschritt, findeUnterschrift, kulanzNummern, mangelArt, objektFotosVon, positionStatus, relevantePositionen } from "../logic.ts";
+import { fortschritt, findeUnterschrift, kulanzNummern, mangelArt, objektFotosVon, positionStatus, relevantePositionen, unterschriftDatum } from "../logic.ts";
 import type { Mangel, Position, ProtokollDoc, PruefStatus, Raum, Unterschrift } from "../types.ts";
 import { A4, bettePng, betteJpg, brass, brassText, green, ink, kuerzen, ladeFonts, line, muted, red, Seiten, umbrechen, white, type FontLoader, type Fonts } from "./common.ts";
 import { zeichneLogo } from "./logo.ts";
@@ -221,7 +221,7 @@ export async function erzeugeProtokollPdf(doc: ProtokollDoc, opt: PdfOptionen): 
     }
     s.page.drawLine({ start: { x, y: s.y - 42 }, end: { x: x + w, y: s.y - 42 }, thickness: 0.75, color: ink });
     s.page.drawText(titel.toUpperCase(), { x, y: s.y - 52, font: f.medium, size: 6.8, color: ink });
-    const unten = u ? `${u.name} · ${formatDatumZeit(u.zeitpunkt, doc.sprache)}` : name.trim() ? `${name.trim()} · ${L.nein}` : L.nein;
+    const unten = u ? `${u.name} · ${formatDatumZeit(unterschriftDatum(doc, u), doc.sprache)}` : name.trim() ? `${name.trim()} · ${L.nein}` : L.nein;
     s.page.drawText(kuerzen(unten, f.regular, 8, w), { x, y: s.y - 62, font: f.regular, size: 8, color: u ? muted : red });
   }
   /** Fotos zu einem Mangel in kompakten Dreierreihen (im Raumteil unter dem Mangel). */

@@ -3,7 +3,7 @@
 import { mitFortschritt } from "@/lib/fortschritt";
 import { useEffect, useState } from "react";
 import { ladeLokalPdf } from "@/lib/abnahme/pdf/lade";
-import { findeUnterschrift, fortschritt, kannAbschliessen, mangelArt, relevantePositionen, setzeUnterschriftZeit } from "@/lib/abnahme/logic";
+import { findeUnterschrift, fortschritt, kannAbschliessen, mangelArt, relevantePositionen } from "@/lib/abnahme/logic";
 import { alsDatumZeitEingabe, ausDatumZeitEingabe } from "@/lib/abnahme/datum-eingabe";
 import { ladeMitarbeiterLokal } from "@/lib/abnahme/offline/store";
 import type { LokalesDokument } from "@/lib/abnahme/offline/db";
@@ -62,11 +62,6 @@ export function AbschlussView({
   const abnehmerName = (doc.abnehmerName ?? "").trim() || doc.kunde;
   // 1.26.3: Vorschlag für die Kunden-Unterschrift ist der Name aus den Kopfdaten (Kunde / Abnehmer), nicht ein früherer Unterzeichner.
   const letzterKunde = abnehmerName.trim() || kunde?.name || [...doc.unterschriften].reverse().find((u) => u.rolle === "Kunde" && u.bezug.startsWith("schluss"))?.name || "";
-  /** Zeitpunkt einer vorhandenen Unterschrift anpassen (nur gültige Eingaben). */
-  const sigZeit = (bezug: "schluss_kunde" | "schluss_mitarbeiter", wert: string) => {
-    const iso = ausDatumZeitEingabe(wert);
-    if (iso) onAendere((d) => setzeUnterschriftZeit(d, bezug, null, iso));
-  };
 
   function teilnehmerHinzu(name: string, rolle: string, email: string) {
     const n = name.trim();
@@ -160,7 +155,7 @@ export function AbschlussView({
                   onAendere((d) => ({ ...d, abnahmeAm: iso }));
                 }}
               />
-              <span className="aus-muted abn-hinweis-klein">{doc.abnahmeAm ? "Angepasst – gilt für PDF, Mail und Listen." : "Ohne Änderung gilt der Zeitpunkt des Abschlusses."}</span>
+              <span className="aus-muted abn-hinweis-klein">{doc.abnahmeAm ? "Angepasst – einziges Datum auf dem PDF (auch bei den Unterschriften), in Mail und Listen." : "Ohne Änderung gilt der Zeitpunkt des Abschlusses – auch bei den Unterschriften."}</span>
             </label>
           )}
           <div className="aus-field">
@@ -315,19 +310,11 @@ export function AbschlussView({
         <div className="abn-sig-zeile">
           <strong>Kunde / Abnehmer</strong>
           {kunde ? <span className="abn-sig-ok"><BlobImg id={kunde.id} alt="Unterschrift Kunde" className="abn-sig-img" /> {kunde.name}</span> : <span className="aus-muted">fehlt{letzterKunde ? ` · ${letzterKunde}` : ""}</span>}
-          {kunde && !gesperrt && (
-            <input className="aus-input abn-sig-zeit" type="datetime-local" aria-label="Datum der Unterschrift Kunde / Abnehmer" max={maxEingabe}
-              value={alsDatumZeitEingabe(kunde.zeitpunkt)} onChange={(e) => sigZeit("schluss_kunde", e.target.value)} />
-          )}
           {!gesperrt && <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onSign("schluss_kunde", "Unterschrift Kunde / Abnehmer", "Kunde", letzterKunde)}>{kunde ? "Neu" : "Unterschreiben"}</button>}
         </div>
         <div className="abn-sig-zeile">
           <strong>Mitarbeiter</strong>
           {ma ? <span className="abn-sig-ok"><BlobImg id={ma.id} alt="Unterschrift Mitarbeiter" className="abn-sig-img" /> {ma.name}</span> : <span className="aus-muted">fehlt{doc.mitarbeiterName ? ` · ${doc.mitarbeiterName}` : ""}</span>}
-          {ma && !gesperrt && (
-            <input className="aus-input abn-sig-zeit" type="datetime-local" aria-label="Datum der Unterschrift Mitarbeiter" max={maxEingabe}
-              value={alsDatumZeitEingabe(ma.zeitpunkt)} onChange={(e) => sigZeit("schluss_mitarbeiter", e.target.value)} />
-          )}
           {!gesperrt && <button type="button" className="aus-btn aus-btn-secondary" onClick={() => onSign("schluss_mitarbeiter", `Unterschrift Mitarbeiter`, "Mitarbeiter", doc.mitarbeiterName)}>{ma ? "Neu" : "Unterschreiben"}</button>}
         </div>
       </div>
