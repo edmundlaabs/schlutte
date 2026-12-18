@@ -914,3 +914,8 @@ button.abn-maengel-eintrag { cursor: pointer; min-height: var(--abn-touch); }
 .abn-gerda-liste .aus-item-meta, .abn-gerda-ausgelassen .aus-item-meta { display: block; white-space: normal; overflow: visible; text-overflow: clip; margin-top: 2px; }
 .abn-gerda-ausgelassen summary { cursor: pointer; color: var(--fg-muted); font-size: 14px; }
 @media print { .abn-gerda { display: none; } }
+
+/* 1.27.1: Datumsfeld neben „PDF (neu) erzeugen“ */
+.abn-pdf-datum { display: inline-flex; flex-direction: column; gap: 4px; }
+.abn-pdf-datum .aus-input { width: auto; min-height: var(--abn-touch, 44px); }
+.aus-actions:has(> .abn-pdf-datum) { align-items: flex-end; }

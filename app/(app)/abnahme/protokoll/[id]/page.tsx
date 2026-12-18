@@ -111,6 +111,7 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
       <OnlineLink
         id={id}
         token={doc.publicToken ?? null}
+        datum={doc.abgeschlossenAt ?? null}
         aktiv={doc.publicAktiv !== false}
         erstelltAt={doc.publicErstelltAt ?? null}
         widerrufenAt={doc.publicWiderrufenAt ?? null}

@@ -40,6 +40,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.27.1",
+    date: "18.12.2026",
+    news: [],
+    changes: [
+      "Abnahmeprotokoll, Bereich „Online-Link und PDF“ (CEO/Admin): Datumsfeld „Datum auf dem PDF“ neben „PDF (neu) erzeugen“, vorbelegt mit dem Abschlussdatum. Ein geändertes Datum steht im neuen PDF (Kopf und „Ort, Datum“) und wird Abschlussdatum des Protokolls (Listen, Online-Link, Dateiname); die Uhrzeit bleibt, Datum der Unterschriften bleibt. Rückfrage nennt altes und neues Datum, im Verlauf „PDF neu erzeugt · Datum geändert“. Keine Zukunftsdaten (serverseitig geprüft).",
+    ],
+    mail: [],
+  },
+  {
     version: "1.27.0",
     date: "18.12.2026",
     news: [

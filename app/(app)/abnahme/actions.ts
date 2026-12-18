@@ -7,6 +7,7 @@ import { requireAppAccess } from "@/lib/auth/app-access";
 import { createCommission } from "@/lib/data/commissions";
 import { findKommission, insertProtokoll, ladeProtokollDoc, searchKommissionen, type KommissionTreffer } from "@/lib/data/abnahme";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getActiveEmployees } from "@/lib/data/employees";
 import { ermittleKette, loescheKette, loescheRegiebericht } from "@/lib/data/abnahme-loeschen";
 import { versendeDokument } from "@/lib/abnahme/versand-server";
@@ -449,11 +450,15 @@ export async function bereitePdfNeuAction(id: string): Promise<AbnahmeResult<{ d
 export async function pdfNeuErsetztAction(
   id: string,
   neu: { intern: string; mail: string | null },
-  grund: string = PDF_NEU_GRUND
+  grund: string = PDF_NEU_GRUND,
+  /** 1.27.1: neues Abschlussdatum (ISO), das schon im neuen PDF steht; null/leer = Datum bleibt. */
+  datum?: string | null
 ): Promise<AbnahmeResult<{ mailErsetzt: boolean }>> {
   try {
     const g = await nurFinance();
     if ("fehler" in g) return { ok: false, error: g.fehler };
+    if (datum && !datumPlausibel(datum)) return { ok: false, error: "Bitte ein gültiges Datum wählen (nicht in der Zukunft)." };
+    if (datum) grund = `${grund} · Datum geändert`;
     if (!istNeuerPdfPfad(id, neu.intern, "intern") || (neu.mail !== null && !istNeuerPdfPfad(id, neu.mail, "mail"))) return { ok: false, error: "Ungültiger Pfad." };
     const { supabase, p } = await abgeschlossenesProtokoll(id);
     if (!p) return { ok: false, error: "Protokoll nicht gefunden." };
@@ -480,7 +485,13 @@ export async function pdfNeuErsetztAction(
       }
     }
     const mailErsetzt = mitArt && neu.mail !== null;
-    const up = await supabase.from("abnahme_protokolle").update({ pdf_path: neu.intern, ...(mailErsetzt ? { pdf_mail_path: neu.mail } : {}) }).eq("id", id);
+    const felder = { pdf_path: neu.intern, ...(mailErsetzt ? { pdf_mail_path: neu.mail } : {}) };
+    // Der Sperr-Trigger lässt `abgeschlossen_at` bei abgeschlossenen Protokollen für Nutzer nicht zu. Mit Datum deshalb
+    // Service-Role (Berechtigung oben über nurFinance geprüft), Pfade und Datum in einem Schritt, nur dieses Protokoll.
+    const up = datum
+      ? await createAdminClient().from("abnahme_protokolle")
+          .update({ ...felder, abgeschlossen_at: datum }).eq("id", id).eq("status", "abgeschlossen")
+      : await supabase.from("abnahme_protokolle").update(felder).eq("id", id);
     if (up.error) return { ok: false, error: up.error.message };
     revalidatePath(`/abnahme/protokoll/${id}`);
     return { ok: true, data: { mailErsetzt } };
