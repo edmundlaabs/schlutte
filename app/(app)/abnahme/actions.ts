@@ -449,11 +449,15 @@ export async function bereitePdfNeuAction(id: string): Promise<AbnahmeResult<{ d
 export async function pdfNeuErsetztAction(
   id: string,
   neu: { intern: string; mail: string | null },
-  grund: string = PDF_NEU_GRUND
+  grund: string = PDF_NEU_GRUND,
+  /** 1.27.1: neues Abschlussdatum (ISO), das schon im neuen PDF steht; null/leer = Datum bleibt. */
+  datum?: string | null
 ): Promise<AbnahmeResult<{ mailErsetzt: boolean }>> {
   try {
     const g = await nurFinance();
     if ("fehler" in g) return { ok: false, error: g.fehler };
+    if (datum && !datumPlausibel(datum)) return { ok: false, error: "Bitte ein gültiges Datum wählen (nicht in der Zukunft)." };
+    if (datum) grund = `${grund} · Datum geändert`;
     if (!istNeuerPdfPfad(id, neu.intern, "intern") || (neu.mail !== null && !istNeuerPdfPfad(id, neu.mail, "mail"))) return { ok: false, error: "Ungültiger Pfad." };
     const { supabase, p } = await abgeschlossenesProtokoll(id);
     if (!p) return { ok: false, error: "Protokoll nicht gefunden." };
@@ -480,7 +484,9 @@ export async function pdfNeuErsetztAction(
       }
     }
     const mailErsetzt = mitArt && neu.mail !== null;
-    const up = await supabase.from("abnahme_protokolle").update({ pdf_path: neu.intern, ...(mailErsetzt ? { pdf_mail_path: neu.mail } : {}) }).eq("id", id);
+    const up = await supabase.from("abnahme_protokolle")
+      .update({ pdf_path: neu.intern, ...(mailErsetzt ? { pdf_mail_path: neu.mail } : {}), ...(datum ? { abgeschlossen_at: datum } : {}) })
+      .eq("id", id);
     if (up.error) return { ok: false, error: up.error.message };
     revalidatePath(`/abnahme/protokoll/${id}`);
     return { ok: true, data: { mailErsetzt } };

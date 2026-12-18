@@ -8,7 +8,8 @@ import { bereitePdfNeuAction, linkAktivSetzenAction, neuerLinkAction, pdfNeuErse
 import { historieTitel, neuePdfPfade } from "@/lib/abnahme/pdf-neu";
 import { publicUrl } from "@/lib/abnahme/public-token";
 import { createClient } from "@/lib/supabase/client";
-import { formatDatumZeit } from "@/lib/abnahme/i18n";
+import { formatDatum, formatDatumZeit } from "@/lib/abnahme/i18n";
+import { alsDatumEingabe, ausDatumEingabe } from "@/lib/abnahme/datum-eingabe";
 import { PdfKnopf } from "./PdfKnopf";
 import { starteVorgang } from "@/lib/fortschritt";
 
@@ -18,11 +19,15 @@ type Historie = { id: string; grund: string; ersetzt_at: string; von: string | n
  * Bereich „Online-Link und PDF“ auf der Protokollseite: Link anzeigen/kopieren/öffnen, QR, Status. CEO/Admin: deaktivieren,
  * neuen Link erzeugen, PDF neu erzeugen (interne und Mail-Fassung, im Browser mit dem aktuellen Generator; seit 1.12.0
  * ersetzt das den früheren Knopf „PDF mit Foto-Link neu erzeugen“). Ältere Fassungen bleiben abrufbar.
+ * 1.27.1: Datumsfeld neben dem Knopf – das gewählte Datum kommt aufs PDF und wird Abschlussdatum (Listen, Online-Link,
+ * Dateiname), die Uhrzeit bleibt.
  */
 export function OnlineLink({
-  id, token, aktiv, erstelltAt, widerrufenAt, istAdmin, abgeschlossen, hatPdf, historie,
+  id, token, aktiv, erstelltAt, widerrufenAt, istAdmin, abgeschlossen, hatPdf, historie, datum,
 }: {
   id: string;
+  /** Abschlussdatum des Protokolls (ISO); Vorbelegung des Datumsfelds. */
+  datum: string | null;
   token: string | null;
   aktiv: boolean;
   erstelltAt: string | null;
@@ -39,6 +44,8 @@ export function OnlineLink({
   const [fehler, setFehler] = useState("");
   const [info, setInfo] = useState("");
   const [pdfEmpfohlen, setPdfEmpfohlen] = useState(false);
+  const [pdfDatum, setPdfDatum] = useState(alsDatumEingabe(datum));
+  const heute = alsDatumEingabe(new Date());
   const url = token ? publicUrl(token) : null;
 
   async function zeigeQrCode() {
@@ -74,8 +81,13 @@ export function OnlineLink({
     router.refresh();
   }
   async function pdfNeu() {
+    const neuesDatum = pdfDatum && pdfDatum !== alsDatumEingabe(datum) ? ausDatumEingabe(pdfDatum, datum) : null;
+    if (pdfDatum && pdfDatum !== alsDatumEingabe(datum) && !neuesDatum) { setFehler("Bitte ein gültiges Datum wählen."); return; }
     const ohneLink = !token ? "\n\nDieses Protokoll hat noch keinen Online-Link – er wird dabei angelegt und der QR-Code ins PDF übernommen." : "";
-    if (!confirm(`PDF neu erzeugen?\n\nInterne Fassung und Mail-Fassung werden aus dem gespeicherten Protokoll mit dem aktuellen Layout neu erstellt, mit QR-Code zum Online-Link. Inhalt und Unterschriften bleiben unverändert. Die bisherigen PDFs bleiben unter „Ältere Fassungen“ erhalten. Es wird nichts versendet.${ohneLink}`)) return;
+    const datumText = neuesDatum
+      ? `\n\nDatum auf dem PDF: ${formatDatum(neuesDatum, "de")} (bisher ${formatDatum(datum, "de") || "—"}). Es gilt danach auch für Listen, Online-Link und Dateiname. Datum der Unterschriften bleibt.`
+      : "";
+    if (!confirm(`PDF neu erzeugen?\n\nInterne Fassung und Mail-Fassung werden aus dem gespeicherten Protokoll mit dem aktuellen Layout neu erstellt, mit QR-Code zum Online-Link. Inhalt und Unterschriften bleiben unverändert. Die bisherigen PDFs bleiben unter „Ältere Fassungen“ erhalten. Es wird nichts versendet.${datumText}${ohneLink}`)) return;
     setBusy("pdf"); setFehler(""); setInfo("");
     const f = starteVorgang("PDF wird neu erzeugt", { schritt: "Protokoll wird vom Server geholt", dauerMs: 8000 });
     try {
@@ -83,7 +95,8 @@ export function OnlineLink({
       if (!v.ok) throw new Error(v.error);
       f.melde(5, "PDF-Generator wird geladen");
       const { erzeugeBeidePdfAusServer } = await ladeLokalPdf();
-      const pdf = await erzeugeBeidePdfAusServer(v.data.doc, v.data.signed, f.bereich(8, 85));
+      const doc = neuesDatum ? { ...v.data.doc, abgeschlossenAt: neuesDatum } : v.data.doc;
+      const pdf = await erzeugeBeidePdfAusServer(doc, v.data.signed, f.bereich(8, 85));
       const pfade = neuePdfPfade(id);
       const sb = createClient();
       const lade = async (pfad: string, bytes: Uint8Array) => {
@@ -95,7 +108,7 @@ export function OnlineLink({
       f.melde(92, "Mail-Fassung wird hochgeladen");
       if (pdf.mail) await lade(pfade.mail, pdf.mail);
       f.melde(97, "Wird gespeichert");
-      const fin = await pdfNeuErsetztAction(id, { intern: pfade.intern, mail: pdf.mail ? pfade.mail : null });
+      const fin = await pdfNeuErsetztAction(id, { intern: pfade.intern, mail: pdf.mail ? pfade.mail : null }, undefined, neuesDatum);
       if (!fin.ok) throw new Error(fin.error);
       f.fertig();
       setPdfEmpfohlen(false);
@@ -146,6 +159,11 @@ export function OnlineLink({
           {url && (
             <button type="button" className="aus-btn aus-btn-quiet" disabled={busy !== ""} onClick={neuerLink}>{busy === "neu" ? "…" : "Neuen Link erzeugen"}</button>
           )}
+          <label className="abn-pdf-datum">
+            <span className="aus-label">Datum auf dem PDF</span>
+            <input className="aus-input" type="date" max={heute} disabled={busy !== ""} value={pdfDatum}
+              onChange={(e) => { setPdfDatum(e.target.value); setFehler(""); }} />
+          </label>
           <button type="button" className={pdfEmpfohlen ? "aus-btn aus-btn-primary" : "aus-btn aus-btn-secondary"} disabled={busy !== ""} onClick={pdfNeu}>
             {busy === "pdf" ? "PDF wird erzeugt …" : hatPdf ? "PDF neu erzeugen" : "PDF erzeugen"}
           </button>
