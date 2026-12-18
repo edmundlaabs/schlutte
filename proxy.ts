@@ -87,6 +87,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Stündlicher Lauf der Gerda-Wochen-Mail (1.27.0): ohne Anmeldung, die Route prüft selbst CRON_SECRET.
+  if (path === "/api/gerda/wochenmail") {
+    return NextResponse.next();
+  }
+
   // Skip static assets, brand images, fonts, and files with extensions
   if (
     path.startsWith("/_next") ||

@@ -42,6 +42,20 @@ Auf der Protokoll-Detailseite (nur nicht abgeschlossene Protokolle) heißt „Mi
 - **Abgleich/Sync:** Die Zuweisung erhöht `rev`, ein Gerät mit älterem Stand muss abgleichen; die Server-Zuweisung ist vorausgewählt, solange der Mitarbeiter auf dem Gerät nicht selbst geändert wurde (auch bei Kopien ohne gemeinsamen Stand). Ein Sync ohne Versionsangabe führt zum Abgleich statt zu überschreiben; fehlt der Mitarbeiter im Gerätestand, bleibt der vom Server.
 - **Testen** nur mit gesetztem `MAIL_REDIRECT_TO` (Betreff `[TEST → …]`, Vermerk „umgeleitet an …“ auf der Seite).
 
+## Mängel in die Gerda (ab 1.27.0)
+
+Auf der Mängelliste (Karte „Gerda“) und auf der Protokollseite (Karte „Mängelliste nach Abschluss“) steht **„In Gerda übertragen“** – für alle mit Zugriff auf „Abnahme“, nur bei abgeschlossenen Protokollen.
+
+- **Vorschau-Dialog:** Gerda-Person (des durchführenden Mitarbeiters), Anzahl, Liste der Punkte (Raum – Titel, Art, Frist), aufklappbar die nicht übertragenen (extern verantwortet / bereits behoben).
+- **Umfang:** Punkte der Arten Mangel, Fehlt, Nicht prüfbar aus `abnahme_behebung`; nicht `verantwortlich = 'extern'`, nicht behoben. Ohne Zuordnung gilt Mangel/Fehlt als intern (wie in der Anzeige).
+- **Hauptaufgabe:** „Mängel Abnahme {TT.MM.JJJJ}{ – Titel}“ (Datum = Abnahme-Datum), Aufgabe = Projekt + Link `<Basis>/abnahme/protokoll/<id>/behebung`, Kunde/Kommission aus dem Protokoll, Frist = früheste Frist der Teilaufgaben, Priorität 2. Kunde wird in `gerda_customers` angelegt (wie beim manuellen Anlegen in Gerda).
+- **Teilaufgaben:** „{Raum} – {Titel}“, Aufgabe „Mangel: Bemerkung“ / „Fehlt“ / „Nicht prüfbar“, Frist des Punkts, Priorität 2, Reihenfolge der Mängelliste.
+- **Person:** alles an den durchführenden Mitarbeiter (`abnahme_protokolle.mitarbeiter_id`) über dessen Gerda-Person (`employees.gerda_person`, siehe `docs/GERDA.md`).
+- **Blockiert mit Meldung:** nicht abgeschlossen, kein durchführender Mitarbeiter, keine Gerda-Person zugeordnet, keine übertragbaren Punkte / alles schon in Gerda.
+- **Später neue Punkte:** der Knopf heißt dann „x neue Punkte zu Gerda hinzufügen“ und hängt nur diese an dieselbe Hauptaufgabe (wurde die Hauptaufgabe in Gerda gelöscht, entsteht eine neue). Kein Doppelanlegen: `abnahme_gerda_links.behebung_id` ist eindeutig, die Übertragung läuft in `abnahme_gerda_uebertragen()` in einer Transaktion mit Sperre je Protokoll (Service-Rolle, weil Gerda-RLS den Gerda-Zugriff verlangt).
+- **Abgleich nur Abnahme → Gerda** (Trigger `abnahme_behebung_gerda_abgleich` auf `behoben_at`): „behoben“ hakt die Teilaufgabe ab, Zurücknehmen öffnet sie wieder; Datum ändern ändert nichts. Hauptaufgabe erledigt, wenn alle noch vorhandenen übertragenen Teilaufgaben erledigt sind, sonst offen. In Gerda gelöschte Teilaufgabe: Verknüpfung bleibt, Abgleich überspringt sie still, der Knopf bietet sie nicht erneut an. Ein Fehler im Abgleich blockiert „behoben“ nie (Warnung im Log). Ein Haken in Gerda ändert die Mängelliste nicht – dort bleibt das Nachher-Foto Pflicht.
+- Code: `lib/gerda/uebertragung.ts` (rein, Test), `lib/data/abnahme-gerda.ts`, `components/abnahme/GerdaUebertragen.tsx`, Actions `gerdaVorschauAction`/`uebertrageInGerdaAction`. Migration `20261218_abnahme_gerda.sql`.
+
 ## Kulanz (ab 1.16.0)
 
 Positionsmerkmal `kulanz` (Spalte `abnahme_positionen.kulanz`, Migration `20261207_abnahme_kulanz.sql`, vor dem Deploy im SQL-Editor ausführen; Rollback im Backup `../Backup/abnahme-ab-import-2026-12-07/rollback/`).

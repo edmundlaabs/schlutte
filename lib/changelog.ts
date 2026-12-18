@@ -40,6 +40,24 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.27.0",
+    date: "18.12.2026",
+    news: [
+      "Abnahme: Die Mängelliste lässt sich mit einem Knopf in die Gerda übertragen – je Punkt eine Teilaufgabe; „behoben“ hakt sie dort ab.",
+    ],
+    changes: [
+      "Abnahme → Gerda: „In Gerda übertragen“ auf der Mängelliste und der Protokollseite (nur abgeschlossene Protokolle). Vorschau mit Person, Anzahl, Punkten und ausgelassenen Punkten (extern / bereits behoben). Hauptaufgabe „Mängel Abnahme TT.MM.JJJJ – Titel“ mit Projekt und Link zur Mängelliste, je Punkt eine Teilaufgabe „Raum – Titel“ (Art + Bemerkung, Frist, Reihenfolge der Mängelliste), alles beim durchführenden Mitarbeiter. Später neue Punkte: „x neue Punkte zu Gerda hinzufügen“ an dieselbe Hauptaufgabe; kein Doppelanlegen (eine Transaktion, Sperre je Protokoll, eindeutig je Punkt).",
+      "Abgleich nur Abnahme → Gerda: „behoben“ hakt die Teilaufgabe ab, Zurücknehmen öffnet sie wieder; die Hauptaufgabe ist erledigt, wenn alle übertragenen Teilaufgaben erledigt sind. In Gerda gelöschte Aufgaben werden still übersprungen. Ein Haken in Gerda ändert die Mängelliste nicht.",
+      "Mitarbeiterverwaltung: Feld „Gerda-Person“ (Vorschlag per Vorname, gilt erst mit „Zuordnen“; eine Gerda-Person je Mitarbeiter, folgt Umbenennungen in Gerda).",
+      "Wochen-Mail: offene Aufgaben je Person, Überfälliges oben, nach Kunde/Kommission, Teilaufgaben unter der Hauptaufgabe, Knopf „Gerda öffnen“. Konto: An/Aus, Wochentage, volle Stunde, nächster Versand. Ohne offene Aufgaben keine Mail.",
+      "Admin → Gerda-Mails: Historie (Filter Mitarbeiter/Status, Inhalt als Vorschau, „Erneut senden“), Einstellungen aller Mitarbeiter mit Gerda-Person und „Jetzt senden“; Hinweis auf der Startseite bei Fehlern im letzten Lauf. Stündlicher Lauf über /api/gerda/wochenmail (CRON_SECRET); der automatische Auslöser ist noch nicht eingeschaltet – NEWS und Update-Mail zur Wochen-Mail kommen mit dem Einschalten.",
+    ],
+    mail: [
+      { bereich: "Abnahme", text: "Die Mängelliste lässt sich mit einem Knopf in die Gerda übertragen – jeder offene Punkt wird eine Teilaufgabe beim durchführenden Mitarbeiter, so geht nichts verloren." },
+      { bereich: "Abnahme", text: "„Behoben“ in der Mängelliste hakt die Teilaufgabe in der Gerda automatisch ab – doppelt abhaken ist nicht nötig." },
+    ],
+  },
+  {
     version: "1.26.3",
     date: "17.12.2026",
     news: [

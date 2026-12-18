@@ -23,6 +23,7 @@ import { erzeugeZweiteAbnahme } from "@/lib/abnahme/folge";
 import { wunschFuerUebernahme } from "@/lib/abnahme/nachtraege";
 import { sendeErneut, weiseZu, type ZuweisungErgebnis } from "@/lib/abnahme/zuweisung";
 import { zuweisungDeps } from "@/lib/data/abnahme-zuweisung";
+import { ladeGerdaVorschau, uebertrageInGerda, type GerdaVorschauAnsicht } from "@/lib/data/abnahme-gerda";
 
 export type AbnahmeResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -699,5 +700,37 @@ export async function uebernehmeNachtraegeAction(protokollId: string, zielId: st
   } catch (err) {
     console.error("Nachträge übernehmen:", err);
     return { ok: false, error: err instanceof Error ? err.message : "Übernahme fehlgeschlagen." };
+  }
+}
+
+// ─── Abnahme → Gerda (1.27.0) ────────────────────────────────────────────────
+
+/** Vorschau für den Dialog „In Gerda übertragen“ (aktueller Stand, z. B. nach dem Öffnen). */
+export async function gerdaVorschauAction(protokollId: string): Promise<AbnahmeResult<GerdaVorschauAnsicht>> {
+  try {
+    await requireAppAccess("abnahme");
+    const doc = await ladeProtokollDoc(protokollId);
+    if (!doc) return { ok: false, error: "Protokoll nicht gefunden." };
+    return { ok: true, data: await ladeGerdaVorschau(doc) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Vorschau fehlgeschlagen." };
+  }
+}
+
+/**
+ * Überträgt die offenen, intern verantworteten Punkte der Mängelliste nach Gerda (jeder mit Zugriff auf „Abnahme“).
+ * Ein zweiter Aufruf hängt nur neue Punkte an dieselbe Hauptaufgabe; Doppelklick legt nichts doppelt an.
+ */
+export async function uebertrageInGerdaAction(protokollId: string): Promise<AbnahmeResult<{ neu: number; person: string }>> {
+  try {
+    const ctx = await requireAppAccess("abnahme");
+    const doc = await ladeProtokollDoc(protokollId);
+    if (!doc) return { ok: false, error: "Protokoll nicht gefunden." };
+    const r = await uebertrageInGerda(doc, ctx.employee?.id ?? null);
+    revalidatePath(`/abnahme/protokoll/${protokollId}`);
+    revalidatePath(`/abnahme/protokoll/${protokollId}/behebung`);
+    return { ok: true, data: r };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Übertragung fehlgeschlagen." };
   }
 }

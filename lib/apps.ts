@@ -176,6 +176,7 @@ export const ADMIN_NAV: readonly AppNavItem[] = [
   { label: "Zugänge", href: "/admin/zugaenge", icon: "settings" },
   { label: "Feedback", href: "/admin/feedback", icon: "mail", badge: "feedback" },
   { label: "Update-Mails", href: "/admin/updates", icon: "doc-stripe" },
+  { label: "Gerda-Mails", href: "/admin/gerda-mails", icon: "mail" },
 ];
 
 export const ALL_APP_KEYS: readonly AppKey[] = APPS.map((app) => app.key);

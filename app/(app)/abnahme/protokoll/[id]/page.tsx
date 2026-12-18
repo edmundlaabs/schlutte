@@ -19,6 +19,9 @@ import { hatKommission, kommissionAnzeige } from "@/lib/abnahme/kommission";
 import { dokumenteFuerDateien, ladeKommissionsDateien } from "@/lib/data/abnahme-dateien";
 import { DateienUebersicht } from "@/components/abnahme/DateienUebersicht";
 import { PdfKnopf } from "@/components/abnahme/PdfKnopf";
+import { GerdaUebertragen } from "@/components/abnahme/GerdaUebertragen";
+import { ladeGerdaVorschau } from "@/lib/data/abnahme-gerda";
+import { appAccessOf } from "@/lib/auth/app-access";
 
 export const metadata = { title: "Protokoll" };
 
@@ -36,6 +39,11 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
     // 1.17.0: letzte Zuweisung und Benachrichtigung (null vor der Migration oder ohne Zuweisung).
     ladeZuweisungAnzeige(id).catch(() => null),
   ]);
+  // 1.27.0: „In Gerda übertragen“ (nur abgeschlossene Protokolle; Fehler blendet nur den Knopf aus).
+  const gerda = doc.status === "abgeschlossen" ? await ladeGerdaVorschau(doc).catch((e) => {
+    console.error("Gerda-Vorschau:", e);
+    return null;
+  }) : null;
   const f = fortschritt(relevantePositionen(doc));
   const offene = doc.maengel.filter((m) => !m.erledigtAt);
   const istAdmin = ctx.isFinance;
@@ -120,6 +128,7 @@ export default async function ProtokollDetail({ params }: { params: Promise<{ id
             <Link className="aus-btn aus-btn-primary" href={`/abnahme/protokoll/${id}/behebung`}>Mängelliste öffnen</Link>
             <Link className="aus-btn aus-btn-secondary" href={`/abnahme/protokoll/${id}/nachtraege`}>Nachträge öffnen{(doc.kundenwuensche?.length ?? 0) > 0 ? ` (${doc.kundenwuensche!.length})` : ""}</Link>
           </div>
+          {gerda && !gerda.nichtBereit && <GerdaUebertragen protokollId={id} start={gerda} gerdaZugriff={appAccessOf(ctx).includes("gerda")} />}
         </div>
       )}
       {doc.folgeVon && (
