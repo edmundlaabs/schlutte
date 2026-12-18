@@ -1,0 +1,46 @@
+/* 1.27.0: Gerda-Wochen-Mail – Einstellung (Konto, Admin) und Admin-Historie. Farben aus tokens.css. */
+.gwm { display: flex; flex-direction: column; gap: 14px; }
+.gwm-schalter { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; cursor: pointer; }
+.gwm-schalter input, .gwm-tage input { width: 20px; height: 20px; accent-color: var(--fg); flex: none; }
+.gwm-tage { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.gwm-tage legend { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-muted); margin-bottom: 8px; padding: 0; }
+.gwm-tage label { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 44px; border: 1px solid var(--border-strong); cursor: pointer; font-size: 14px; user-select: none; }
+.gwm-tage label input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.gwm-tage label.is-an { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.gwm-tage label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gwm-tage:disabled label { opacity: 0.45; cursor: not-allowed; }
+.gwm-stunde { display: flex; flex-direction: column; gap: 6px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-muted); max-width: 200px; }
+.gwm-stunde select { font-size: 16px; color: var(--fg); letter-spacing: normal; text-transform: none; min-height: 44px; }
+.gwm-fuss { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.gwm-fuss .grb-btn { min-height: 44px; }
+.gwm-fuss .grb-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.gwm-meldung { margin: 0; font-size: 14px; color: var(--fg-muted); }
+.gwm-meldung.is-warn { color: #8C3A2E; }
+:root[data-theme="dark"] .gwm-meldung.is-warn { color: #F2A99C; }
+.gwm.is-kompakt { gap: 10px; }
+.gwm.is-kompakt .gwm-tage label { min-width: 40px; min-height: 40px; }
+
+.gwm-konto { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--fg); display: flex; flex-direction: column; gap: 14px; }
+.gwm-konto h2 { font-family: var(--font-display); font-weight: 400; font-size: 22px; margin: 0; }
+.gwm-konto p { margin: 0; font-size: 14px; color: var(--fg-muted); line-height: 1.5; }
+
+.gmv-reiter { display: flex; gap: 24px; border-bottom: 1px solid var(--border-strong); }
+.gmv-reiter button { background: none; border: 0; padding: 10px 0; min-height: 44px; font: inherit; font-size: 15px; color: var(--fg-muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.gmv-reiter button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.gmv-filter { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.gmv-filter label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--fg-muted); }
+.gmv-filter select { min-height: 40px; font-size: 14px; }
+.gmv-zeile { cursor: pointer; }
+.gmv-zeile:hover td { background: var(--bg-alt); }
+.gmv-ma { display: flex; flex-direction: column; gap: 12px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+.gmv-ma-kopf { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
+.gmv-ma-kopf strong { font-size: 16px; font-weight: 500; }
+.gmv-person { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.gmv-person select { min-height: 40px; font-size: 14px; }
+.gwm-konto, .gmv-person { --upd-warn: #8C3A2E; --upd-warn-bg: #F6E3DF; --upd-ok: #4F5D40; --upd-ok-bg: #E7EBDF; --upd-info-bg: var(--surface-cream); }
+:root[data-theme="dark"] .gwm-konto, :root[data-theme="dark"] .gmv-person { --upd-warn: #F2A99C; --upd-warn-bg: #3A2320; --upd-ok: #C3CFB0; --upd-ok-bg: #2C3326; }
+
+/* Startseite: Fehler-Hinweis Gerda-Mails (nur CEO/Admin) */
+.gmh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px; padding: 12px 14px; border-left: 3px solid var(--gd-danger, #8C3A2E); background: var(--bg-alt); font-size: 14px; }
+.gmh a { color: var(--fg); }
+.gmh button { background: none; border: 0; padding: 0; min-height: 32px; font: inherit; color: var(--fg-muted); text-decoration: underline; cursor: pointer; }

@@ -16,6 +16,11 @@ export type MailLayoutInput = {
   abschnitte?: MailAbschnitt[];
   /** Optional: Angabenblock nach den Absätzen (Zuweisungs-Mail): fette Überschrift, darunter „Bezeichnung: Wert“-Zeilen. */
   angaben?: { titel: string; zeilen: [string, string][] };
+  /**
+   * Optional: fertiges HTML nach den Absätzen (Gerda-Wochen-Mail: Aufgabenblöcke). Der Aufrufer escaped selbst
+   * (`esc`) – hier wird nichts mehr verändert.
+   */
+  bloeckeHtml?: string;
   /** Button + Klartext-Link – nur wenn ein Link vorhanden ist. */
   link?: string | null;
   /** Beschriftung des Buttons (Standard: „Fotos in voller Auflösung ansehen“). */
@@ -86,6 +91,7 @@ export function baueMailHtml(i: MailLayoutInput): string {
 <tr><td style="padding:16px 32px 8px 32px;">
 <p style="margin:0 0 16px 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${INK};">${esc(i.anrede)}</p>
 ${absaetze}
+${i.bloeckeHtml ?? ""}
 ${angaben}
 ${punkte}
 ${button}

@@ -1,4 +1,7 @@
 import "@/styles/intranet.css";
+import "@/styles/gerda-mail.css";
+import { ladeLaufHinweis } from "@/lib/data/gerda-mail";
+import { GerdaMailHinweis } from "@/components/gerda/GerdaMailHinweis";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppIcon } from "@/components/ui/AppIcon";
@@ -65,6 +68,8 @@ export default async function StartPage({
       ? await ladeStartWidget(ctx.employee.id, isAdmin)
       : null;
 
+  // 1.27.0: Fehler im letzten Lauf der Gerda-Wochen-Mail (nur CEO/Admin, bis zur Kenntnisnahme).
+  const gerdaHinweis = isAdmin ? await ladeLaufHinweis().catch(() => null) : null;
   const groups = appsByGroup(allowedApps);
   const now = new Date();
   const deniedApp = isAppKey(denied) && !allowedApps.includes(denied) ? appTitle(denied) : null;
@@ -84,6 +89,7 @@ export default async function StartPage({
               Kein Zugriff auf „{deniedApp}“ — die App ist für dich nicht freigeschaltet. Bitte an einen Administrator wenden.
             </p>
           )}
+          {gerdaHinweis && <GerdaMailHinweis slot={gerdaHinweis.slot} fehler={gerdaHinweis.fehler} />}
         </section>
 
         <StatusKachel

@@ -326,6 +326,7 @@ export function ShellHeader({
                     <Badge count={counts.feedback} kind="feedback" />
                   </Link>
                   <Link href="/admin/updates" role="menuitem" className="shell-menu-item">Update-Mails</Link>
+                  <Link href="/admin/gerda-mails" role="menuitem" className="shell-menu-item">Gerda-Mails</Link>
                 </>
               )}
               <button type="button" role="menuitem" className="shell-menu-item" onClick={toggleTheme}>
