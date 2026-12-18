@@ -40,6 +40,19 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.27.2",
+    date: "18.12.2026",
+    news: [
+      "Abnahme: Auf dem Protokoll steht nur noch ein Datum – das beim Abschluss eingetragene gilt auch unter den Unterschriften.",
+    ],
+    changes: [
+      "Abnahmeprotokoll: ein Datum je Protokoll. Unter den Unterschriften (PDF und Online-Link) steht das Abschlussdatum bzw. das beim Abschluss eingetragene Abnahme-Datum statt des Unterschriftszeitpunkts (`unterschriftDatum`). Der echte Zeitpunkt bleibt gespeichert. Die Zeitfelder je Unterschrift auf der Abschluss-Seite (1.26.3) entfallen. Gilt auch für „PDF neu erzeugen“ mit geändertem Datum (1.27.1) und für bestehende Protokolle, sobald ihr PDF neu erzeugt wird; vorhandene PDFs bleiben unverändert.",
+    ],
+    mail: [
+      { bereich: "Abnahme", text: "Beim Abschließen trägst du das Datum nur noch einmal ein – es steht dann überall auf dem Protokoll, auch unter den Unterschriften, und kann nicht mehr auseinanderlaufen." },
+    ],
+  },
+  {
     version: "1.27.1",
     date: "18.12.2026",
     news: [],

@@ -575,3 +575,10 @@ Erste Verknüpfung zweier Module. Details: `docs/ABNAHME.md` („Mängel in die 
 
 ### Lessons
 - **Auftrag sagt „keine Migration“ ≠ geht ohne:** Jede neue Schreibstelle an abgeschlossenen Protokollen gegen die Ausnahmeliste des Sperr-Triggers prüfen. Die erste Fassung hätte erst nach Upload und Verlaufseintrag mit „Das Abnahmeprotokoll ist abgeschlossen“ abgebrochen.
+
+## 2026-12-18 – Abnahme: ein Datum je Protokoll (1.27.2)
+
+- **Eddy:** „Es darf nur das Datum verwendet werden, was ich jetzt eintragen will“ – beim Abschluss und beim „PDF neu erzeugen“. Bisher standen unter den Unterschriften deren eigene Zeitpunkte, die vom Abnahme-Datum abweichen konnten.
+- **Beim Anzeigen, nicht in den Daten:** `unterschriftDatum(doc, u)` = Abschlussdatum → eingetragenes Abnahme-Datum → (nur im Entwurf) Unterschriftszeitpunkt. Genutzt im PDF und auf der Online-Link-Seite. Der echte Zeitpunkt bleibt gespeichert (Nachweis, wann wirklich unterschrieben wurde) – und es muss nichts an gesperrten Zeilen abgeschlossener Protokolle geschrieben werden. Keine Migration.
+- **Zeitfelder je Unterschrift entfallen** auf der Abschluss-Seite (aus 1.26.3): Sie hätten auf dem PDF keine Wirkung mehr. Es gibt nur noch „Datum / Uhrzeit der Abnahme“.
+- **Bestand:** Vorhandene PDFs bleiben, wie sie sind. Die neue Regel greift beim nächsten Abschluss oder „PDF neu erzeugen“; der Online-Link zeigt sie sofort.
