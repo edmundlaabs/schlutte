@@ -31,15 +31,17 @@ Jeder Mitarbeiter mit Gerda-Person, Gerda-Zugriff und E-Mail bekommt seine offen
 
 ### Auslöser einschalten (nach Freigabe)
 
-**Stand 18.12.2026: bewusst kein Auslöser.** Eddy prüft den Versand zuerst selbst über Resend („Jetzt senden“ im Admin, mit `MAIL_REDIRECT_TO`). Erst danach wird einer der beiden Wege gewählt.
+**Stand 18.12.2026: Supabase `pg_cron` + `pg_net` ist eingerichtet** (Job `gerda-wochenmail`, jede volle Stunde, Migration `20261218_gerda_cron.sql`). Das Geheimnis liegt im Vault als `gerda_cron_secret`. Der Job ruft die Route mit `x-cron-secret` auf; solange `CRON_SECRET` in Vercel fehlt oder abweicht, antwortet sie 401 und es passiert nichts. Antworten prüfen: `select status_code, content from net._http_response order by id desc limit 5;`
 
-Benötigt: `CRON_SECRET` (mind. 16 Zeichen, z. B. `openssl rand -hex 32`) in Vercel (Production), danach neu deployen.
+Scharf wird der Versand erst, wenn in Vercel (Production) gesetzt sind: `CRON_SECRET` (gleicher Wert wie im Vault), `RESEND_API_KEY`, `MAIL_FROM_UPDATES` – danach neu deployen. Zum Testen `MAIL_REDIRECT_TO` setzen.
+
+Alternative (nicht gewählt):
 
 - **Vercel Pro:** in `vercel.json` ergänzen und deployen (Vercel schickt `Authorization: Bearer $CRON_SECRET` selbst):
   ```json
   "crons": [{ "path": "/api/gerda/wochenmail", "schedule": "0 * * * *" }]
   ```
-- **Vercel Hobby** (Cron nur täglich): Supabase `pg_cron` + `pg_net` aktivieren (Database → Extensions; vorher Eddy fragen), Geheimnis in den Vault, dann:
+- **Supabase (gewählt), zum Nachbauen:**
   ```sql
   select vault.create_secret('<CRON_SECRET>', 'gerda_cron_secret');
   select cron.schedule('gerda-wochenmail', '0 * * * *', $$
