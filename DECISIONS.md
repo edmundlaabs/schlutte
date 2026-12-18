@@ -567,3 +567,11 @@ Erste Verknüpfung zweier Module. Details: `docs/ABNAHME.md` („Mängel in die 
 - **Pfad ohne Anmeldung zuerst im Proxy prüfen:** Eine Route, die extern aufgerufen wird (Cron, Webhook), landet sonst still auf `/login` (302 statt 401) – der Aufrufer meldet keinen Fehler.
 - **Datenbank-Tests ohne Rückstände:** `do $$ … raise exception 'ERGEBNIS: %', out; $$` rollt alles zurück und liefert das Ergebnis in der Fehlermeldung; `set local role authenticated` + `request.jwt.claims` prüft RLS als echter Mitarbeiter.
 - **Auftrag vs. Bestand:** Der Auftrag nannte drei abgeschlossene Protokolle, tatsächlich sind es acht – Fingerabdruck immer über alle nehmen, nicht über die genannten.
+
+## 2026-12-18 – Abnahme: Datum auf dem PDF wählbar (1.27.1)
+
+- **Datumsfeld neben „PDF (neu) erzeugen“** (nur CEO/Admin), vorbelegt mit dem Abschlussdatum, `max` = heute. Ein geändertes Datum steht im neuen PDF und wird `abgeschlossen_at` (Listen, Online-Link, Dateiname); die Uhrzeit bleibt, das Datum der Unterschriften bleibt. Keine Migration.
+- **Schreiben über Service-Role:** Der Sperr-Trigger `abnahme_guard_protokoll` lässt bei abgeschlossenen Protokollen für angemeldete Nutzer nur PDF-, Adress-, Link- und Checkout-Felder zu, nicht `abgeschlossen_at` (live geprüft am 18.12.2026). Statt den Trigger aufzuweichen, schreibt `pdfNeuErsetztAction` mit Datum Pfade und Datum in einem Update über den Service-Role-Client (Berechtigung vorher über `nurFinance`, nur diese ID, nur Status „abgeschlossen“) – wie beim Löschen und bei den Foto-Originalen. Ohne Datum unverändert mit dem Nutzer-Client.
+
+### Lessons
+- **Auftrag sagt „keine Migration“ ≠ geht ohne:** Jede neue Schreibstelle an abgeschlossenen Protokollen gegen die Ausnahmeliste des Sperr-Triggers prüfen. Die erste Fassung hätte erst nach Upload und Verlaufseintrag mit „Das Abnahmeprotokoll ist abgeschlossen“ abgebrochen.
