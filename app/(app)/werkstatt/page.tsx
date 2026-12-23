@@ -5,6 +5,10 @@ import { getCommissions, searchCommissions } from "@/lib/data/commissions";
 import { getRecentDocuments } from "@/lib/data/documents";
 import { createClient } from "@/lib/supabase/server";
 import { getGreeting } from "@/lib/utils";
+import { getUpcomingBirthdays } from "@/lib/data/hub";
+import { hatGeburtstag } from "@/lib/geburtstag";
+import { heuteISO } from "@/lib/urlaub/datum";
+import { Konfetti } from "@/components/intranet/Konfetti";
 import type { Commission, CommissionDocument } from "@/lib/types";
 
 function DashTile({
@@ -74,7 +78,8 @@ export default async function DashboardPage({
   } catch (e) {
     console.error("Error loading user for greeting:", e);
   }
-  const greeting = getGreeting(displayName);
+  const geburtstag = hatGeburtstag(displayName, await getUpcomingBirthdays(), heuteISO());
+  const greeting = geburtstag ? `Alles Gute zum Geburtstag, ${displayName}!` : getGreeting(displayName);
 
   // Load data based on search query
   let commissions: Commission[] = [];
@@ -95,6 +100,7 @@ export default async function DashboardPage({
 
   return (
     <>
+      {geburtstag && <Konfetti />}
       <div
         className="m-page"
         style={{

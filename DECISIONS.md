@@ -140,6 +140,7 @@ Die Tabellen wurden verifiziert und die Data-Schicht auf das reale Schema angepa
   - 05:00–10:59 → „Guten Morgen, Name."
   - 11:00–17:59 → „Guten Tag, Name."
   - 18:00–04:59 → „Guten Abend, Name."
+- **Geburtstag** (1.29.0): Am eigenen Geburtstag „Alles Gute zum Geburtstag, Name!“ plus Konfetti. Die Liste `birthdays` ist nicht mit `employees` verknüpft; Abgleich über Vorname/Rufname in `lib/geburtstag.ts`. Neue Rufnamen dort ergänzen oder in der Liste den Vornamen aus dem Mitarbeiter-Eintrag verwenden.
 - Fallback: „Willkommen in Schlutte." wenn kein Name verfügbar.
 - Name wird aus `employees.name`, dann `employees.initials`, dann `email`-Prefix ermittelt.
 - Logik in `getGreeting()` in `lib/utils.ts`.

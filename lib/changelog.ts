@@ -40,6 +40,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.29.0",
+    date: "23.12.2026",
+    news: ["Wer Geburtstag hat, wird auf der Startseite mit Glückwunsch und Konfetti begrüßt."],
+    changes: [
+      "Startseite und Werkstatt: Am eigenen Geburtstag steht „Alles Gute zum Geburtstag, Name!“ statt der Tageszeit-Begrüßung, dazu Konfettiregen einmal je Öffnen der Webseite (nicht bei „Bewegung reduzieren“). Abgleich der Geburtstagsliste mit dem Mitarbeiter über Vorname und Rufname (`lib/geburtstag.ts`).",
+    ],
+    mail: [{ bereich: "Startseite", text: "An deinem Geburtstag begrüßt dich die Startseite mit einem Glückwunsch und Konfetti – damit der Tag nicht untergeht." }],
+  },
+  {
     version: "1.28.1",
     date: "23.12.2026",
     news: [],
