@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { APPS, GRANTABLE_APP_KEYS, isNavItemActive } from "./apps.ts";
+import { APPS, GRANTABLE_APP_KEYS, appsByGroup, isNavItemActive } from "./apps.ts";
 import { REGIE_AKTIV } from "./abnahme/regie-aktiv.ts";
 
 const nav = APPS.find((a) => a.key === "abnahme")!.nav!;
@@ -34,4 +34,10 @@ test("Wochenplanung: freischaltbar, aber noch nicht live", () => {
   const app = APPS.find((a) => a.key === "wochenplanung")!;
   assert.equal(app.live, false);
   assert.equal(GRANTABLE_APP_KEYS.includes("wochenplanung"), true);
+});
+
+test("Wochenplanung: Kachel vorab nur für CEO/Admin anklickbar", () => {
+  const offen = (admin: boolean) => appsByGroup(["wochenplanung"], admin)[0].apps[0].live;
+  assert.equal(offen(true), true);
+  assert.equal(offen(false), false);
 });

@@ -72,6 +72,8 @@ export type AppDefinition = {
   sideNav?: boolean;
   /** Nur CEO/Admin: nicht freischaltbar (fehlt in „Zugänge“ und im Mitarbeiter-Formular). */
   adminOnly?: boolean;
+  /** Solange `live: false`: CEO/Admin können die Kachel schon öffnen, alle anderen sehen „bald“. */
+  adminVorab?: boolean;
 };
 
 export const APPS: readonly AppDefinition[] = [
@@ -158,7 +160,7 @@ export const APPS: readonly AppDefinition[] = [
   },
   {
     // live: false bis zur Abnahme von Schritt 4. Die Adresse funktioniert für Freigeschaltete schon.
-    key: "wochenplanung", title: "Wochenplanung", enforcement: "datenbank", live: false,
+    key: "wochenplanung", title: "Wochenplanung", enforcement: "datenbank", live: false, adminVorab: true,
     href: "/wochenplanung", group: "planung-tools", icon: "week",
     hint: "Personen, Maschinen und beide Werke planen, von der Arbeitsvorbereitung bis versandfertig.",
     nav: [],
@@ -247,10 +249,13 @@ export function isNavItemActive(item: AppNavItem, pathname: string, search = "")
   return (item.match ?? []).some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
-/** Freigeschaltete Apps, gruppiert für Startseite und App-Wechsler. */
-export function appsByGroup(allowed: readonly AppKey[]) {
+/** Freigeschaltete Apps, gruppiert für Startseite und App-Wechsler. `live` = für diesen Nutzer anklickbar. */
+export function appsByGroup(allowed: readonly AppKey[], hasAdminRights: boolean) {
   return APP_GROUPS.map((group) => ({
     ...group,
-    apps: APPS.filter((app) => app.group === group.key && allowed.includes(app.key)),
+    apps: APPS.filter((app) => app.group === group.key && allowed.includes(app.key)).map((app) => ({
+      ...app,
+      live: app.live || (hasAdminRights && app.adminVorab === true),
+    })),
   })).filter((group) => group.apps.length > 0);
 }

@@ -39,7 +39,7 @@ export function AppShell({
   karten?: EigeneKarte[];
   children: ReactNode;
 }) {
-  const groups = appsByGroup(allowedApps).map((group) => ({
+  const groups = appsByGroup(allowedApps, user.isAdmin).map((group) => ({
     key: group.key,
     title: group.title,
     apps: group.apps.map((app) => ({
