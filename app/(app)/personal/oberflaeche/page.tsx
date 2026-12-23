@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { getCommissions } from "@/lib/data/commissions";
+import { appAccessOf } from "@/lib/auth/app-access";
+import { getCurrentUserContext } from "@/lib/auth/roles";
 import { CommissionSelect } from "@/components/commission/CommissionSelect";
 
 export default async function CreateOberflaecheSelectPage() {
-  const commissions = await getCommissions();
+  const [commissions, ctx] = await Promise.all([getCommissions(), getCurrentUserContext()]);
+  const darfAnlegen = appAccessOf(ctx).includes("werkstatt");
 
   return (
     <div
@@ -44,7 +47,7 @@ export default async function CreateOberflaecheSelectPage() {
         </div>
       </div>
 
-      <CommissionSelect commissions={commissions} documentType="oberflaeche" formBase="/personal/oberflaeche" formSuffix="" />
+      <CommissionSelect commissions={commissions} documentType="oberflaeche" formBase="/personal/oberflaeche" formSuffix="" darfAnlegen={darfAnlegen} />
     </div>
   );
 }

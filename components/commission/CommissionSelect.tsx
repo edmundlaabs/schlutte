@@ -10,6 +10,7 @@ export function CommissionSelect({
   documentType,
   formBase,
   formSuffix = "/neu",
+  darfAnlegen = true,
 }: {
   commissions: Commission[];
   documentType: "laufzettel" | "palette" | "oberflaeche";
@@ -17,6 +18,8 @@ export function CommissionSelect({
   formBase?: string;
   /** Pfad hinter der Kommissionsnummer bei `formBase` (Standard "/neu"; "" = Übersicht der Kommission, z. B. Label-Archiv). */
   formSuffix?: string;
+  /** Neue Kommissionen legt nur an, wer die Werkstatt freigeschaltet hat. */
+  darfAnlegen?: boolean;
 }) {
   const [query, setQuery] = useState("");
 
@@ -65,16 +68,24 @@ export function CommissionSelect({
             <div style={{ fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--fg)", fontWeight: 500 }}>
               Keine Kommission gefunden.
             </div>
-            <div style={{ fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--fg-muted)", marginTop: 4, marginBottom: 16 }}>
-              Möchtest du eine neue Kommission mit dieser Nummer anlegen?
-            </div>
-            <Link
-              href="/werkstatt/kommissionen/neu"
-              className="grb-btn grb-btn-primary"
-              style={{ fontSize: 11 }}
-            >
-              <Icon name="plus" size={12} /> Neue Kommission anlegen
-            </Link>
+            {darfAnlegen ? (
+              <>
+                <div style={{ fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--fg-muted)", marginTop: 4, marginBottom: 16 }}>
+                  Möchtest du eine neue Kommission mit dieser Nummer anlegen?
+                </div>
+                <Link
+                  href="/werkstatt/kommissionen/neu"
+                  className="grb-btn grb-btn-primary"
+                  style={{ fontSize: 11 }}
+                >
+                  <Icon name="plus" size={12} /> Neue Kommission anlegen
+                </Link>
+              </>
+            ) : (
+              <div style={{ fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--fg-muted)", marginTop: 4 }}>
+                Neue Kommissionen legt die Werkstatt an.
+              </div>
+            )}
           </div>
         ) : (
           <div>

@@ -25,7 +25,8 @@ export type AppKey =
   | "pandacad"
   | "auslagen"
   | "abnahme"
-  | "visitenkarten";
+  | "visitenkarten"
+  | "wochenplanung";
 
 export type AppGroup = "werkstatt-lager" | "buero-personal" | "planung-tools";
 
@@ -37,7 +38,7 @@ export const APP_GROUPS: readonly { key: AppGroup; title: string }[] = [
 
 /** Icon-Namen der App-Kacheln und des App-Wechslers (gerendert in components/ui/AppIcon.tsx). */
 export type AppIconName =
-  | "workshop" | "staff" | "order" | "vacation" | "inventory" | "report" | "receipt" | "cad" | "project" | "abnahme" | "visitenkarte";
+  | "workshop" | "staff" | "order" | "vacation" | "inventory" | "report" | "receipt" | "cad" | "project" | "abnahme" | "visitenkarte" | "week";
 
 /** Eintrag der Unternavigation (Zeile 2 der Shell, mobil Tab-Leiste unten). */
 export type AppNavItem = {
@@ -154,6 +155,13 @@ export const APPS: readonly AppDefinition[] = [
     key: "gerda", title: "Gerda", enforcement: "datenbank", live: true,
     href: "/gerda", group: "planung-tools", icon: "report",
     hint: "Aufgaben und Auswertungen, Kennzahlen erfassen und exportieren.",
+    nav: [],
+  },
+  {
+    // live: false bis zur Abnahme von Schritt 4. Die Adresse funktioniert für Freigeschaltete schon.
+    key: "wochenplanung", title: "Wochenplanung", enforcement: "datenbank", live: false,
+    href: "/wochenplanung", group: "planung-tools", icon: "week",
+    hint: "Personen, Maschinen und beide Werke planen, von der Arbeitsvorbereitung bis versandfertig.",
     nav: [],
   },
   {

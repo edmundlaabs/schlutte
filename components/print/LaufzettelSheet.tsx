@@ -1,6 +1,6 @@
 import { A4Sheet, PrintHeader } from "@/components/print/A4Sheet";
 import type { Commission, LaufzettelFormData } from "@/lib/types";
-import { LEGACY_STATION_NAMES } from "@/mocks/data";
+import { LEGACY_STATION_NAMES } from "@/lib/werkstatt/stationen";
 
 // Druck: nur 100 % Schwarz, keine Grautöne.
 const INK = "#000";

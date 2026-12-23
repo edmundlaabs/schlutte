@@ -17,6 +17,7 @@ export default async function ArchivPage() {
       </div>
 
       <div style={{ borderTop: "1px solid var(--fg)" }}>
+        {docs.length === 0 && <p style={{ padding: "24px 0", color: "var(--fg-muted)", fontFamily: "var(--font-sans)", fontSize: 14 }}>Noch keine Dokumente.</p>}
         {docs.map((d) => (
           <div
             key={d.id}

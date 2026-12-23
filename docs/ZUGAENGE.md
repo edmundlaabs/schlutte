@@ -13,13 +13,15 @@ Stand: 17.11.2026. Die Schlutte ist die zentrale Plattform: ein Login, eine Date
 - **Durchsetzung** je nach App:
   | App | Art | Wirkung |
   |---|---|---|
-  | Druckvorlagen Werkstatt, Bestellliste, Auslagen & Belege | intern | Kachel weg + Seiten serverseitig gesperrt (`requireAppAccess`) |
+  | Druckvorlagen Werkstatt und Personal, Bestellliste | intern + Datenbank | Seiten serverseitig gesperrt (`requireAppAccess`), RLS auf `commissions`, `documents`, `document_prints`, `orders`, `order_batches` (Migration `20261223_kommissionen_rls.sql`) |
+  | Auslagen & Belege | intern | Kachel weg + Seiten serverseitig gesperrt (`requireAppAccess`) |
   | Gerda | intern + Datenbank | Modul unter `/gerda` (Layout-Guard `requireAppAccess('gerda')`), zusätzlich RLS auf den `gerda_*`-Tabellen (`public.has_app_access('gerda')`) |
+  | Wochenplanung | intern + Datenbank | `/wochenplanung` (Layout-Guard `requireAppAccess('wochenplanung')`), RLS auf allen `plan_*`-Tabellen über Freischaltung und Planungsrolle, siehe `docs/WOCHENPLANUNG.md` |
   | PandaCAD | intern | Kachel weg + `/pandacad` serverseitig gesperrt; Downloads über Signed URLs, Storage-RLS mit `has_app_access('pandacad')` |
   | Abnahme | intern + Datenbank | `/abnahme` (Layout-Guard `requireAppAccess('abnahme')`), RLS auf allen `abnahme_*`-Tabellen und Storage-Bucket `abnahme` über `has_app_access('abnahme')`; bestehende Mitarbeiter bekommen den Zugang nicht automatisch |
   | Projekte (nic) | intern, noch nicht live | Kachel erst sichtbar, wenn `live: true` in `lib/apps.ts` |
   | Warenbestand WERK 2 | nur Kachel | Kachel weg — die App selbst prüft (noch) nichts, die URL bleibt direkt erreichbar |
-  | Druckvorlagen Personal, Urlaubsantrag | folgt | vorab vergebbar |
+  | Urlaubsantrag | folgt | vorab vergebbar |
 - **Passwort global**: Es gibt nur noch ein Passwort (Supabase). Zurücksetzen per
   Selbstservice (`/passwort-vergessen` → E-Mail-Link → `/passwort-neu`) oder durch den Admin
   in der Mitarbeiterverwaltung. Gerdas Login-Seite verlinkt auf `/passwort-vergessen`.

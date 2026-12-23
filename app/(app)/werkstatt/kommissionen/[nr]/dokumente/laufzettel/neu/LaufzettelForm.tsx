@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import type { Commission, LaufzettelFormData } from "@/lib/types";
-import { STATIONS, LEGACY_STATION_NAMES } from "@/mocks/data";
+import { STATIONS, LEGACY_STATION_NAMES } from "@/lib/werkstatt/stationen";
 import { LaufzettelSheet } from "@/components/print/LaufzettelSheet";
 import { saveLaufzettelAction } from "./actions";
 

@@ -25,13 +25,11 @@ Stand: 2026-05-26 (Skelett, Daten-Kapselung & Browser-Druck implementiert).
 
 ## Daten
 
-- **Mock-Daten werden über Data-Funktionen gekapselt.** Pages und Komponenten
-  importieren ausschließlich aus `lib/data/*`, nie direkt aus `mocks/*`.
+- **Datenzugriff nur über `lib/data/*`.** Pages und Komponenten fragen Supabase nicht direkt ab.
 - **Supabase ist live angebunden.** Die Daten-Funktionen in `lib/data/commissions.ts` und `lib/data/documents.ts` lesen und schreiben live in die Supabase-Datenbank.
-- **Transparenter Fallback auf Mock-Daten:** Wenn die Datenbank leer ist, bei RLS-Fehlern (wenn keine aktive Sitzung besteht) oder bei Verbindungsproblemen greift die Data-Schicht automatisch auf die lokalen Mock-Daten in `mocks/data.ts` zurück, so dass lokales Entwickeln und Testen unterbrechungsfrei möglich sind.
+- **Keine Ersatzdaten (seit 1.28.0).** Fehler beim Laden werden geworfen und von `error.tsx` angezeigt, leere Tabellen zeigen einen leeren Zustand. Ändern und Löschen prüfen mit `.select("id")`, ob wirklich eine Zeile betroffen war: RLS meldet gesperrte Änderungen nicht als Fehler (`lib/data/db-ergebnis.ts`).
 - **Write-Pfad-Konvention:** Mutationen laufen über Next.js Server Actions
   (`"use server"`) in Routen-nahen `actions.ts`-Dateien, die wiederum die Data-Schicht aufrufen, `revalidatePath` ausführen und bei Erfolg weiterleiten. Die Data-Schicht wirft typisierte Fehler, die von den Server Actions an die Formulare gereicht werden.
-- Mock-Daten leben isoliert unter `mocks/data.ts` und werden später entfernt, sobald Auth und RLS-Registrierung vollständig in der UI verankert sind.
 
 ## Druck
 
@@ -582,3 +580,12 @@ Erste Verknüpfung zweier Module. Details: `docs/ABNAHME.md` („Mängel in die 
 - **Beim Anzeigen, nicht in den Daten:** `unterschriftDatum(doc, u)` = Abschlussdatum → eingetragenes Abnahme-Datum → (nur im Entwurf) Unterschriftszeitpunkt. Genutzt im PDF und auf der Online-Link-Seite. Der echte Zeitpunkt bleibt gespeichert (Nachweis, wann wirklich unterschrieben wurde) – und es muss nichts an gesperrten Zeilen abgeschlossener Protokolle geschrieben werden. Keine Migration.
 - **Zeitfelder je Unterschrift entfallen** auf der Abschluss-Seite (aus 1.26.3): Sie hätten auf dem PDF keine Wirkung mehr. Es gibt nur noch „Datum / Uhrzeit der Abnahme“.
 - **Bestand:** Vorhandene PDFs bleiben, wie sie sind. Die neue Regel greift beim nächsten Abschluss oder „PDF neu erzeugen“; der Online-Link zeigt sie sofort.
+
+## Wochenplanung, Schritt 1 (1.28.0)
+
+- **Planungsrolle getrennt von CEO/Admin.** `plan_rolle()` gibt nur die Rolle aus `plan_rollen` zurück, nie wegen Adminrechten. Ein Admin ohne Planungsrolle ändert keinen Plan und sieht keine Qualifikationen. Ausnahmen (entschieden 23.12.2026): Rollen und Arbeitszeiten ändern nur CEO/Admin.
+- **Vertretung gilt immer**, nicht nur bei Abwesenheit der Leitung (entschieden 23.12.2026).
+- **Arbeitszeit als ganzer Satz ab Datum.** Eigener Satz vor Standard, fehlender Wochentag = frei. Auswertung nur über `lib/wochenplanung/arbeitszeit.ts`.
+- **Kataloge werden nicht gelöscht**, sondern deaktiviert. Personen in der Planung lassen sich in der Mitarbeiterverwaltung nur deaktivieren.
+- **Kommissionen, Dokumente, Bestellliste:** RLS je App-Freischaltung. Personal sieht nur Dokumente der Art `oberflaeche`, Abnahme liest und legt Kommissionen an, ändert sie aber nicht.
+- Regeln prüfen: `node scripts/rls-test.mjs`. Details: `docs/WOCHENPLANUNG.md`.
