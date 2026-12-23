@@ -19,7 +19,6 @@ Stand: 17.11.2026. Die Schlutte ist die zentrale Plattform: ein Login, eine Date
   | Wochenplanung | intern + Datenbank | `/wochenplanung` (Layout-Guard `requireAppAccess('wochenplanung')`), RLS auf allen `plan_*`-Tabellen über Freischaltung und Planungsrolle, siehe `docs/WOCHENPLANUNG.md` |
   | PandaCAD | intern | Kachel weg + `/pandacad` serverseitig gesperrt; Downloads über Signed URLs, Storage-RLS mit `has_app_access('pandacad')` |
   | Abnahme | intern + Datenbank | `/abnahme` (Layout-Guard `requireAppAccess('abnahme')`), RLS auf allen `abnahme_*`-Tabellen und Storage-Bucket `abnahme` über `has_app_access('abnahme')`; bestehende Mitarbeiter bekommen den Zugang nicht automatisch |
-  | Projekte (nic) | intern, noch nicht live | Kachel erst sichtbar, wenn `live: true` in `lib/apps.ts` |
   | Warenbestand WERK 2 | nur Kachel | Kachel weg — die App selbst prüft (noch) nichts, die URL bleibt direkt erreichbar |
   | Urlaubsantrag | folgt | vorab vergebbar |
 - **Passwort global**: Es gibt nur noch ein Passwort (Supabase). Zurücksetzen per

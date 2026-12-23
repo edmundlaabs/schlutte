@@ -40,6 +40,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.28.1",
+    date: "23.12.2026",
+    news: [],
+    changes: [
+      "App „Projekte“ aus dem Register entfernt: Sie war der Platzhalter für die Wochenplanung. Alte Freischaltungen für „Projekte“ haben keine Wirkung und gelten nicht für die Wochenplanung.",
+    ],
+    mail: [],
+  },
+  {
     version: "1.28.0",
     date: "23.12.2026",
     news: [],
