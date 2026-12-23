@@ -74,7 +74,7 @@ export default async function StartPage({
 
   // 1.27.0: Fehler im letzten Lauf der Gerda-Wochen-Mail (nur CEO/Admin, bis zur Kenntnisnahme).
   const gerdaHinweis = isAdmin ? await ladeLaufHinweis().catch(() => null) : null;
-  const groups = appsByGroup(allowedApps);
+  const groups = appsByGroup(allowedApps, isAdmin);
   const now = new Date();
   const deniedApp = isAppKey(denied) && !allowedApps.includes(denied) ? appTitle(denied) : null;
 

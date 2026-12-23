@@ -40,6 +40,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.30.1",
+    date: "23.12.2026",
+    news: [],
+    changes: [
+      "Wochenplanung: Kachel und App-Wechsler für CEO/Admin geöffnet (`adminVorab` in `lib/apps.ts`), für alle anderen weiter „bald“. Ohne Planungsrolle sehen CEO/Admin in den Einstellungen nur Rollen und Arbeitszeiten.",
+    ],
+    mail: [],
+  },
+  {
     version: "1.30.0",
     date: "23.12.2026",
     news: ["Am eigenen Geburtstag startet eine kleine Show – mit „Nochmal ansehen“ läuft sie erneut."],
