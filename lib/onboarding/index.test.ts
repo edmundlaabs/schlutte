@@ -17,7 +17,7 @@ import { BEREICH_KEYS, type Bestaetigung } from "./typen.ts";
 const b = (teil: Bestaetigung["teil"], version: string): Bestaetigung => ({ teil, version, bestaetigt_at: "2026-12-15T08:00:00Z" });
 
 test("onboardingFuer: Bereiche und Apps werden gefiltert", () => {
-  const k = onboardingFuer({ bereiche: ["werkstatt", "montage"], apps: ["abnahme", "urlaub", "projekte"] });
+  const k = onboardingFuer({ bereiche: ["werkstatt", "montage"], apps: ["abnahme", "urlaub", "wochenplanung"] });
   assert.deepEqual(k.map((x) => x.id), ["alle", "bereich", "schlutte"]);
   const bereichText = JSON.stringify(k[1].folien);
   assert.ok(bereichText.includes("CNC-Bearbeitung") && bereichText.includes("KFZ-Flotte"));
@@ -45,7 +45,7 @@ test("onboardingFuer ohne Pflicht: keine Bestätigung, kein Abschluss", () => {
 });
 
 test("appsMitFolien: nur live-Apps mit Folien, Register-Reihenfolge", () => {
-  assert.deepEqual(appsMitFolien(["urlaub", "projekte", "werkstatt"]), ["werkstatt", "urlaub"]);
+  assert.deepEqual(appsMitFolien(["urlaub", "wochenplanung", "werkstatt"]), ["werkstatt", "urlaub"]);
 });
 
 test("kontoAbschnitte: eigene Bereiche, Admin/CEO alle", () => {
@@ -148,7 +148,7 @@ test("parseThemen: unbekannte verwerfen, Reihenfolge des Registers, null = autom
 });
 
 test("automatisch = Themen der Bereiche plus freigeschaltete Apps", () => {
-  const t = automatischeThemen({ bereiche: ["montage"], apps: ["abnahme", "projekte"] });
+  const t = automatischeThemen({ bereiche: ["montage"], apps: ["abnahme", "wochenplanung"] });
   assert.deepEqual(t, ["montage", "kfz", "app.abnahme"]);
 });
 

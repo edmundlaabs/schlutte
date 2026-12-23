@@ -21,7 +21,6 @@ export type AppKey =
   | "warenbestand"
   | "bestellliste"
   | "urlaub"
-  | "projekte"
   | "pandacad"
   | "auslagen"
   | "abnahme"
@@ -38,7 +37,7 @@ export const APP_GROUPS: readonly { key: AppGroup; title: string }[] = [
 
 /** Icon-Namen der App-Kacheln und des App-Wechslers (gerendert in components/ui/AppIcon.tsx). */
 export type AppIconName =
-  | "workshop" | "staff" | "order" | "vacation" | "inventory" | "report" | "receipt" | "cad" | "project" | "abnahme" | "visitenkarte" | "week";
+  | "workshop" | "staff" | "order" | "vacation" | "inventory" | "report" | "receipt" | "cad" | "abnahme" | "visitenkarte" | "week";
 
 /** Eintrag der Unternavigation (Zeile 2 der Shell, mobil Tab-Leiste unten). */
 export type AppNavItem = {
@@ -162,12 +161,6 @@ export const APPS: readonly AppDefinition[] = [
     key: "wochenplanung", title: "Wochenplanung", enforcement: "datenbank", live: false,
     href: "/wochenplanung", group: "planung-tools", icon: "week",
     hint: "Personen, Maschinen und beide Werke planen, von der Arbeitsvorbereitung bis versandfertig.",
-    nav: [],
-  },
-  {
-    key: "projekte", title: "Projekte", enforcement: "intern", live: false,
-    href: "/projekte", group: "planung-tools", icon: "project",
-    hint: "Projekte, Aufgaben und Dateien im Team.",
     nav: [],
   },
   {
