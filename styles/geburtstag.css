@@ -1,0 +1,38 @@
+/* Geburtstagsshow (components/intranet/Geburtstagsshow.tsx). Bewegungen laufen über element.animate(). */
+.gbt { position: fixed; inset: 0; z-index: 3000; overflow: hidden; cursor: pointer; color: var(--gd-bone); }
+.gbt.is-vorbei { pointer-events: none; }
+.gbt.is-vorbei .gbt-weiter { display: none; }
+.gbt-vorhang { position: absolute; left: 0; right: 0; height: 50.5%; background: #000; }
+.gbt-vorhang.is-oben { top: 0; transform: translateY(-101%); }
+.gbt-vorhang.is-unten { bottom: 0; transform: translateY(101%); }
+.gbt-buehne, .gbt-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gbt-canvas { pointer-events: none; }
+.gbt-mitte { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.gbt-text { width: max-content; font-family: var(--font-display); font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; white-space: nowrap; will-change: transform; }
+.gbt-name, .gbt-wort { visibility: hidden; }
+.gbt-name span { display: inline-block; }
+.gbt-name, .gbt-finale-name { color: var(--gd-brass-light); }
+.gbt-finale { display: flex; flex-direction: column; align-items: center; opacity: 0; }
+.gbt-finale-text { font-weight: 300; letter-spacing: -0.02em; }
+.gbt-finale-name { text-shadow: 0 0 60px rgba(242, 193, 78, 0.45); }
+.gbt-welle { position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax; border: 3px solid var(--gd-brass-light); border-radius: 50%; opacity: 0; }
+.gbt-strahlen {
+  position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; opacity: 0;
+  background: repeating-conic-gradient(rgba(201, 168, 106, 0.2) 0deg 9deg, transparent 9deg 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0, transparent 45%); mask-image: radial-gradient(circle, #000 0, transparent 45%);
+  animation: gbt-dreh 40s linear infinite;
+}
+@keyframes gbt-dreh { to { transform: rotate(360deg); } }
+.gbt-weiter {
+  position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); min-height: 44px; padding: 0 16px;
+  border: 0; background: none; color: rgba(251, 249, 244, 0.65); font-family: var(--font-sans); font-size: 14px; cursor: pointer;
+}
+.gbt-weiter:hover, .gbt-weiter:focus-visible { color: var(--gd-bone); }
+
+.gbt-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
+.gbt-nochmal {
+  min-height: 44px; padding: 0 18px; border: 1px solid var(--accent); background: transparent; color: var(--fg);
+  font-family: var(--font-sans); font-size: 14px; cursor: pointer; transition: background 0.15s, color 0.15s;
+}
+.gbt-nochmal:hover:not(:disabled) { background: var(--gd-ink); color: var(--gd-bone); }
+@media (prefers-reduced-motion: reduce) { .gbt-strahlen { animation: none; } }

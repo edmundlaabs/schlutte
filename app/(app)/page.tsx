@@ -18,7 +18,7 @@ import { TodoSection } from "@/components/intranet/TodoSection";
 import { appsByGroup, appTitle, getApp, isAppKey } from "@/lib/apps";
 import { ladeStartWidget } from "@/lib/data/urlaub";
 import { StatusKachel } from "@/components/intranet/StatusKachel";
-import { Konfetti } from "@/components/intranet/Konfetti";
+import { Geburtstagsshow } from "@/components/intranet/Geburtstagsshow";
 import { hatGeburtstag } from "@/lib/geburtstag";
 import { heuteISO } from "@/lib/urlaub/datum";
 import {
@@ -80,14 +80,16 @@ export default async function StartPage({
 
   return (
     <main className="sch">
-      {geburtstag && <Konfetti />}
       <div className="sch-inner">
         <section className="sch-hero">
           <span className="sch-eyebrow">{buildDateLine(now)}</span>
+          <div className={geburtstag ? "gbt-kopf" : undefined}>
           <h1 className="sch-greeting">
             {geburtstag ? "Alles Gute zum Geburtstag" : salutationForHour(now.getHours())}
             {displayName ? <>, <em>{displayName}{geburtstag ? "!" : "."}</em></> : "."}
           </h1>
+          {geburtstag && <Geburtstagsshow name={displayName} />}
+          </div>
           <p className="sch-lede">Willkommen in der Schlutte. Wähle einen Bereich.</p>
           {deniedApp && (
             <p role="alert" className="sch-lede sch-alert">

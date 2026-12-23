@@ -40,6 +40,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.30.0",
+    date: "23.12.2026",
+    news: ["Am eigenen Geburtstag startet eine kleine Show – mit „Nochmal ansehen“ läuft sie erneut."],
+    changes: [
+      "Geburtstagsshow statt einfachem Konfetti (`Geburtstagsshow.tsx`, `geburtstag-partikel.ts`): Seite wird schwarz, Name, dann „Alles“ „Gute“ „zum“ „Geburtstag“ einzeln, Finale mit Feuerwerk. Startet einmal je Öffnen der Webseite, überspringbar per Klick oder Esc. Bei „Bewegung reduzieren“ kein Selbststart und nur ein ruhiges Standbild.",
+    ],
+    mail: [],
+  },
+  {
     version: "1.29.0",
     date: "23.12.2026",
     news: ["Wer Geburtstag hat, wird auf der Startseite mit Glückwunsch und Konfetti begrüßt."],
