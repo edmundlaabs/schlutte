@@ -14,7 +14,7 @@ export default async function KommissionenPage() {
             Alle Kommissionen
           </h1>
           <p style={{ fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--fg-muted)", marginTop: 8 }}>
-            {commissions.length} Einträge · Stand: Mock-Daten
+            {commissions.length} {commissions.length === 1 ? "Eintrag" : "Einträge"}
           </p>
         </div>
         <Link href="/werkstatt/kommissionen/neu" className="grb-btn grb-btn-primary">
@@ -40,6 +40,11 @@ export default async function KommissionenPage() {
           <span className="grb-eyebrow">Aktualisiert</span>
           <span className="grb-eyebrow" style={{ textAlign: "right" }}>Owner</span>
         </div>
+        {commissions.length === 0 && (
+          <p style={{ padding: "40px 0", textAlign: "center", color: "var(--fg-muted)", fontFamily: "var(--font-sans)" }}>
+            Noch keine Kommissionen.
+          </p>
+        )}
         {commissions.map((k) => (
           <Link
             key={k.no}

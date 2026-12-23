@@ -7,6 +7,7 @@ import type {
 import { ORDER_SUPPLIERS } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatDateTime } from "@/lib/utils";
+import { dbFehler, pruefeTreffer } from "@/lib/data/db-ergebnis";
 
 interface DBOrder {
   id: string;
@@ -51,28 +52,20 @@ function supplierRank(s: string): number {
 
 /** Offene (noch nicht aufgegebene) Bestellungen — batch_id IS NULL. */
 export async function getOpenOrders(): Promise<Order[]> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("orders")
-      .select(SELECT)
-      .is("batch_id", null)
-      .order("created_at", { ascending: true });
-    if (error) {
-      console.error("Error fetching open orders:", error.message);
-      return [];
-    }
-    return (data ?? [])
-      .map((r) => toOrder(r as DBOrder))
-      .sort(
-        (a, b) =>
-          supplierRank(a.supplier) - supplierRank(b.supplier) ||
-          a.createdAt.localeCompare(b.createdAt)
-      );
-  } catch (e) {
-    console.error("Failed to fetch open orders:", e);
-    return [];
-  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("orders")
+    .select(SELECT)
+    .is("batch_id", null)
+    .order("created_at", { ascending: true });
+  if (error) throw dbFehler(error, "Bestellliste konnte nicht geladen werden");
+  return (data ?? [])
+    .map((r) => toOrder(r as DBOrder))
+    .sort(
+      (a, b) =>
+        supplierRank(a.supplier) - supplierRank(b.supplier) ||
+        a.createdAt.localeCompare(b.createdAt)
+    );
 }
 
 interface DBBatch {
@@ -96,42 +89,34 @@ function toStatus(s: string | null): OrderBatchStatus {
  * „Wird bestellt“ = status angefragt, Archiv = bestellt/storniert.
  */
 export async function getBatches(): Promise<{ inArbeit: OrderBatch[]; archiv: OrderBatch[] }> {
-  const leer = { inArbeit: [], archiv: [] };
-  try {
-    const supabase = await createClient();
-    const { data: batches, error } = await supabase
-      .from("order_batches")
-      .select(BATCH_SELECT)
-      .order("placed_at", { ascending: false });
-    if (error) {
-      console.error("Error fetching order batches:", error.message);
-      return leer;
-    }
-    if (!batches || batches.length === 0) return leer;
+  const supabase = await createClient();
+  const { data: batches, error } = await supabase
+    .from("order_batches")
+    .select(BATCH_SELECT)
+    .order("placed_at", { ascending: false });
+  if (error) throw dbFehler(error, "Bestellarchiv konnte nicht geladen werden");
+  if (!batches || batches.length === 0) return { inArbeit: [], archiv: [] };
 
-    const { data: orders } = await supabase
-      .from("orders")
-      .select(SELECT)
-      .not("batch_id", "is", null);
+  const { data: orders, error: orderErr } = await supabase
+    .from("orders")
+    .select(SELECT)
+    .not("batch_id", "is", null);
+  if (orderErr) throw dbFehler(orderErr, "Bestellarchiv konnte nicht geladen werden");
 
-    const byBatch = new Map<string, Order[]>();
-    (orders ?? []).forEach((row) => {
-      const o = row as DBOrder;
-      const list = byBatch.get(o.batch_id as string) ?? [];
-      list.push(toOrder(o));
-      byBatch.set(o.batch_id as string, list);
-    });
+  const byBatch = new Map<string, Order[]>();
+  (orders ?? []).forEach((row) => {
+    const o = row as DBOrder;
+    const list = byBatch.get(o.batch_id as string) ?? [];
+    list.push(toOrder(o));
+    byBatch.set(o.batch_id as string, list);
+  });
 
-    const alle = (batches as DBBatch[]).map((b) => toBatch(b, byBatch.get(b.id) ?? []));
-    return {
-      // Älteste Anfrage zuerst, damit Noah von oben abarbeitet.
-      inArbeit: alle.filter((b) => b.status === "angefragt").reverse(),
-      archiv: alle.filter((b) => b.status !== "angefragt"),
-    };
-  } catch (e) {
-    console.error("Failed to fetch order batches:", e);
-    return leer;
-  }
+  const alle = (batches as DBBatch[]).map((b) => toBatch(b, byBatch.get(b.id) ?? []));
+  return {
+    // Älteste Anfrage zuerst, damit Noah von oben abarbeitet.
+    inArbeit: alle.filter((b) => b.status === "angefragt").reverse(),
+    archiv: alle.filter((b) => b.status !== "angefragt"),
+  };
 }
 
 function toBatch(b: DBBatch, orders: Order[]): OrderBatch {
@@ -190,7 +175,7 @@ export async function createOrder(input: CreateOrderInput): Promise<void> {
   validate(input);
   const supabase = await createClient();
   const { error } = await supabase.from("orders").insert(toRow(input));
-  if (error) throw new Error(`Fehler beim Anlegen: ${error.message}`);
+  if (error) throw dbFehler(error, "Bestellung konnte nicht angelegt werden");
 }
 
 export async function updateOrder(
@@ -199,14 +184,16 @@ export async function updateOrder(
 ): Promise<void> {
   validate(input);
   const supabase = await createClient();
-  const { error } = await supabase.from("orders").update(toRow(input)).eq("id", id);
-  if (error) throw new Error(`Fehler beim Bearbeiten: ${error.message}`);
+  const { data, error } = await supabase.from("orders").update(toRow(input)).eq("id", id).select("id");
+  if (error) throw dbFehler(error, "Bestellung konnte nicht gespeichert werden");
+  pruefeTreffer(data, "Bestellung konnte nicht gespeichert werden");
 }
 
 export async function deleteOrder(id: string): Promise<void> {
   const supabase = await createClient();
-  const { error } = await supabase.from("orders").delete().eq("id", id);
-  if (error) throw new Error(`Fehler beim Löschen: ${error.message}`);
+  const { data, error } = await supabase.from("orders").delete().eq("id", id).select("id");
+  if (error) throw dbFehler(error, "Bestellung konnte nicht gelöscht werden");
+  pruefeTreffer(data, "Bestellung konnte nicht gelöscht werden");
 }
 
 /**

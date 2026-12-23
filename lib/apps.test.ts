@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { APPS, isNavItemActive } from "./apps.ts";
+import { APPS, GRANTABLE_APP_KEYS, isNavItemActive } from "./apps.ts";
 import { REGIE_AKTIV } from "./abnahme/regie-aktiv.ts";
 
 const nav = APPS.find((a) => a.key === "abnahme")!.nav!;
@@ -28,4 +28,10 @@ test("Ablage und Regie-Ansicht unverändert", () => {
   // Regie-Ansicht gehört zur Ablage (Direktlink bleibt auch bei REGIE_AKTIV = false erreichbar).
   assert.equal(isNavItemActive(item("Ablage"), "/abnahme/regie/ansicht/x", ""), true);
   assert.equal(isNavItemActive(item("Regiebericht"), "/abnahme/regie/ansicht/x", ""), true);
+});
+
+test("Wochenplanung: freischaltbar, aber noch nicht live", () => {
+  const app = APPS.find((a) => a.key === "wochenplanung")!;
+  assert.equal(app.live, false);
+  assert.equal(GRANTABLE_APP_KEYS.includes("wochenplanung"), true);
 });

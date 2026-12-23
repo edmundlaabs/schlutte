@@ -91,14 +91,6 @@ export type CreateEmployeeInput = {
 export type UpdateEmployeeInput = Partial<CreateEmployeeInput>;
 
 
-export type RecentDoc = {
-  type: string;
-  kommission: string;
-  client: string;
-  stamp: string;
-  by: string;
-};
-
 export type Palette = {
   idx: number;
   total: number;
@@ -162,13 +154,6 @@ export type PaletteFormData = {
 };
 
 
-export type Material = {
-  pos: string;
-  desc: string;
-  qty: string;
-  dim: string;
-};
-
 /** Auftragsoberfläche (Muster): ein Dokument, `labelCount` identische A5-Kopien. */
 export type OberflaecheFormData = {
   customer: string;
@@ -213,7 +198,6 @@ export type CommissionDocument = {
 
 export type LaufzettelPrintData = {
   commission: Commission;
-  materials: Material[];
   stations: string[];
   printedBy: string;
   printedAt: string;

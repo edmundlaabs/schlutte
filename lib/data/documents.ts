@@ -11,18 +11,10 @@ import type {
   OberflaechePrintData,
   Document,
 } from "@/lib/types";
-import {
-  RECENT_DOCS,
-  MATERIALS,
-  STATIONS,
-  PALETTES,
-} from "@/mocks/data";
+import { STATIONS } from "@/lib/werkstatt/stationen";
+import { dbFehler, pruefeTreffer } from "@/lib/data/db-ergebnis";
 import { getCommissionByNumber } from "@/lib/data/commissions";
 import { createClient } from "@/lib/supabase/server";
-
-function inferKind(label: string): DocumentKind {
-  return label.toLowerCase().startsWith("palette") ? "palette" : "laufzettel";
-}
 
 /**
  * Formatiert die Maße als "L: 1234 mm / B: 800 mm / H: 1100 mm" — je Wert eine Zeile
@@ -61,21 +53,6 @@ function pickPaletteValues(fd: PaletteFormData, idx: number) {
   };
 }
 
-function toDocument(
-  src: (typeof RECENT_DOCS)[number],
-  i: number
-): CommissionDocument {
-  return {
-    id: `${src.kommission}-${i}`,
-    kommission: src.kommission,
-    kind: inferKind(src.type),
-    label: src.type,
-    client: src.client,
-    stamp: src.stamp,
-    by: src.by,
-  };
-}
-
 async function logPrintAction(
   documentId: string,
   printLabel: string,
@@ -98,113 +75,62 @@ async function logPrintAction(
   }
 }
 
-export async function getRecentDocuments(
-  limit = 6
-): Promise<CommissionDocument[]> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("documents")
-      .select(`
-        id,
-        document_type,
-        title,
-        created_by_initials,
-        created_at,
-        commissions (
-          commission_number,
-          customer_name
-        )
-      `)
-      .order("created_at", { ascending: false })
-      .limit(limit);
+/** Zuletzt angelegte Dokumente. Leere Liste = keine vorhanden; Fehler werden geworfen. */
+export async function getRecentDocuments(limit = 6): Promise<CommissionDocument[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("documents")
+    .select("id, document_type, title, created_by_initials, created_at, commissions ( commission_number, customer_name )")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw dbFehler(error, "Dokumente konnten nicht geladen werden");
 
-    if (error) {
-      console.error("Error fetching recent documents from Supabase:", error.message);
-      return RECENT_DOCS.slice(0, limit).map(toDocument);
-    }
-
-    if (!data || data.length === 0) {
-      return RECENT_DOCS.slice(0, limit).map(toDocument);
-    }
-
-    interface DBRecentDocument {
-      id: string;
-      document_type: string;
-      title: string;
-      created_by_initials: string;
-      created_at: string;
-      commissions: {
-        commission_number: string;
-        customer_name: string;
-      } | null;
-    }
-
-    const dbData = data as unknown as DBRecentDocument[];
-    return dbData.map((item) => ({
-      id: item.id,
-      kommission: item.commissions?.commission_number || "",
-      kind: item.document_type as DocumentKind,
-      label: item.title,
-      client: item.commissions?.customer_name || "",
-      stamp: formatDate(item.created_at),
-      by: item.created_by_initials || "EDL",
-    }));
-  } catch (e) {
-    console.error("Failed to connect to Supabase server client for recent documents:", e);
-    return RECENT_DOCS.slice(0, limit).map(toDocument);
-  }
+  const rows = (data ?? []) as unknown as {
+    id: string;
+    document_type: string;
+    title: string;
+    created_by_initials: string | null;
+    created_at: string;
+    commissions: { commission_number: string; customer_name: string } | null;
+  }[];
+  return rows.map((item) => ({
+    id: item.id,
+    kommission: item.commissions?.commission_number || "",
+    kind: item.document_type as DocumentKind,
+    label: item.title,
+    client: item.commissions?.customer_name || "",
+    stamp: formatDate(item.created_at),
+    by: item.created_by_initials || "EDL",
+  }));
 }
 
-export async function getDocumentsByCommissionNumber(
-  nr: string
-): Promise<CommissionDocument[]> {
-  try {
-    const supabase = await createClient();
-    
-    // Find the commission first to get UUID
-    const { data: comm, error: commErr } = await supabase
-      .from("commissions")
-      .select("id, customer_name")
-      .eq("commission_number", nr)
-      .maybeSingle();
+export async function getDocumentsByCommissionNumber(nr: string): Promise<CommissionDocument[]> {
+  const supabase = await createClient();
+  const { data: comm, error: commErr } = await supabase
+    .from("commissions")
+    .select("id, customer_name")
+    .eq("commission_number", nr)
+    .maybeSingle();
+  if (commErr) throw dbFehler(commErr, "Kommission konnte nicht geladen werden");
+  if (!comm) return [];
 
-    if (commErr || !comm) {
-      if (commErr) {
-        console.error("Error fetching commission for documents:", commErr.message);
-      }
-      return RECENT_DOCS.filter((d) => d.kommission === nr).map(toDocument);
-    }
+  const { data, error } = await supabase
+    .from("documents")
+    .select("id, document_type, title, created_by_initials, created_at, form_data")
+    .eq("commission_id", comm.id)
+    .order("created_at", { ascending: false });
+  if (error) throw dbFehler(error, "Dokumente konnten nicht geladen werden");
 
-    const { data, error } = await supabase
-      .from("documents")
-      .select("id, document_type, title, created_by_initials, created_at, form_data")
-      .eq("commission_id", comm.id)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching documents from Supabase:", error.message);
-      return RECENT_DOCS.filter((d) => d.kommission === nr).map(toDocument);
-    }
-
-    if (!data || data.length === 0) {
-      return RECENT_DOCS.filter((d) => d.kommission === nr).map(toDocument);
-    }
-
-    return data.map((item) => ({
-      id: item.id,
-      kommission: nr,
-      kind: item.document_type as DocumentKind,
-      label: item.title,
-      client: comm.customer_name,
-      stamp: formatDate(item.created_at),
-      by: item.created_by_initials || "EDL",
-      formData: item.form_data as unknown as LaufzettelFormData | PaletteFormData | OberflaecheFormData | undefined,
-    }));
-  } catch (e) {
-    console.error("Failed to connect to Supabase server client for commission documents:", e);
-    return RECENT_DOCS.filter((d) => d.kommission === nr).map(toDocument);
-  }
+  return (data ?? []).map((item) => ({
+    id: item.id,
+    kommission: nr,
+    kind: item.document_type as DocumentKind,
+    label: item.title,
+    client: comm.customer_name,
+    stamp: formatDate(item.created_at),
+    by: item.created_by_initials || "EDL",
+    formData: item.form_data as unknown as LaufzettelFormData | PaletteFormData | OberflaecheFormData | undefined,
+  }));
 }
 
 export type DocumentCounts = {
@@ -213,100 +139,64 @@ export type DocumentCounts = {
   oberflaeche: number;
 };
 
-/**
- * Liefert die Anzahl der Laufzettel- und Paletten-Dokumente je Kommission,
- * gekeyed nach der Kommissions-UUID (commission_id).
- */
-export async function getDocumentCountsByCommission(): Promise<
-  Map<string, DocumentCounts>
-> {
+/** Anzahl der Dokumente je Kommission und Art, nach Kommissions-UUID (commission_id). */
+export async function getDocumentCountsByCommission(): Promise<Map<string, DocumentCounts>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("documents").select("commission_id, document_type");
+  if (error) throw dbFehler(error, "Dokumente konnten nicht gezählt werden");
+
   const counts = new Map<string, DocumentCounts>();
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("documents")
-      .select("commission_id, document_type");
-
-    if (error || !data) {
-      if (error) {
-        console.error("Error fetching document counts from Supabase:", error.message);
-      }
-      return counts;
-    }
-
-    for (const row of data) {
-      const id = row.commission_id as string | null;
-      if (!id) continue;
-      const entry = counts.get(id) ?? { laufzettel: 0, palette: 0, oberflaeche: 0 };
-      if (row.document_type === "palette") {
-        entry.palette += 1;
-      } else if (row.document_type === "oberflaeche") {
-        entry.oberflaeche += 1;
-      } else {
-        entry.laufzettel += 1;
-      }
-      counts.set(id, entry);
-    }
-  } catch (e) {
-    console.error("Failed to connect to Supabase for document counts:", e);
+  for (const row of data ?? []) {
+    const id = row.commission_id as string | null;
+    if (!id) continue;
+    const entry = counts.get(id) ?? { laufzettel: 0, palette: 0, oberflaeche: 0 };
+    if (row.document_type === "palette") entry.palette += 1;
+    else if (row.document_type === "oberflaeche") entry.oberflaeche += 1;
+    else entry.laufzettel += 1;
+    counts.set(id, entry);
   }
   return counts;
 }
 
-export async function getPalettesForCommission(
-  nr: string
-): Promise<Palette[]> {
-  try {
-    const supabase = await createClient();
-    
-    // Find the commission first
-    const { data: comm, error: commErr } = await supabase
-      .from("commissions")
-      .select("id")
-      .eq("commission_number", nr)
-      .maybeSingle();
+/** Packstücke aus dem neuesten Palettenlabel. Ohne gespeichertes Label: leere Liste, nichts wird erfunden. */
+export async function getPalettesForCommission(nr: string): Promise<Palette[]> {
+  const supabase = await createClient();
+  const { data: comm, error: commErr } = await supabase
+    .from("commissions")
+    .select("id")
+    .eq("commission_number", nr)
+    .maybeSingle();
+  if (commErr) throw dbFehler(commErr, "Kommission konnte nicht geladen werden");
+  if (!comm) return [];
 
-    if (commErr || !comm) {
-      return PALETTES;
-    }
+  const { data, error } = await supabase
+    .from("documents")
+    .select("form_data")
+    .eq("commission_id", comm.id)
+    .eq("document_type", "palette")
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (error) throw dbFehler(error, "Palettenlabel konnte nicht geladen werden");
 
-    const { data, error } = await supabase
-      .from("documents")
-      .select("form_data")
-      .eq("commission_id", comm.id)
-      .eq("document_type", "palette")
-      .order("created_at", { ascending: false });
+  const formData = data?.[0]?.form_data as unknown as PaletteFormData | undefined;
+  if (!formData?.packageCount) return [];
 
-    if (error || !data || data.length === 0) {
-      return PALETTES;
-    }
+  const count = formData.packageCount;
+  const positionsList = formData.positionNumber
+    ? formData.positionNumber.split(",").map((s) => s.trim()).filter(Boolean)
+    : [];
 
-    // We have palette documents. Let's reconstruct the Palette array using the latest one
-    const latestDoc = data[0];
-    const formData = latestDoc.form_data as unknown as PaletteFormData;
-    if (!formData || !formData.packageCount) {
-      return PALETTES;
-    }
-
-    const count = formData.packageCount;
-    const positionsList = formData.positionNumber 
-      ? formData.positionNumber.split(",").map((s) => s.trim()).filter(Boolean)
-      : [];
-
-    return Array.from({ length: count }).map((_, i) => ({
-      idx: i + 1,
-      total: count,
-      objectName: formData.objectName || "",
-      content: formData.content || formData.objectName || "Möbelelemente",
-      weight: formData.weight?.trim() || "",
-      dim: formatPaletteDimensions(formData),
-      positions: positionsList,
-      shippingNote: formData.shippingNote,
-      hidePackageCount: formData.hidePackageCount || false,
-    }));
-  } catch {
-    return PALETTES;
-  }
+  return Array.from({ length: count }).map((_, i) => ({
+    idx: i + 1,
+    total: count,
+    objectName: formData.objectName || "",
+    content: formData.content || formData.objectName || "Möbelelemente",
+    weight: formData.weight?.trim() || "",
+    dim: formatPaletteDimensions(formData),
+    positions: positionsList,
+    shippingNote: formData.shippingNote,
+    hidePackageCount: formData.hidePackageCount || false,
+  }));
 }
 
 export async function getPalettePrintPage(
@@ -426,42 +316,25 @@ export async function getLaufzettelPrintData(
   if (!commission) return null;
 
   let formData: LaufzettelFormData | undefined;
-  
-  try {
-    const supabase = await createClient();
-    const { data: comm } = await supabase
-      .from("commissions")
-      .select("id")
-      .eq("commission_number", nr)
-      .maybeSingle();
 
-    if (comm) {
-      const { data: doc } = await supabase
-        .from("documents")
-        .select("id, form_data")
-        .eq("commission_id", comm.id)
-        .eq("document_type", "laufzettel")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (doc) {
-        formData = doc.form_data as unknown as LaufzettelFormData;
-        await logPrintAction(
-          doc.id,
-          "Palettenlabel intern",
-          commission.owner
-        );
-      }
-    }
-  } catch (e) {
-    console.warn("Failed to fetch Laufzettel form data or log print action:", e);
+  const supabase = await createClient();
+  const { data: doc, error } = await supabase
+    .from("documents")
+    .select("id, form_data, commissions!inner(commission_number)")
+    .eq("commissions.commission_number", nr)
+    .eq("document_type", "laufzettel")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw dbFehler(error, "Palettenlabel konnte nicht geladen werden");
+  if (doc) {
+    formData = doc.form_data as unknown as LaufzettelFormData;
+    await logPrintAction(doc.id, "Palettenlabel intern", commission.owner);
   }
 
   // Sheet rendert IMMER alle Stationen; abgehakte werden über formData.stations markiert.
   return {
     commission,
-    materials: MATERIALS, // legacy field — Material/Stückliste nicht mehr im Sheet
     stations: STATIONS,
     printedBy: commission.owner,
     printedAt: formatDate(new Date()),
@@ -514,7 +387,6 @@ export async function getLaufzettelPrintDataByDocId(
 
     return {
       commission,
-      materials: MATERIALS, // legacy field — Material/Stückliste nicht mehr im Sheet
       stations: STATIONS,
       printedBy: commission.owner,
       printedAt: formatDate(new Date()),
@@ -528,18 +400,9 @@ export async function getLaufzettelPrintDataByDocId(
 
 export async function deleteDocument(id: string): Promise<void> {
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("documents")
-    .delete()
-    .eq("id", id);
-
-  if (error) {
-    console.error(`Error deleting document ${id}:`, error.message);
-    if (error.message.includes("row-level security") || error.message.includes("violates row-level security")) {
-      throw new Error("Bitte melden Sie sich an, um Dokumente zu löschen.");
-    }
-    throw new Error(`Supabase Fehler: ${error.message}`);
-  }
+  const { data, error } = await supabase.from("documents").delete().eq("id", id).select("id");
+  if (error) throw dbFehler(error, "Dokument konnte nicht gelöscht werden");
+  pruefeTreffer(data, "Dokument konnte nicht gelöscht werden");
 }
 
 export async function createLaufzettelDocument(
@@ -571,13 +434,7 @@ export async function createLaufzettelDocument(
     .select("id")
     .single();
 
-  if (error || !data) {
-    console.error("Error creating Laufzettel in Supabase:", error?.message);
-    if (error?.message.includes("row-level security") || error?.message.includes("violates row-level security")) {
-      throw new Error("Bitte melden Sie sich an, um Dokumente zu speichern.");
-    }
-    throw new Error(`Supabase Fehler: ${error?.message || "Unbekannter Fehler"}`);
-  }
+  if (error || !data) throw dbFehler(error, "Dokument konnte nicht gespeichert werden");
 
   return data.id;
 }
@@ -611,13 +468,7 @@ export async function createPaletteDocument(
     .select("id")
     .single();
 
-  if (error || !data) {
-    console.error("Error creating Palette in Supabase:", error?.message);
-    if (error?.message.includes("row-level security") || error?.message.includes("violates row-level security")) {
-      throw new Error("Bitte melden Sie sich an, um Dokumente zu speichern.");
-    }
-    throw new Error(`Supabase Fehler: ${error?.message || "Unbekannter Fehler"}`);
-  }
+  if (error || !data) throw dbFehler(error, "Dokument konnte nicht gespeichert werden");
 
   return data.id;
 }
@@ -627,22 +478,18 @@ export async function updateLaufzettelDocument(
   formData: LaufzettelFormData
 ): Promise<void> {
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("documents")
     .update({
       form_data: formData as unknown as Record<string, unknown>,
       created_by_initials: (formData.employeeInitials || "EDL").toUpperCase(),
       updated_at: new Date().toISOString()
     })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
 
-  if (error) {
-    console.error(`Error updating Laufzettel ${id}:`, error.message);
-    if (error.message.includes("row-level security") || error.message.includes("violates row-level security")) {
-      throw new Error("Bitte melden Sie sich an, um Dokumente zu bearbeiten.");
-    }
-    throw new Error(`Supabase Fehler: ${error.message}`);
-  }
+  if (error) throw dbFehler(error, "Dokument konnte nicht gespeichert werden");
+  pruefeTreffer(data, "Dokument konnte nicht gespeichert werden");
 }
 
 export async function updatePaletteDocument(
@@ -650,7 +497,7 @@ export async function updatePaletteDocument(
   formData: PaletteFormData
 ): Promise<void> {
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("documents")
     .update({
       title: `Palettenversand-Label (Anzahl: ${formData.packageCount})`,
@@ -658,15 +505,11 @@ export async function updatePaletteDocument(
       created_by_initials: (formData.employeeInitials || "EDL").toUpperCase(),
       updated_at: new Date().toISOString()
     })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
 
-  if (error) {
-    console.error(`Error updating Palette ${id}:`, error.message);
-    if (error.message.includes("row-level security") || error.message.includes("violates row-level security")) {
-      throw new Error("Bitte melden Sie sich an, um Dokumente zu bearbeiten.");
-    }
-    throw new Error(`Supabase Fehler: ${error.message}`);
-  }
+  if (error) throw dbFehler(error, "Dokument konnte nicht gespeichert werden");
+  pruefeTreffer(data, "Dokument konnte nicht gespeichert werden");
 }
 
 export async function getDocumentById(id: string): Promise<Document | null> {
@@ -888,14 +731,10 @@ export async function createOberflaecheDocument(
     .single();
 
   if (error || !data) {
-    console.error("Error creating Auftragsoberfläche in Supabase:", error?.message);
-    if (error?.message.includes("row-level security") || error?.message.includes("violates row-level security")) {
-      throw new Error("Bitte melden Sie sich an, um Dokumente zu speichern.");
-    }
     if (error?.message.includes("documents_document_type_check")) {
       throw new Error("Dokumenttyp „oberflaeche“ ist in der Datenbank noch nicht freigeschaltet (Migration 20261117_documents_add_oberflaeche.sql ausführen).");
     }
-    throw new Error(`Supabase Fehler: ${error?.message || "Unbekannter Fehler"}`);
+    throw dbFehler(error, "Dokument konnte nicht gespeichert werden");
   }
 
   return data.id;
@@ -907,7 +746,7 @@ export async function updateOberflaecheDocument(
 ): Promise<void> {
   const supabase = await createClient();
   const fd = normalizeOberflaecheFormData(formData);
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("documents")
     .update({
       title: `Auftragsoberfläche (Anzahl: ${fd.labelCount})`,
@@ -916,15 +755,11 @@ export async function updateOberflaecheDocument(
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)
-    .eq("document_type", "oberflaeche");
+    .eq("document_type", "oberflaeche")
+    .select("id");
 
-  if (error) {
-    console.error(`Error updating Auftragsoberfläche ${id}:`, error.message);
-    if (error.message.includes("row-level security") || error.message.includes("violates row-level security")) {
-      throw new Error("Bitte melden Sie sich an, um Dokumente zu bearbeiten.");
-    }
-    throw new Error(`Supabase Fehler: ${error.message}`);
-  }
+  if (error) throw dbFehler(error, "Dokument konnte nicht gespeichert werden");
+  pruefeTreffer(data, "Dokument konnte nicht gespeichert werden");
 }
 
 /** Lädt Formulardaten + Kommissionsnummer für den Druck und protokolliert den Druck. */
@@ -984,10 +819,7 @@ export async function getOberflaecheArchiv(commissionNo: string): Promise<Oberfl
     .eq("commission_id", comm.id)
     .eq("document_type", "oberflaeche")
     .order("created_at", { ascending: false });
-  if (error || !data) {
-    if (error) console.error("Error loading Auftragsoberfläche-Archiv:", error.message);
-    return [];
-  }
+  if (error) throw dbFehler(error, "Label-Archiv konnte nicht geladen werden");
 
   const prints = new Map<string, { count: number; last: string | null }>();
   if (data.length > 0) {

@@ -40,6 +40,19 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.28.0",
+    date: "23.12.2026",
+    news: [],
+    changes: [
+      "Wochenplanung, Schritt 1 (Grundlage, noch nicht freigegeben): App „Wochenplanung“ im Register (`live: false`), Tabellen `plan_*` mit RLS, Planungsrollen, Arbeitszeiten, Kostenstellen, Arbeitsgänge, Maschinen und Fahrzeuge, Qualifikationen. Einstellungen unter /wochenplanung/einstellungen. Migration `20261223_wochenplanung_grundlage.sql`.",
+      "Kommissionen, Dokumente, Drucke und Bestellliste sind auch in der Datenbank an die App-Freischaltung gebunden. Migration `20261223_kommissionen_rls.sql`.",
+      "Werkstatt: Freischaltung wird zentral im Layout geprüft.",
+      "Beispieldaten entfernt (`mocks/data.ts`). Ist die Datenbank nicht erreichbar, erscheint eine Fehlermeldung mit „Erneut versuchen“. Ohne gespeichertes Versand-Palettenlabel gibt es keinen Druck mit erfundenen Werten mehr. Gesperrte Änderungen werden gemeldet statt als gespeichert bestätigt.",
+      "Zugriffsregeln prüfen: `node scripts/rls-test.mjs` (Wegwerf-Datenbank in Docker).",
+    ],
+    mail: [],
+  },
+  {
     version: "1.27.2",
     date: "18.12.2026",
     news: [

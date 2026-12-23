@@ -431,6 +431,9 @@ export async function deleteEmployee(id: string): Promise<{ deleted: boolean; so
 
   // Echter DELETE
   const { error } = await supabase.from("employees").delete().eq("id", id);
+  if (error?.code === "23503" && error.message.includes("plan_")) {
+    throw new Error("Diese Person ist in der Wochenplanung hinterlegt. Bitte deaktivieren statt löschen.");
+  }
   if (error) throw new Error(`Fehler beim Löschen: ${error.message}`);
   return { deleted: true, softOnly: false };
 }
