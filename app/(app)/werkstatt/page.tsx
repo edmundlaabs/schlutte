@@ -6,9 +6,10 @@ import { getRecentDocuments } from "@/lib/data/documents";
 import { createClient } from "@/lib/supabase/server";
 import { getGreeting } from "@/lib/utils";
 import { getUpcomingBirthdays } from "@/lib/data/hub";
+import { firstNameOf } from "@/lib/auth/provision";
 import { hatGeburtstag } from "@/lib/geburtstag";
 import { heuteISO } from "@/lib/urlaub/datum";
-import { Konfetti } from "@/components/intranet/Konfetti";
+import { Geburtstagsshow } from "@/components/intranet/Geburtstagsshow";
 import type { Commission, CommissionDocument } from "@/lib/types";
 
 function DashTile({
@@ -100,7 +101,6 @@ export default async function DashboardPage({
 
   return (
     <>
-      {geburtstag && <Konfetti />}
       <div
         className="m-page"
         style={{
@@ -118,6 +118,7 @@ export default async function DashboardPage({
             <h1 className="grb-h-display m-display" style={{ fontSize: 56, marginTop: 12 }}>
               {greeting}
             </h1>
+            {geburtstag && displayName && <Geburtstagsshow name={firstNameOf(displayName)} />}
             <p style={{ fontFamily: "var(--font-sans)", fontSize: 16, color: "var(--fg-muted)", marginTop: 12, maxWidth: 560 }}>
               {isSearching 
                 ? `Suchergebnisse für „${searchQuery}“: ${commissions.length} Kommissionen gefunden.`
